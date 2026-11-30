@@ -1126,6 +1126,12 @@ describe("facetDimensions / headerForFacetDimension", () => {
     assert.ok(pack?.codingGuidance?.toLowerCase().includes("container"));
   });
 
+  it("lists no facet of another domain", () => {
+    const headers = new Set(facetDimensions(cat).map((d) => d.header));
+    for (const facet of ["F25", "F29", "F30", "F31", "F32"]) assert.equal(headers.has(facet), false, facet);
+    assert.equal(headers.has("F24"), true);
+  });
+
   it("maps descriptors up to their Facets dimension root", () => {
     assert.equal(facetDimensionCodeForTerm(cat, "A0BYP"), "A0B95"); // Canning → Process
     assert.equal(facetDimensionCodeForTerm(cat, "A07SE"), "A0B9A"); // Organic → Production-method

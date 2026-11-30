@@ -20,7 +20,7 @@ describe("loadReferenceSet", () => {
   const byId = new Map(foods.map((f) => [f.id, f]));
 
   it("loads every coded row", () => {
-    assert.equal(foods.length, 137);
+    assert.equal(foods.length, 197);
     assert.deepEqual(
       [...new Set(foods.map((f) => f.sourceId))].sort(),
       ["cofid-2021", "efsa-foodex2-guidance-2015", "nevo-online-2025", "usda-fdc-foundation"]

@@ -12,8 +12,12 @@ import {
   dishFacetTerms,
   dishDifferentia,
   dishSelectionGenus,
+  parseByDefault,
+  parseDescriptorWords,
   parseDishIngredients,
   parseOfferedCodes,
+  systemDefaultDifferentia,
+  systemDescriptorWords,
   systemDishRecall,
   systemDishSelection,
   systemDishIngredients,
@@ -22,7 +26,13 @@ import {
 const cat = Catalogue.load();
 
 describe("dish route prompts", () => {
-  const prompts = [systemDishIngredients, systemDishRecall, systemDishSelection];
+  const prompts = [
+    systemDishIngredients,
+    systemDishRecall,
+    systemDishSelection,
+    systemDefaultDifferentia,
+    systemDescriptorWords,
+  ];
 
   it("reads the description in the country's nomenclature only when a country is given", () => {
     const line = countryContextLine("description");
@@ -42,6 +52,11 @@ describe("dish route prompts", () => {
     assert.match(systemDishIngredients(false), /\{"ingredients":\["<phrase>",\.\.\.\]\}/);
     assert.match(systemDishRecall(false), /\{"codes":\["<code>",\.\.\.\]\}/);
     assert.match(systemDishSelection(false), /\{"codes":\["<code>",\.\.\.\]\}/);
+    assert.match(systemDefaultDifferentia(false), /\{"byDefault":true\|false\}/);
+    assert.match(
+      systemDescriptorWords(false),
+      /\{"descriptors":\[\{"code":"<code>","words":"<words>"\|null\}\]\}/
+    );
   });
 
   it("tells selection that each candidate's facet comes with its catalogue note", () => {
@@ -61,6 +76,12 @@ describe("dishFacets", () => {
       assert.equal(dishFacets("s").includes(facet), false, facet);
     }
   });
+
+  it("offers no facet of another domain", () => {
+    for (const facet of ["F25", "F29", "F30", "F31", "F32"]) {
+      assert.equal(dishFacets("s").includes(facet), false, facet);
+    }
+  });
 });
 
 describe("dishFacetTerms", () => {
@@ -73,6 +94,12 @@ describe("dishFacetTerms", () => {
     assert.equal(codes.has("A07GR"), true);
     assert.equal(codes.has("A07HL"), true);
     assert.ok(terms.every((term) => term.scope !== ""));
+  });
+
+  it("offers intended uses that tell foods apart, not those about bacterial risk", () => {
+    const codes = new Set(dishFacetTerms(cat, "A03XX", "F24").map((term) => term.code));
+    for (const code of ["A07VS", "A07VV", "A0F3B"]) assert.equal(codes.has(code), true, code);
+    for (const code of ["A07VP", "A07VQ", "A16XX", "A16XY"]) assert.equal(codes.has(code), false, code);
   });
 
   it("has no deprecated descriptors and no repeats", () => {
@@ -125,5 +152,34 @@ describe("dish route parsers", () => {
       "A07HL",
     ]);
     assert.deepEqual(parseOfferedCodes(null, offered), []);
+  });
+
+  it("reads the words per offered descriptor, first answer winning", () => {
+    const offered = new Set(["F28.A07GR", "F22.A07SS", "F10.A07VP"]);
+    const words = parseDescriptorWords(
+      {
+        descriptors: [
+          { code: "F28.A07GR", words: " fried " },
+          { code: "F22.A07SS", words: "" },
+          { code: "F28.A07GR", words: "oil" },
+          { code: "F99.XXXXX", words: "nothing" },
+          { code: "F10.A07VP", words: null },
+        ],
+      },
+      offered
+    );
+    assert.deepEqual([...words], [
+      ["F28.A07GR", "fried"],
+      ["F22.A07SS", null],
+      ["F10.A07VP", null],
+    ]);
+    assert.equal(parseDescriptorWords(null, offered).size, 0);
+  });
+
+  it("reads the default answer only as a boolean", () => {
+    assert.equal(parseByDefault({ byDefault: true }), true);
+    assert.equal(parseByDefault({ byDefault: false }), false);
+    assert.equal(parseByDefault({ byDefault: "true" }), null);
+    assert.equal(parseByDefault(null), null);
   });
 });

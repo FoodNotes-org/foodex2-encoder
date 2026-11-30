@@ -5,11 +5,13 @@
  */
 
 import { DEFAULT_HIERARCHY, type Catalogue } from "../catalogue.js";
+import { consumptionDescriptor } from "./consumption-domain.js";
 
 /**
  * Facets offered to a dish. Ingredients, generic term, fat, alcohol and
  * fortification have their own steps. Source, source-commodity, physical
  * state, production method and part-nature are not used on composite food.
+ * Risky-ingredient serves microbiological reporting, not consumption data.
  */
 export const DISH_FACETS: readonly string[] = [
   "F28",
@@ -22,7 +24,6 @@ export const DISH_FACETS: readonly string[] = [
   "F20",
   "F23",
   "F24",
-  "F25",
   "F06",
 ];
 
@@ -127,6 +128,74 @@ Reply with JSON only:
 `;
 }
 
+export function systemDefaultDifferentia(withCountry: boolean): string {
+  const descriptionLines = withCountry
+    ? "- `description`: the food, as understood in the food nomenclature of `country`.\n- `country`: the country whose food nomenclature the description uses."
+    : "- `description`: the food.";
+  return `You are an expert in food classification.
+
+${DEFINITION_CONTEXT} Each facet records one aspect of a food and has its own descriptors.
+
+Goal: a definition whose every differentia tells us something about the food.
+
+Given:
+${descriptionLines}
+- \`genus\`: the class the food has been placed in, with its \`name\`, its \`scope\` note, and the descriptors it already carries (\`implies\`).
+- \`candidate\`: one more differentia, as a \`name\` preceded by its facet, with its \`scope\` note.
+
+Your task: decide whether \`candidate\` is true by default of the class \`genus\`.
+
+Reply with JSON only:
+{"byDefault":true|false}
+`;
+}
+
+/** For each descriptor already chosen, the words of the description that state it. */
+export function systemDescriptorWords(withCountry: boolean): string {
+  const descriptionLines = withCountry
+    ? "- `description`: the food, as understood in the food nomenclature of `country`.\n- `country`: the country whose food nomenclature the description uses."
+    : "- `description`: the food.";
+  return `You are an expert in food classification.
+
+Context: a food description has been expressed in the terms of a food catalogue: a class, with descriptors from the catalogue's facets.
+
+Given:
+${descriptionLines}
+- \`descriptors\`: the descriptors chosen for the food, each with a \`code\` and a \`name\` preceded by its facet.
+
+Your task: for each descriptor, give the words of the description that state it, copied exactly, or null when no words state it.
+
+Reply with JSON only:
+{"descriptors":[{"code":"<code>","words":"<words>"|null}]}
+`;
+}
+
+/**
+ * Words per offered code, first answer wins. Null when the answer gives no
+ * words; a code the answer leaves out is absent.
+ */
+export function parseDescriptorWords(
+  content: unknown,
+  offered: ReadonlySet<string>
+): Map<string, string | null> {
+  const out = new Map<string, string | null>();
+  const list = body(content).descriptors;
+  if (!Array.isArray(list)) return out;
+  for (const item of list) {
+    if (item === null || typeof item !== "object") continue;
+    const { code, words } = item as { code?: unknown; words?: unknown };
+    if (typeof code !== "string" || !offered.has(code) || out.has(code)) continue;
+    out.set(code, typeof words === "string" && words.trim() !== "" ? words.trim() : null);
+  }
+  return out;
+}
+
+/** The answer to the default question; null when it is not a boolean. */
+export function parseByDefault(content: unknown): boolean | null {
+  const value = body(content).byDefault;
+  return typeof value === "boolean" ? value : null;
+}
+
 function facetLabel(cat: Catalogue, facet: string): string {
   return cat.facetCategory(facet)?.label ?? facet;
 }
@@ -157,7 +226,7 @@ export function dishFacetTerms(cat: Catalogue, baseCode: string, facet: string):
     if (seen.has(code) || cat.isDeprecated(code)) continue;
     seen.add(code);
     queue.push(...cat.children(code, hierarchy));
-    if (implied.has(code)) continue;
+    if (implied.has(code) || !consumptionDescriptor(facet, code)) continue;
     const term = cat.term(code);
     out.push({ code, name: term?.name ?? code, scope: term?.scopeNote?.trim() ?? "" });
   }

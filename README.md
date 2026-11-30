@@ -12,6 +12,10 @@ This repository is the core. A hosted version is available at https://foodex2-en
 
 Check every code before you use it. In particular:
 
+- **Codes are for food consumption and food composition data.** Base terms
+  are reportable in the exposure hierarchy, and facets are used as for that
+  domain. Codes for other EFSA domains, such as zoonoses or pesticide
+  monitoring, can need different base terms and facets.
 - **Tested with a limited set of descriptions** in English, German, French,
   Italian, Spanish and Dutch. Other languages should work too, but results vary
   more for uncommon food names.

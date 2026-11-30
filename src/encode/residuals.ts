@@ -52,8 +52,10 @@ import {
   dishFacetTerms,
   dishDifferentia,
   dishSelectionGenus,
+  parseDescriptorWords,
   parseDishIngredients,
   parseOfferedCodes,
+  systemDescriptorWords,
   systemDishRecall,
   systemDishSelection,
   systemDishIngredients,
@@ -67,6 +69,7 @@ import {
   type NumericContentClaim,
 } from "./numeric-facets.js";
 import { removePhrases, type NamedFacets } from "./base-compare.js";
+import { consumptionDescriptor, consumptionFacet } from "./consumption-domain.js";
 import type {
   AuditEntry,
   BaseTermRef,
@@ -822,14 +825,14 @@ export function headerForFacetDimension(
   return null;
 }
 
-/** Direct children of Facets (A0B8V), excluding Generic-term (F26 path). */
+/** Direct children of Facets (A0B8V), excluding Generic-term (F26 path) and other domains' facets. */
 export function facetDimensions(cat: Catalogue): FacetDimension[] {
   const out: FacetDimension[] = [];
   for (const code of cat.children(FACETS_ROOT, MTX_HIERARCHY)) {
     if (code === FACETS_GENERIC_TERM) continue;
     if (cat.isDeprecated(code)) continue;
     const header = headerForFacetDimension(cat, code);
-    if (header === null || header === F26) continue;
+    if (header === null || header === F26 || !consumptionFacet(header)) continue;
     const term = cat.term(code);
     const name = term?.name ?? code;
     const guidance = term?.scopeNote?.trim() || null;
@@ -929,7 +932,9 @@ function acceptClosedDescriptor(
   | "broader"
   | "already_implied"
   | "contradicts_implied"
-  | "not_descriptor" {
+  | "not_descriptor"
+  | "other_domain" {
+  if (!consumptionDescriptor(header, code)) return "other_domain";
   const relation = impliedRelation(catalogueLookup(cat), header, code, [...implied]);
   if (relation === "repeats") return "restate";
 
@@ -2631,13 +2636,20 @@ export function rawNoHeatOnRawCommodity(
   return baseTermType === "r" && facet.header === F28 && facet.code === RAW_NO_HEAT;
 }
 
-function addFacet(ctx: PlaceContext, facet: FacetDescriptorRef): boolean {
-  if (rawNoHeatOnRawCommodity(ctx.baseTermType, facet)) return false;
-  if (redundantCommoditySource(ctx, facet)) return false;
-  const key = `${facet.header}.${facet.code}`;
-  if (ctx.seenCodes.has(key)) return false;
+/** Why `addFacet` would not record this descriptor, or null when it would. */
+function facetRefusal(ctx: PlaceContext, facet: FacetDescriptorRef): string | null {
+  if (rawNoHeatOnRawCommodity(ctx.baseTermType, facet)) return "raw_on_rpc";
+  if (redundantCommoditySource(ctx, facet)) return "commodity_source";
+  if (ctx.seenCodes.has(`${facet.header}.${facet.code}`)) return "already_added";
   const slot = cardinalityKey(catalogueLookup(ctx.cat), facet.header, facet.code);
-  if (slot !== null && ctx.limitedSlots.has(slot)) return false;
+  if (slot !== null && ctx.limitedSlots.has(slot)) return "slot_taken";
+  return null;
+}
+
+function addFacet(ctx: PlaceContext, facet: FacetDescriptorRef): boolean {
+  if (facetRefusal(ctx, facet) !== null) return false;
+  const key = `${facet.header}.${facet.code}`;
+  const slot = cardinalityKey(catalogueLookup(ctx.cat), facet.header, facet.code);
   ctx.seenCodes.add(key);
   if (slot !== null) ctx.limitedSlots.add(slot);
   ctx.facets.push(facet);
@@ -2999,10 +3011,10 @@ async function placeByKind(
 }
 
 /**
- * Facets whose descriptor names a food in a role (packed in it, risky in it).
+ * Facets whose descriptor names a food in a role (packed in it).
  * The role is the more specific statement, so it replaces F04 for that food.
  */
-const ROLE_FACET_HEADERS = new Set(["F06", "F25"]);
+const ROLE_FACET_HEADERS = new Set(["F06"]);
 
 /** A property after its Facets pass; origin placement and fallbacks are still to come. */
 interface FacetsPass {
@@ -3737,13 +3749,22 @@ function namedPhrases(ctx: PlaceContext): string[] {
     .filter((phrase): phrase is string => phrase !== null && phrase.trim() !== "");
 }
 
-/** An attribute no facet records. Words that share a named process or part are not repeated as free text. */
-function unplacedAttribute(ctx: PlaceContext, phrase: string): void {
+/**
+ * An attribute no facet records. Words that share a named process or part are
+ * not repeated as free text. Returns what to log: the free text, or the reason
+ * there is none.
+ */
+function unplacedAttribute(
+  ctx: PlaceContext,
+  phrase: string
+): { freeText: FreeTextEntry } | { reason: "named_phrase" } {
   markUnplaced(ctx, phrase);
   const overlaps = namedPhrases(ctx).some(
     (named) => wordsWithin(named, phrase) || wordsWithin(phrase, named)
   );
-  if (!overlaps) pushFreeText(ctx.freeText, "attribute", phrase);
+  if (overlaps) return { reason: "named_phrase" };
+  pushFreeText(ctx.freeText, "attribute", phrase);
+  return { freeText: { label: "attribute", value: phrase.trim() } };
 }
 
 /**
@@ -3765,8 +3786,9 @@ function placeNamedFacets(ctx: PlaceContext, audit: AuditEntry[]): void {
       continue;
     }
     const facet = { header, code, name: ctx.cat.term(code)?.name ?? code };
-    if (addFacet(ctx, facet)) placed.push(facet);
-    else skipped.push({ header, code, reason: "not_added" });
+    const refusal = facetRefusal(ctx, facet);
+    if (refusal === null && addFacet(ctx, facet)) placed.push(facet);
+    else skipped.push({ header, code, reason: refusal ?? "not_added" });
   }
   audit.push({
     step: "residuals_named",
@@ -3785,8 +3807,10 @@ async function placeAttributeSlot(
   const { candidates, attempts } = prepared ?? (await collectSlotCandidates(ctx, phrase));
   const listed = candidates.map((f) => ({ header: f.header, code: f.code, name: f.name }));
   if (candidates.length === 0) {
-    unplacedAttribute(ctx, phrase);
-    return { phrase, placed: "freeText", candidates: listed, attempts };
+    const unplaced = unplacedAttribute(ctx, phrase);
+    return "freeText" in unplaced
+      ? { phrase, placed: "freeText", ...unplaced, candidates: listed, attempts }
+      : { phrase, placed: "none", ...unplaced, candidates: listed, attempts };
   }
   const onlyHeader = candidates[0]!.header;
   const oneRepeatableList =
@@ -3803,8 +3827,8 @@ async function placeAttributeSlot(
     model = picked.model;
     chosen = limitFacetSelection(picked.codes, candidates);
     if (chosen.length === 0) {
-      unplacedAttribute(ctx, phrase);
-      return { phrase, placed: "none", pick: picked.codes, candidates: listed, attempts, model };
+      const unplaced = unplacedAttribute(ctx, phrase);
+      return { phrase, placed: "none", ...unplaced, pick: picked.codes, candidates: listed, attempts, model };
     }
   } else {
     chosen = candidates;
@@ -3818,8 +3842,8 @@ async function placeAttributeSlot(
         : chosen.filter((facet) => facet.header !== F04);
   }
   if (chosen.length === 0) {
-    unplacedAttribute(ctx, phrase);
-    return { phrase, placed: "none", candidates: listed, attempts, ...(model !== undefined ? { model } : {}) };
+    const unplaced = unplacedAttribute(ctx, phrase);
+    return { phrase, placed: "none", ...unplaced, candidates: listed, attempts, ...(model !== undefined ? { model } : {}) };
   }
   const settled = await settlePhraseChoice(
     ctx,
@@ -3829,8 +3853,8 @@ async function placeAttributeSlot(
     choice !== null && choice.facets.length >= 2 ? F04 : null
   );
   if (settled.length === 0) {
-    unplacedAttribute(ctx, phrase);
-    return { phrase, placed: "none", candidates: listed, attempts, ...(model !== undefined ? { model } : {}) };
+    const unplaced = unplacedAttribute(ctx, phrase);
+    return { phrase, placed: "none", ...unplaced, candidates: listed, attempts, ...(model !== undefined ? { model } : {}) };
   }
   const reportable = settled.filter((facet) => !rawNoHeatOnRawCommodity(ctx.baseTermType, facet));
   if (reportable.length === 0) {
@@ -4478,6 +4502,16 @@ async function assignDishRoute(
     },
   });
 
+  const recalledWords =
+    candidates.length > 0
+      ? ask(systemDescriptorWords(withCountry), {
+          descriptors: candidates.map((f) => {
+            const { code, name } = dishDifferentia(ctx.cat, f.header, f.code);
+            return { code, name };
+          }),
+        }).catch((error: unknown) => ({ error: error instanceof Error ? error.message : String(error) }))
+      : null;
+
   const droppable = [...placedIngredients, ...candidates];
   if (droppable.length > 0) {
     const selection = await ask(systemDishSelection(withCountry), {
@@ -4494,6 +4528,23 @@ async function assignDishRoute(
       dropped.push(key);
     }
     audit.push({ step: "residuals_dish_selection", detail: { model: selection.model, kept, dropped } });
+  }
+  const answered = recalledWords !== null ? await recalledWords : null;
+  if (answered !== null && "error" in answered) {
+    audit.push({ step: "residuals_dish_words", detail: { error: answered.error } });
+  } else if (answered !== null) {
+    const words = parseDescriptorWords(answered.content, new Set(candidates.map((f) => `${f.header}.${f.code}`)));
+    audit.push({
+      step: "residuals_dish_words",
+      detail: {
+        model: answered.model,
+        words: candidates.map((f) => ({
+          header: f.header,
+          code: f.code,
+          words: words.get(`${f.header}.${f.code}`) ?? null,
+        })),
+      },
+    });
   }
 
   return await finishResiduals(ctx, audit, { from: "dish" });
