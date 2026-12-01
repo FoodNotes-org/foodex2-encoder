@@ -5,7 +5,12 @@ import {
   chooseSourceLevel,
   systemSourceMatch,
 } from "../src/encode/source-walk.js";
-import { parseAddedNames, systemAddedIngredient } from "../src/encode/residuals.js";
+import {
+  addedIngredientSystem,
+  parseAddedNames,
+  systemAddedIngredient,
+  systemMinorIngredient,
+} from "../src/encode/residuals.js";
 
 describe("chooseSourceLevel", () => {
   it("takes the one exact child and does not open a broad sibling", () => {
@@ -121,5 +126,15 @@ describe("parseAddedNames", () => {
     assert.match(prompt, /not the food that results from putting it in or on/);
     assert.match(prompt, /The plant, animal, or commodity the food comes from is not put into or onto it\./);
     assert.match(prompt, /\{"added":\["<name>",\.\.\.\]\}/);
+  });
+
+  it("asks for minor ingredients only on a raw commodity or derivative", () => {
+    const minor = systemMinorIngredient(false);
+    assert.match(minor, /mostly for flavouring or decoration/);
+    assert.equal(addedIngredientSystem("r", false), minor);
+    assert.equal(addedIngredientSystem("d", false), minor);
+    assert.equal(addedIngredientSystem("s", false), systemAddedIngredient(false));
+    assert.equal(addedIngredientSystem("c", false), systemAddedIngredient(false));
+    assert.equal(addedIngredientSystem(null, false), systemAddedIngredient(false));
   });
 });

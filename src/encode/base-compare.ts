@@ -281,10 +281,10 @@ Reply with JSON only:
 An empty list means the description states none of these processes.`;
 }
 
-function systemStatedParts(withCountry: boolean): string {
+export function systemStatedParts(withCountry: boolean): string {
   return `You are an expert in food classification.
 
-Task: name which of these parts, if any, the description says the food includes or leaves out, and the words that state each.
+Task: name which of these parts, if any, the description names explicitly, and the words that name each.
 
 Given:
 - \`description\`: the food description.

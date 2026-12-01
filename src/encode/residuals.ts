@@ -3624,6 +3624,34 @@ Reply with JSON only, with each name in English, or an empty list if \`phrase\` 
 `;
 }
 
+/**
+ * On a raw commodity or its derivative, an ingredient is only a minor one
+ * (EFSA guidance 2015, p. 23), so a cooking medium such as water drops out.
+ */
+export function systemMinorIngredient(withCountry: boolean): string {
+  return `You are an expert in food classification.
+
+Task: list what \`phrase\` says is added to the food as a minor ingredient. Each name is looked up as an ingredient in a food catalogue.
+
+Given:
+- \`description\`: the food.
+- \`baseTerm\`: the food group already chosen, with its \`name\`. It is a raw commodity or a product made from one.
+- \`phrase\`: words from the description.
+${countryParagraph(withCountry, "description")}
+A minor ingredient is added in a small proportion, mostly for flavouring or decoration. List only things \`phrase\` names; do not infer one from a process. Name each thing itself, not the food that results from putting it in or on. The plant, animal, or commodity the food comes from is not added.
+
+Reply with JSON only, with each name in English, or an empty list if \`phrase\` names no minor ingredient:
+{"added":["<name>",...]}
+`;
+}
+
+/** Raw commodities (r) and derivatives (d) take minor ingredients only. */
+export function addedIngredientSystem(baseTermType: string | null, withCountry: boolean): string {
+  return baseTermType === "r" || baseTermType === "d"
+    ? systemMinorIngredient(withCountry)
+    : systemAddedIngredient(withCountry);
+}
+
 /** The non-empty names in the reply, without repeats; anything else is no name. */
 export function parseAddedNames(content: unknown): string[] {
   if (content === null || typeof content !== "object") return [];
@@ -3647,7 +3675,7 @@ async function askAddedIngredient(
   const withCountry = ctx.country !== null && ctx.country !== "";
   const answered = await chatJson({
     model: ctx.model,
-    system: systemAddedIngredient(withCountry),
+    system: addedIngredientSystem(ctx.baseTermType, withCountry),
     user: JSON.stringify(
       {
         description: ctx.input,
