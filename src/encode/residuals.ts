@@ -3750,6 +3750,20 @@ function namedPhrases(ctx: PlaceContext): string[] {
 }
 
 /**
+ * Every content word of `phrase` sits inside a named process the base term
+ * already says (raw on a raw commodity), so the phrase is settled.
+ */
+function namedCoversPhrase(ctx: PlaceContext, phrase: string): boolean {
+  if (ctx.named === null) return false;
+  return ctx.named.processes.some(
+    (item) =>
+      item.phrase !== null &&
+      rawNoHeatOnRawCommodity(ctx.baseTermType, { header: F28, code: item.code }) &&
+      wordsWithin(phrase, item.phrase)
+  );
+}
+
+/**
  * An attribute no facet records. Words that share a named process or part are
  * not repeated as free text. Returns what to log: the free text, or the reason
  * there is none.
@@ -4347,6 +4361,15 @@ async function assignResidualSlots(
       });
       continue;
     }
+    if (namedCoversPhrase(ctx, phrase)) {
+      drafts.push({
+        phrase,
+        candidates: [],
+        attempts: [{ via: "raw_on_rpc" }],
+        roleClaim: false,
+      });
+      continue;
+    }
     const collected = await collectSlotCandidates(ctx, phrase);
     drafts.push({
       phrase,
@@ -4405,6 +4428,10 @@ async function assignResidualSlots(
 
   const resolutions: Record<string, unknown>[] = [];
   for (const draft of drafts) {
+    if (namedCoversPhrase(ctx, draft.phrase)) {
+      resolutions.push({ phrase: draft.phrase, placed: "none", reason: "raw_on_rpc" });
+      continue;
+    }
     resolutions.push(
       await placeAttributeSlot(ctx, draft.phrase, {
         candidates: draft.candidates,
