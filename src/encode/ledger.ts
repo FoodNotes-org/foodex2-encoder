@@ -182,10 +182,10 @@ export function buildLedger(result: EncodeOk): LedgerRow[] {
       }
     }
   }
-  for (const economize of entries(audit, "residuals_economize")) {
-    for (const raw of list(economize.drop)) {
+  for (const gate of entries(audit, "residuals_definition_gate")) {
+    for (const raw of list(gate.drop)) {
       const facet = asFacet(raw);
-      if (facet !== null) drops.push({ facet, by: "economize" });
+      if (facet !== null) drops.push({ facet, by: "definition_gate" });
     }
   }
   for (const drop of drops) {

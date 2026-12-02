@@ -54,11 +54,13 @@ import {
   dishSelectionGenus,
   parseDescriptorWords,
   parseDishIngredients,
+  parseKeptCodes,
   parseOfferedCodes,
   systemDescriptorWords,
   systemDishRecall,
   systemDishSelection,
   systemDishIngredients,
+  systemShortestDefinition,
 } from "./dish-route.js";
 import {
   dropNumericRestatements,
@@ -2313,215 +2315,46 @@ export function cleanupFacets(
   return { facets: dropRepeatedFortification(out, dropped), dropped };
 }
 
-/**
- * Choose among labelled combinations of a derivative and the process it
- * already carries. Every other descriptor stays on each line.
- */
-export function systemFacetCleanup(withCountry: boolean): string {
-  return `You are an expert in food classification.
-
-Task: choose the description that says what this food is, as precisely and as completely as these descriptions allow, without stating the same fact twice.
-
-Given:
-- \`description\`: the food.
-- \`candidates\`: the descriptions to choose from. Each has an \`id\` and a \`text\`. The first line of \`text\` is the base term, what the food is. Each further line is a facet descriptor that qualifies it, written as its role and its name.
-${countryParagraph(withCountry, "description")}
-A precise descriptor stays close to what the description says. A complete description still states each fact the description states. A descriptor that only restates a commodity and a process already stated in that description states the same fact twice.
-
-Reply with JSON only, giving the id of the description to keep:
-{"id":"<id>"}
-`;
-}
-
-export interface FacetCleanupDescriptor {
-  code: string;
-  name: string;
-  scope?: string;
-  facet: { code: string; name: string; scope?: string };
-  parent?: { code: string; name: string | null; scope?: string };
-}
-
-export interface DerivativeProcessPair {
-  derivative: {
-    code: string;
-    name: string;
-    scope?: string;
-    builtFrom: Array<{ code: string; name: string; facet: string }>;
-  };
-  processes: Array<{ code: string; name: string }>;
-}
-
-/** Implicit facets of a term, as facet descriptors the catalogue already assigns. */
-function builtFromFacets(
-  cat: Catalogue,
-  code: string
-): Array<{ code: string; name: string; facet: string }> {
-  const out: Array<{ code: string; name: string; facet: string }> = [];
-  for (const key of cat.impliedFacets(code)) {
-    const dot = key.indexOf(".");
-    if (dot <= 0) continue;
-    const header = key.slice(0, dot);
-    const termCode = key.slice(dot + 1);
-    if (termCode === "") continue;
-    out.push({
-      code: key,
-      name: cat.term(termCode)?.name ?? termCode,
-      facet: cat.facetCategory(header)?.label ?? header,
-    });
-  }
-  return out;
-}
-
 function recordedKey(facet: { header: string; code: string }): string {
   return `${facet.header}.${facet.code}`;
 }
 
+export interface DefinitionGatePayload {
+  genus: { name: string; scope: string };
+  differentiae: Array<{ code: string; name: string; scope: string }>;
+}
+
 /**
- * Derivatives recorded beside a process they already carry.
- * A raw commodity is not a candidate. A process covers an implicit process
- * when it is that process or a narrower one.
+ * The definition the gate judges: the base term and every recorded descriptor
+ * but Generic-term, which says how far the base covers the food. Null when
+ * fewer than two descriptors are left, as nothing can then overlap.
+ * Each descriptor goes by its term code; the facet prefix is added only when
+ * one term sits in two facets, as the prefixes made the replies less stable.
+ * `keys` maps each code shown back to the recorded descriptor.
  */
-export function derivativeProcessPairs(
+export function definitionGatePayload(
   cat: Catalogue,
-  facets: readonly FacetDescriptorRef[]
-): DerivativeProcessPair[] {
-  const hierarchy = cat.facetCategory(F28)?.hierarchyCode;
-  if (hierarchy === undefined) return [];
-  const processes = facets.filter((facet) => facet.header === F28);
-  const out: DerivativeProcessPair[] = [];
-  for (const facet of facets) {
-    if (cat.term(facet.code)?.termType !== "d") continue;
-    const builtFrom = builtFromFacets(cat, facet.code);
-    const implicitProcesses = builtFrom.filter((item) => item.code.startsWith(`${F28}.`));
-    if (implicitProcesses.length === 0) continue;
-    const covered = processes.filter((process) =>
-      implicitProcesses.some((implicit) => {
-        const termCode = impliedTermCode(implicit.code);
-        return termCode !== null && cat.isAncestor(termCode, process.code, hierarchy);
-      })
-    );
-    if (covered.length === 0) continue;
-    out.push({
-      derivative: {
-        code: recordedKey(facet),
-        name: facet.name,
-        ...optionalScope(cat.term(facet.code)?.scopeNote),
-        builtFrom,
-      },
-      processes: covered.map((process) => ({
-        code: recordedKey(process),
-        name: process.name,
-      })),
-    });
-  }
-  return out;
-}
-
-function impliedTermCode(key: string): string | null {
-  const dot = key.indexOf(".");
-  if (dot <= 0) return null;
-  const termCode = key.slice(dot + 1);
-  return termCode === "" ? null : termCode;
-}
-
-export interface FacetCombo {
-  id: string;
-  text: string;
-  /** Keys from the varying set that this description includes. */
-  varying: string[];
-}
-
-interface LabelledFacet {
-  key: string;
-  header: string;
-  name: string;
-  role: string;
-}
-
-function subsetKeys(keys: readonly string[]): string[][] {
-  const out: string[][] = [[]];
-  for (const key of keys) out.push(...out.map((combo) => [...combo, key]));
-  return out;
-}
-
-/**
- * Every combination of the varying descriptors, each written under the base
- * term with its role. Descriptors outside `varyingKeys` are on every line.
- */
-export function derivativeFacetCombos(
+  baseCode: string,
   baseName: string,
-  facets: readonly LabelledFacet[],
-  varyingKeys: readonly string[]
-): FacetCombo[] {
-  const varying = new Set(varyingKeys);
-  const fixed = facets.filter((facet) => !varying.has(facet.key));
-  const byKey = new Map(
-    facets.filter((facet) => varying.has(facet.key)).map((facet) => [facet.key, facet])
-  );
-  const ordered = [...varyingKeys].filter((key) => byKey.has(key)).sort();
-  return subsetKeys(ordered).map((keys, index) => {
-    const chosen = keys.flatMap((key) => {
-      const facet = byKey.get(key);
-      return facet === undefined ? [] : [facet];
-    });
-    const lines = [baseName, ...facetLines([...fixed, ...chosen])];
-    return { id: String(index + 1), text: lines.join("\n"), varying: keys };
-  });
-}
-
-function facetLines(facets: readonly LabelledFacet[]): string[] {
-  return [...facets]
-    .sort((a, b) => a.header.localeCompare(b.header) || a.key.localeCompare(b.key))
-    .map((facet) => `${facet.role} = ${facet.name}`);
-}
-
-/** The id of the chosen description, or null when the reply does not name one. */
-export function parseFacetCombo(content: unknown): string | null {
-  if (content === null || typeof content !== "object") return null;
-  const id = (content as { id?: unknown }).id;
-  return typeof id === "string" && id.trim() !== "" ? id.trim() : null;
-}
-
-function optionalScope(note: string | null | undefined): { scope: string } | Record<string, never> {
-  const scope = genusScope(note);
-  return scope === "" ? {} : { scope };
-}
-
-/** Recorded descriptors with facet and parent. Generic-term is left out. */
-export function facetCleanupDescriptors(
-  cat: Catalogue,
   facets: readonly FacetDescriptorRef[]
-): FacetCleanupDescriptor[] {
-  const out: FacetCleanupDescriptor[] = [];
-  for (const facet of facets) {
-    if (facet.header === F26) continue;
-    const category = cat.facetCategory(facet.header);
-    const hierarchy = category?.hierarchyCode;
-    const parentCode =
-      hierarchy === undefined ? null : (cat.term(facet.code)?.hierarchies[hierarchy]?.[0] ?? null);
-    const recorded: FacetCleanupDescriptor = {
-      code: `${facet.header}.${facet.code}`,
-      name: facet.name,
-      ...optionalScope(cat.term(facet.code)?.scopeNote),
-      facet: {
-        code: facet.header,
-        name: category?.label ?? facet.header,
-        ...optionalScope(category?.scopeNote),
-      },
+): { payload: DefinitionGatePayload; keys: Map<string, string> } | null {
+  const offered = facets.filter((facet) => facet.header !== F26);
+  if (offered.length < 2) return null;
+  const keys = new Map<string, string>();
+  const differentiae = offered.map((facet) => {
+    const shared = offered.some((other) => other !== facet && other.code === facet.code);
+    const code = shared ? recordedKey(facet) : facet.code;
+    keys.set(code, recordedKey(facet));
+    return {
+      code,
+      name: `${cat.facetCategory(facet.header)?.label ?? facet.header}: ${facet.name}`,
+      scope: genusScope(cat.term(facet.code)?.scopeNote),
     };
-    if (parentCode !== null && parentCode !== "root") {
-      const parent = cat.term(parentCode);
-      if (parent !== undefined) {
-        recorded.parent = {
-          code: parentCode,
-          name: parent.name,
-          ...optionalScope(parent.scopeNote),
-        };
-      }
-    }
-    out.push(recorded);
-  }
-  return out;
+  });
+  return {
+    payload: { genus: { name: baseName, scope: genusScope(cat.term(baseCode)?.scopeNote) }, differentiae },
+    keys,
+  };
 }
 
 /**
@@ -2532,95 +2365,47 @@ export function dropIncludedDescriptors(
   facets: readonly FacetDescriptorRef[],
   dropCodes: readonly string[]
 ): { facets: FacetDescriptorRef[]; dropped: FacetDescriptorRef[] } {
-  const offered = new Set(
-    facets.filter((facet) => facet.header !== F26).map((facet) => `${facet.header}.${facet.code}`)
-  );
+  const offered = new Set(facets.filter((facet) => facet.header !== F26).map(recordedKey));
   const drop = new Set(dropCodes.filter((code) => offered.has(code)));
   const kept: FacetDescriptorRef[] = [];
   const dropped: FacetDescriptorRef[] = [];
   for (const facet of facets) {
-    if (drop.has(`${facet.header}.${facet.code}`)) dropped.push(facet);
+    if (drop.has(recordedKey(facet))) dropped.push(facet);
     else kept.push(facet);
   }
   return { facets: kept, dropped };
 }
 
 /**
- * A part (F20) may state what a process (F28) or a quality (F10) already says.
- * When a part is recorded, each of these may be left out.
+ * Drop each descriptor the rest of the code already states. A descriptor kept
+ * beside a more precise source stays whatever the reply says.
  */
-export function partOverlapKeys(facets: readonly FacetDescriptorRef[]): string[] {
-  if (!facets.some((facet) => facet.header === F20)) return [];
-  return facets
-    .filter((facet) => facet.header === F20 || facet.header === F28 || facet.header === F10)
-    .map((facet) => recordedKey(facet));
-}
-
-async function askIncludedFacets(
+async function askShortestDefinition(
   ctx: PlaceContext,
   facets: FacetDescriptorRef[]
 ): Promise<{ facets: FacetDescriptorRef[]; detail: Record<string, unknown> } | null> {
-  const varying = new Set<string>();
-  for (const pair of derivativeProcessPairs(ctx.cat, facets)) {
-    if (!ctx.protectedFacets.has(pair.derivative.code)) varying.add(pair.derivative.code);
-    for (const process of pair.processes) {
-      if (!ctx.protectedFacets.has(process.code)) varying.add(process.code);
-    }
-  }
-  for (const key of partOverlapKeys(facets)) {
-    if (!ctx.protectedFacets.has(key)) varying.add(key);
-  }
-  if (varying.size === 0) return null;
-  const labelled = facets
-    .filter((facet) => facet.header !== F26)
-    .map((facet) => ({
-      key: recordedKey(facet),
-      header: facet.header,
-      name: facet.name,
-      role: (ctx.cat.facetCategory(facet.header)?.label ?? facet.header).toLowerCase(),
-    }));
-  const combos = derivativeFacetCombos(ctx.baseName, labelled, [...varying]);
-  if (combos.length < 2) return null;
-  const withCountry = ctx.country !== null && ctx.country !== "";
+  const gate = definitionGatePayload(ctx.cat, ctx.baseCode, ctx.baseName, facets);
+  if (gate === null) return null;
   const asked = await chatJson({
     model: ctx.model,
-    system: systemFacetCleanup(withCountry),
-    user: JSON.stringify(
-      {
-        description: ctx.input,
-        ...(withCountry ? { country: ctx.country } : {}),
-        candidates: combos.map((combo) => ({ id: combo.id, text: combo.text })),
-      },
-      null,
-      2
-    ),
+    system: systemShortestDefinition(),
+    user: JSON.stringify(gate.payload, null, 2),
   });
-  const picked = combos.find((combo) => combo.id === parseFacetCombo(asked.content));
-  if (picked === undefined) {
-    return {
-      facets,
-      detail: { model: asked.model, candidates: combos.length, pick: null },
-    };
-  }
-  const keep = new Set(picked.varying);
+  const kept = parseKeptCodes(asked.content, new Set(gate.keys.keys()));
+  if (kept === null) return { facets, detail: { model: asked.model, keep: null } };
+  const keep = new Set(kept.map((code) => gate.keys.get(code)!));
   const applied = dropIncludedDescriptors(
     facets,
-    [...varying].filter((key) => !keep.has(key))
+    [...gate.keys.values()].filter((key) => !keep.has(key) && !ctx.protectedFacets.has(key))
   );
-  for (const facet of applied.dropped) ctx.seenCodes.delete(`${facet.header}.${facet.code}`);
+  for (const facet of applied.dropped) ctx.seenCodes.delete(recordedKey(facet));
   ctx.facets = applied.facets;
   return {
     facets: applied.facets,
     detail: {
       model: asked.model,
-      candidates: combos.length,
-      pick: picked.id,
-      text: picked.text,
-      drop: applied.dropped.map((facet) => ({
-        header: facet.header,
-        code: facet.code,
-        name: facet.name,
-      })),
+      keep: [...keep],
+      drop: applied.dropped.map((facet) => ({ header: facet.header, code: facet.code, name: facet.name })),
     },
   };
 }
@@ -3497,11 +3282,11 @@ async function finishResiduals(
     });
   }
 
-  const included = await askIncludedFacets(ctx, cleaned.facets);
-  if (included !== null) {
-    audit.push({ step: "residuals_economize", detail: included.detail });
+  const gated = await askShortestDefinition(ctx, cleaned.facets);
+  if (gated !== null) {
+    audit.push({ step: "residuals_definition_gate", detail: gated.detail });
   }
-  const sorted = sortFacets(included?.facets ?? cleaned.facets);
+  const sorted = sortFacets(gated?.facets ?? cleaned.facets);
   const freeTextOut = ctx.freeText.length > 0 ? ctx.freeText : null;
   const code = formatFoodEx2Code(ctx.baseCode, sorted);
   audit.push({

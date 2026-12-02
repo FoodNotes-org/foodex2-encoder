@@ -13,13 +13,8 @@ import {
   bareFortifiedFacet,
   buildClosedPickPool,
   cleanupFacets,
-  derivativeFacetCombos,
-  partOverlapKeys,
-  derivativeProcessPairs,
+  definitionGatePayload,
   dropIncludedDescriptors,
-  facetCleanupDescriptors,
-  parseFacetCombo,
-  systemFacetCleanup,
   decideF26,
   facetDimensionCodeForTerm,
   facetDimensions,
@@ -63,6 +58,7 @@ import {
   wordsWithin,
   type FortificationClaim,
 } from "../src/encode/residuals.js";
+import { parseKeptCodes, systemShortestDefinition } from "../src/encode/dish-route.js";
 import type { FacetDescriptorRef } from "../src/encode/types.js";
 
 const cat = Catalogue.load();
@@ -403,24 +399,6 @@ describe("parseFortification", () => {
 
   it("treats an empty agent list as bare", () => {
     assert.deepEqual(parseFortification({ fortification: { agents: [] } }), { status: "bare" });
-  });
-});
-
-describe("partOverlapKeys", () => {
-  const facet = (header: string, code: string): FacetDescriptorRef => ({ header, code, name: code });
-
-  it("offers parts with the processes and qualities beside them", () => {
-    const keys = partOverlapKeys([
-      facet("F20", "A0F1L"),
-      facet("F28", "A0BZV"),
-      facet("F10", "A0F6D"),
-      facet("F01", "A0V2K"),
-    ]);
-    assert.deepEqual(keys, ["F20.A0F1L", "F28.A0BZV", "F10.A0F6D"]);
-  });
-
-  it("offers nothing without a part", () => {
-    assert.deepEqual(partOverlapKeys([facet("F28", "A0BZV"), facet("F10", "A06HR")]), []);
   });
 });
 
@@ -944,7 +922,7 @@ describe("cleanupFacets", () => {
   });
 });
 
-describe("facet cleanup economizing", () => {
+describe("definition gate", () => {
   const nectar: FacetDescriptorRef[] = [
     { header: "F04", code: "A0EXH", name: "Calcium" },
     { header: "F09", code: "A0EXH", name: "Calcium" },
@@ -954,82 +932,23 @@ describe("facet cleanup economizing", () => {
     { header: "F26", code: "A07XE", name: "Other" },
   ];
 
-  it("holds generic-term out and names the parent under the recorded facet", () => {
-    const descriptors = facetCleanupDescriptors(cat, nectar);
+  it("offers every descriptor but generic-term by term code, named with its facet", () => {
+    const gate = definitionGatePayload(cat, "A02NG", "Yoghurt, cow milk, plain", nectar);
+    const payload = gate?.payload;
     assert.deepEqual(
-      descriptors.map((descriptor) => descriptor.code),
-      ["F04.A0EXH", "F09.A0EXH", "F10.A077L", "F10.A0F6C", "F21.A07SE"]
+      payload?.differentiae.map((item) => item.code),
+      ["F04.A0EXH", "F09.A0EXH", "A077L", "A0F6C", "A07SE"]
     );
-    const agent = descriptors.find((descriptor) => descriptor.code === "F09.A0EXH");
-    assert.equal(agent?.facet.name, "Fortification-agent");
-    assert.equal(agent?.parent?.name, "Chemical elements");
-    assert.equal(
-      descriptors.find((descriptor) => descriptor.code === "F10.A0F6C")?.parent?.name,
-      "Fortification-related info"
-    );
-    assert.equal(descriptors.find((descriptor) => descriptor.code === "F21.A07SE")?.parent, undefined);
+    assert.equal(gate?.keys.get("A077L"), "F10.A077L");
+    assert.equal(gate?.keys.get("F09.A0EXH"), "F09.A0EXH");
+    assert.equal(payload?.differentiae[1]?.name, "Fortification-agent: Calcium");
+    assert.equal(payload?.genus.name, "Yoghurt, cow milk, plain");
+    assert.match(payload?.genus.scope ?? "", /plain yoghurt/);
+    assert.doesNotMatch(payload?.genus.scope ?? "", /part consumed/i);
   });
 
-  it("pairs a derivative with the narrower process the catalogue assigns to it", () => {
-    const pairs = derivativeProcessPairs(cat, [
-      { header: "F04", code: "A01PS", name: "Candied fruits" },
-      { header: "F04", code: "A01QE", name: "Citrus fruit peel" },
-      { header: "F28", code: "A07JR", name: "Candying" },
-    ]);
-    assert.equal(pairs.length, 1);
-    assert.equal(pairs[0]?.derivative.code, "F04.A01PS");
-    assert.deepEqual(
-      pairs[0]?.processes.map((process) => process.code),
-      ["F28.A07JR"]
-    );
-    assert.ok(pairs[0]?.derivative.builtFrom.some((facet) => facet.code === "F28.A07JQ"));
-  });
-
-  it("pairs the implicit process itself", () => {
-    const pairs = derivativeProcessPairs(cat, [
-      { header: "F04", code: "A01PS", name: "Candied fruits" },
-      { header: "F28", code: "A07JQ", name: "Preserving with sugars" },
-    ]);
-    assert.deepEqual(
-      pairs[0]?.processes.map((process) => process.code),
-      ["F28.A07JQ"]
-    );
-  });
-
-  it("does not pair a raw commodity, or a process the derivative does not carry", () => {
-    const peel = derivativeProcessPairs(cat, [
-      { header: "F04", code: "A01QE", name: "Citrus fruit peel" },
-      { header: "F28", code: "A07JR", name: "Candying" },
-    ]);
-    assert.equal(peel.length, 0);
-    const smoked = derivativeProcessPairs(cat, [
-      { header: "F04", code: "A01PS", name: "Candied fruits" },
-      { header: "F28", code: "A07JV", name: "Smoking" },
-    ]);
-    assert.equal(smoked.length, 0);
-  });
-
-  it("keeps the peel on every line and recombines the derivative with the process", () => {
-    const combos = derivativeFacetCombos(
-      "Chocolate coated confectionery",
-      [
-        { key: "F04.A01QE", header: "F04", name: "Citrus fruit peel", role: "ingredient" },
-        { key: "F04.A01PS", header: "F04", name: "Candied fruits", role: "ingredient" },
-        { key: "F28.A07JR", header: "F28", name: "Candying", role: "process" },
-      ],
-      ["F04.A01PS", "F28.A07JR"]
-    );
-    assert.equal(combos.length, 4);
-    assert.ok(combos.every((combo) => combo.text.includes("ingredient = Citrus fruit peel")));
-    const chosen = combos.find((combo) => combo.varying.join("+") === "F28.A07JR");
-    assert.equal(
-      chosen?.text,
-      [
-        "Chocolate coated confectionery",
-        "ingredient = Citrus fruit peel",
-        "process = Candying",
-      ].join("\n")
-    );
+  it("is not asked with fewer than two descriptors", () => {
+    assert.equal(definitionGatePayload(cat, "A02NG", "Yoghurt", nectar.slice(4)), null);
   });
 
   it("drops only offered descriptors, and never generic-term", () => {
@@ -1049,24 +968,19 @@ describe("facet cleanup economizing", () => {
     );
   });
 
-  it("reads the id of the chosen description and nothing else", () => {
-    assert.equal(parseFacetCombo({ id: " 3 " }), "3");
-    assert.equal(parseFacetCombo({ id: "" }), null);
-    assert.equal(parseFacetCombo({ drop: ["F04.A01PS"] }), null);
-    assert.equal(parseFacetCombo(null), null);
+  it("reads the kept codes that were offered, and null without a keep list", () => {
+    const offered = new Set(["F10.A077K", "F10.A0CQD"]);
+    assert.deepEqual(parseKeptCodes({ keep: ["F10.A0CQD", "F28.A07MM", "F10.A0CQD"] }, offered), ["F10.A0CQD"]);
+    assert.deepEqual(parseKeptCodes({ keep: [] }, offered), []);
+    assert.equal(parseKeptCodes({ codes: ["F10.A0CQD"] }, offered), null);
+    assert.equal(parseKeptCodes(null, offered), null);
   });
 
-  it("names the country with the description when a country is given", () => {
-    const prompt = systemFacetCleanup(true);
-    assert.match(prompt, /as precisely and as completely/);
-    assert.match(prompt, /without stating the same fact twice/);
-    assert.match(prompt, /role and its name/);
-    assert.match(prompt, /food nomenclature of: `country`/);
-    assert.match(prompt, /\{"id":"<id>"\}/);
-  });
-
-  it("omits the country when none is given", () => {
-    assert.equal(systemFacetCleanup(false).includes("`country`"), false);
+  it("asks for the smallest set that denotes the same foods", () => {
+    const prompt = systemShortestDefinition();
+    assert.match(prompt, /denotes exactly the foods that the genus with all of them denotes/);
+    assert.match(prompt, /\{"keep":\["<code>",\.\.\.\]\}/);
+    assert.doesNotMatch(prompt, /`description`/);
   });
 });
 

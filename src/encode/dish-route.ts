@@ -150,6 +150,32 @@ Reply with JSON only:
 `;
 }
 
+/** The fewest differentiae that, with the genus, still denote the same foods. */
+export function systemShortestDefinition(): string {
+  return `You are an expert in food classification.
+
+${DEFINITION_CONTEXT}
+
+Goal: the shortest definition that denotes the same foods.
+
+Given:
+- \`genus\`: the class, with its \`name\` and its \`scope\` note.
+- \`differentiae\`: descriptors, each with a \`code\`, a \`name\` preceded by its facet, and its \`scope\` note.
+
+Your task: return the smallest set of these differentiae that, with the genus, denotes exactly the foods that the genus with all of them denotes.
+
+Reply with JSON only, keeping all codes when none can go:
+{"keep":["<code>",...]}
+`;
+}
+
+/** Offered codes the reply keeps; null when the reply has no `keep` list. */
+export function parseKeptCodes(content: unknown, offered: ReadonlySet<string>): string[] | null {
+  const keep = body(content).keep;
+  if (!Array.isArray(keep)) return null;
+  return [...new Set(stringList(keep).filter((code) => offered.has(code)))];
+}
+
 /** For each descriptor already chosen, the words of the description that state it. */
 export function systemDescriptorWords(withCountry: boolean): string {
   const descriptionLines = withCountry
