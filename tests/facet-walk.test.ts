@@ -143,16 +143,14 @@ describe("walkableDimensions", () => {
 });
 
 describe("systemLeaf and leafTerms", () => {
-  it("frames food, phrase, <attribute>: <value> labels, and meaning-before-codes", () => {
-    const manyPrompt = systemLeaf(true, true);
-    assert.match(manyPrompt, /- `food`: the food being described, to be understood alongside `phrase`/);
-    assert.match(manyPrompt, /`label` \(`<attribute>: <value>`\)/);
-    assert.match(manyPrompt, /same attribute and the same value of it/);
-    assert.match(manyPrompt, /\{"meaning":"<meaning>","codes":\["<code>",\.\.\.\]\}/);
+  it("frames food, phrase, <attribute>: <value> labels, and meaning before one code", () => {
+    const withCountry = systemLeaf(true);
+    assert.match(withCountry, /- `food`: the food being described, to be understood alongside `phrase`/);
+    assert.match(withCountry, /`label` \(`<attribute>: <value>`\)/);
+    assert.match(withCountry, /same attribute and the same value of it/);
+    assert.match(withCountry, /\{"meaning":"<meaning>","code":"<code>"\|null\}/);
 
-    const singlePrompt = systemLeaf(false, false);
-    assert.doesNotMatch(singlePrompt, /food nomenclature/);
-    assert.match(singlePrompt, /\{"meaning":"<meaning>","code":"<code>"\|null\}/);
+    assert.doesNotMatch(systemLeaf(false), /food nomenclature/);
   });
 
   it("prefixes each term name with its facet label", () => {

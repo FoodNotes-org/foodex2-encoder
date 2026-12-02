@@ -57,21 +57,14 @@ Reply with JSON only, listing the codes of those groups, or an empty list if the
 }
 
 /**
- * Precision pick among recalled descriptors of one facet. note is MTX scope text.
- * A repeatable facet may take every matching term; a single facet takes one.
+ * Precision pick among recalled descriptors: one term per phrase, even on a
+ * repeatable facet, since the description is already split into one phrase per
+ * attribute. note is MTX scope text.
  */
-export function systemLeaf(withCountry: boolean, many = false): string {
+export function systemLeaf(withCountry: boolean): string {
   const foodLine = withCountry
     ? "- `food`: the food being described, to be understood alongside `phrase` in the food nomenclature of: `country`."
     : "- `food`: the food being described.";
-  const task = many
-    ? "Your task is to decide which terms, if any, mean the same thing about `food` as `phrase` does — the same attribute and the same value of it."
-    : "Your task is to decide which term, if any, means the same thing about `food` as `phrase` does — the same attribute and the same value of it.";
-  const reply = many
-    ? `Reply with JSON only, first stating in English what \`phrase\` means about \`food\`, then listing the codes of the matching terms, or an empty list if there are none:
-{"meaning":"<meaning>","codes":["<code>",...]}`
-    : `Reply with JSON only, first stating in English what \`phrase\` means about \`food\`, then giving the code of the matching term, or null if there is none:
-{"meaning":"<meaning>","code":"<code>"|null}`;
   return `You are an expert in food classification.
 
 A food description is being expressed in the terms of a food catalogue.
@@ -81,9 +74,10 @@ ${foodLine}
 - \`phrase\`: a phrase that qualifies \`food\`.
 - \`terms\`: catalogue terms, each with a \`code\`, a \`label\` (\`<attribute>: <value>\`) that names it, and, for some, a \`note\` from the catalogue explaining its meaning, scope and use.
 
-${task}
+Your task is to decide which term, if any, means the same thing about \`food\` as \`phrase\` does — the same attribute and the same value of it.
 
-${reply}
+Reply with JSON only, first stating in English what \`phrase\` means about \`food\`, then giving the code of the matching term, or null if there is none:
+{"meaning":"<meaning>","code":"<code>"|null}
 `;
 }
 
@@ -419,7 +413,7 @@ async function askSelect(
   const foodText = options.food?.food ?? options.food?.input;
   const picked = await chatJson({
     model: options.model,
-    system: systemLeaf(hasCountry(options), many),
+    system: systemLeaf(hasCountry(options)),
     user: JSON.stringify(
       {
         ...(foodText !== undefined ? { food: foodText } : {}),
@@ -431,13 +425,8 @@ async function askSelect(
       2
     ),
   });
-  const codes = many
-    ? pickAllowedCodes(picked.content, allowed)
-    : (() => {
-        const code = pickAllowedCode(picked.content, allowed);
-        return code === null ? [] : [code];
-      })();
-  return { codes, meaning: parseMeaning(picked.content), model: picked.model };
+  const code = pickAllowedCode(picked.content, allowed);
+  return { codes: code === null ? [] : [code], meaning: parseMeaning(picked.content), model: picked.model };
 }
 
 /**
