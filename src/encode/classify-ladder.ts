@@ -61,7 +61,7 @@ export function classifySystemPrompt(options: {
   const givens = [
     item,
     ...(readSubcategories ? ["- `parent`: the catalogue term these terms sit under."] : []),
-    `- \`terms\`: the catalogue terms to judge. ${TERM_FIELDS_GIVEN} \`directSubcategories\`, if included, are the names of the terms that sit directly under that term. ${TERM_NOTE_GIVEN} \`properties\`, if included, are characteristics entailed by the class. Each has a \`kind\` and a \`name\`. A term whose \`name\` contains "other" or "not separately listed" also has \`parent\`, the term it sits under, and \`siblings\`, the other terms directly under that parent.`,
+    `- \`terms\`: the catalogue terms to judge. ${TERM_FIELDS_GIVEN} \`directSubcategories\`, if included, are the names of its direct subclasses. ${TERM_NOTE_GIVEN} \`properties\`, if included, are characteristics entailed by the class. Each has a \`kind\` and a \`name\`. A term whose \`name\` contains "other" or "not separately listed" also has \`parent\`, the term it sits under, and \`siblings\`, the other terms directly under that parent.`,
   ];
   const other =
     "When a term's name contains the word \"other\" or \"not separately listed\", the term denotes the members of that term's `parent` that are not members of that term's `siblings`.";

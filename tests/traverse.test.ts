@@ -117,7 +117,7 @@ describe("classifySystemPrompt", () => {
   const remainder =
     'When a term\'s name contains the word "other" or "not separately listed", the term denotes the members of that term\'s `parent` that are not members of that term\'s `siblings`.';
   const terms =
-    '- `terms`: the catalogue terms to judge. Each has a `code` and a `name`. `directSubcategories`, if included, are the names of the terms that sit directly under that term. `note`, if included, explains the term\'s scope and usage. `properties`, if included, are characteristics entailed by the class. Each has a `kind` and a `name`. A term whose `name` contains "other" or "not separately listed" also has `parent`, the term it sits under, and `siblings`, the other terms directly under that parent.';
+    '- `terms`: the catalogue terms to judge. Each has a `code` and a `name`. `directSubcategories`, if included, are the names of its direct subclasses. `note`, if included, explains the term\'s scope and usage. `properties`, if included, are characteristics entailed by the class. Each has a `kind` and a `name`. A term whose `name` contains "other" or "not separately listed" also has `parent`, the term it sits under, and `siblings`, the other terms directly under that parent.';
   it("asks once for one relation, in hypernym and hyponym terms", () => {
     const prompt = classifySystemPrompt({
       answerKey: "match",
