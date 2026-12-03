@@ -97,6 +97,12 @@ const F28 = "F28";
 const F20 = "F20";
 /** Process facet "Raw, no heat treatment". Redundant on a raw primary commodity. */
 const RAW_NO_HEAT = "A07HS";
+const F24 = "F24";
+/** Intended uses that also say raw, mapped to the same use without it. */
+const RAW_INTENDED_USE = new Map([
+  ["A07VV", "A07VS"],
+  ["A07VT", "A07VR"],
+]);
 const F21 = "F21";
 const F09 = "F09";
 const F10 = "F10";
@@ -2310,7 +2316,12 @@ export function cleanupFacets(
   const dropped: CleanupDrop[] = [];
 
   let kept: FacetDescriptorRef[] = [];
-  for (const facet of facets) {
+  for (const placed of facets) {
+    const facet = rawIntendedUseOnRawCommodity(cat, options.baseTermType ?? null, placed);
+    if (facet !== placed) {
+      dropped.push({ facet: placed, reason: "raw_on_rpc" });
+      if (kept.some((other) => other.header === facet.header && other.code === facet.code)) continue;
+    }
     const verdict = acceptPlacedFacet(cat, facet, implied, impliedF04, options);
     if (verdict !== "keep") {
       dropped.push({ facet, reason: verdict });
@@ -2466,6 +2477,20 @@ export function rawNoHeatOnRawCommodity(
   facet: { header: string; code: string }
 ): boolean {
   return baseTermType === "r" && facet.header === F28 && facet.code === RAW_NO_HEAT;
+}
+
+/**
+ * An intended use that also says raw, on a raw primary commodity, which is
+ * raw already: the same use without raw. Any other descriptor is returned as is.
+ */
+export function rawIntendedUseOnRawCommodity(
+  cat: Catalogue,
+  baseTermType: string | null,
+  facet: FacetDescriptorRef
+): FacetDescriptorRef {
+  const code = baseTermType === "r" && facet.header === F24 ? RAW_INTENDED_USE.get(facet.code) : undefined;
+  if (code === undefined) return facet;
+  return { header: F24, code, name: cat.term(code)?.name ?? code };
 }
 
 /** Why `addFacet` would not record this descriptor, or null when it would. */

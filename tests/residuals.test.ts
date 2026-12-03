@@ -830,6 +830,15 @@ describe("cleanupFacets", () => {
     assert.equal(dropped[0]?.reason, "broader_than_added");
   });
 
+  it("drops raw from an intended use on a raw primary commodity", () => {
+    const rawCooked: FacetDescriptorRef = { header: "F24", code: "A07VV", name: "Raw but intended to be eaten cooked" };
+    const onRaw = cleanupFacets(cat, [rawCooked], new Set(), { baseTermType: "r" });
+    assert.deepEqual(onRaw.facets.map((facet) => facet.code), ["A07VS"]);
+    assert.equal(onRaw.dropped[0]?.reason, "raw_on_rpc");
+    const onDerivative = cleanupFacets(cat, [rawCooked], new Set(), { baseTermType: "d" });
+    assert.deepEqual(onDerivative.facets.map((facet) => facet.code), ["A07VV"]);
+  });
+
   it("keeps only the narrower of a process and its own group", () => {
     const { kept, broader } = dropBroaderInFacet(cat, [
       { header: "F28", code: "A0EJY", name: "Grilling/griddling (high temperature cooking)" },
