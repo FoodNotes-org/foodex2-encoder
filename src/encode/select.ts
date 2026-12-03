@@ -23,6 +23,7 @@ import { DEFAULT_COUNTRY_CODE, resolveCountry } from "../country.js";
 import { chatJson, defaultModel } from "../llm.js";
 import { contentTokens } from "../search/content-match.js";
 import { assessSelectClassify, pickProductKind } from "./select-classify.js";
+import { COMPOSITE_DISHES } from "./classify-ladder.js";
 import type {
   AuditEntry,
   BaseTermCandidate,
@@ -210,6 +211,33 @@ export function sameNatureGroup(
       .filter((component) => !best.members.includes(component.code))
       .map((component) => component.code),
   };
+}
+
+/** Catalogue term types for composite food: simple and aggregated. */
+const COMPOSITE_TERM_TYPES = new Set(["s", "c"]);
+
+/**
+ * Composite food includes terms outside the composite-dishes class, such as
+ * sausages, sauces and cakes.
+ */
+export function isCompositeFood(cat: Catalogue, code: string): boolean {
+  return (
+    COMPOSITE_TERM_TYPES.has(cat.term(code)?.termType ?? "") ||
+    cat.isAncestor(COMPOSITE_DISHES, code, DEFAULT_HIERARCHY)
+  );
+}
+
+/**
+ * Whether the same-nature group may be the base. For a mixture of the same
+ * nature EFSA does not consider a composite group (guidance 2015, p. 41), so
+ * only a shelf that is not composite food and fits exactly keeps it out.
+ */
+export function sameNatureMayApply(
+  cat: Catalogue,
+  shelves: readonly { code: string }[],
+  byCode: ReadonlyMap<string, CandidateFit>
+): boolean {
+  return !shelves.some((shelf) => byCode.get(shelf.code) === "exact" && !isCompositeFood(cat, shelf.code));
 }
 
 export function systemMinorAddition(): string {
@@ -481,7 +509,7 @@ export async function scoreTraversalCandidates(
   let winningFit: SelectFit = (byCode.get(shelves[0]!.code) ?? "broad") as SelectFit;
 
   const sameNature =
-    shelves.every((candidate) => byCode.get(candidate.code) === "broad")
+    sameNatureMayApply(cat, shelves, byCode)
       ? sameNatureGroup(
           cat,
           input,

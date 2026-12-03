@@ -20,6 +20,7 @@ import {
   DETAIL_LEVEL_BONUS,
   narrowestTerms,
   shelfCandidates,
+  sameNatureMayApply,
 } from "../src/encode/select.js";
 import { otherSiblingFields, systemProductKind } from "../src/encode/select-classify.js";
 import { TERM_NOTE_GIVEN, classifySystemPrompt, itemGiven } from "../src/encode/classify-ladder.js";
@@ -227,6 +228,28 @@ describe("shelfCandidates", () => {
       shelfCandidates(cat, pool, byCode, []).map((c) => c.code),
       ["A0BYV"]
     );
+  });
+});
+
+describe("sameNatureMayApply", () => {
+  const cat = Catalogue.load();
+
+  it("lets the group stand beside an exact composite", () => {
+    const byCode = new Map<string, CandidateFit>([
+      ["A042C", "exact"],
+      ["A042D", "broad"],
+    ]);
+    assert.equal(sameNatureMayApply(cat, [{ code: "A042C" }, { code: "A042D" }], byCode), true);
+  });
+
+  it("keeps the group out when a derivative fits exactly", () => {
+    const byCode = new Map<string, CandidateFit>([["A03DB", "exact"]]);
+    assert.equal(sameNatureMayApply(cat, [{ code: "A03DB" }], byCode), false);
+  });
+
+  it("lets the group stand when every shelf is broad", () => {
+    const byCode = new Map<string, CandidateFit>([["A03DB", "broad"]]);
+    assert.equal(sameNatureMayApply(cat, [{ code: "A03DB" }], byCode), true);
   });
 });
 
