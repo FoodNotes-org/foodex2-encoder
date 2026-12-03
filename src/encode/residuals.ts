@@ -102,6 +102,8 @@ const F09 = "F09";
 const F10 = "F10";
 /** Qualitative-info leaf: fortifying agents have been added, none named. */
 const F10_FORTIFIED = "A0F6C";
+/** Processes that only say foods were combined: Mixing, Blending. */
+const COMBINING_PROCESSES = new Set(["A0CRL", "A0CRJ"]);
 
 const F26_UNSPECIFIED = "A07XD";
 const F26_OTHER = "A07XE";
@@ -2243,10 +2245,28 @@ function dropRepeatedFortification(
 }
 
 /**
+ * A food made from several source commodities is a mixture of them, so a
+ * process that only says they were combined restates the code.
+ */
+function dropCombiningOfSources(
+  facets: FacetDescriptorRef[],
+  dropped: CleanupDrop[]
+): FacetDescriptorRef[] {
+  if (facets.filter((facet) => facet.header === F27).length < 2) return facets;
+  return facets.filter((facet) => {
+    if (facet.header === F28 && COMBINING_PROCESSES.has(facet.code)) {
+      dropped.push({ facet, reason: "combining_of_sources" });
+      return false;
+    }
+    return true;
+  });
+}
+
+/**
  * Post-place cleanup: implicits rule, drop broader-than-sibling within a header,
  * and for single-cardinality headers keep the most informative descriptor.
- * Then drop an ingredient that repeats a fortification-agent, and Fortified
- * when a named agent remains.
+ * Then drop an ingredient that repeats a fortification-agent, Fortified when a
+ * named agent remains, and Mixing or Blending beside several source commodities.
  */
 export function cleanupFacets(
   cat: Catalogue,
@@ -2312,7 +2332,7 @@ export function cleanupFacets(
     }
   }
 
-  return { facets: dropRepeatedFortification(out, dropped), dropped };
+  return { facets: dropCombiningOfSources(dropRepeatedFortification(out, dropped), dropped), dropped };
 }
 
 function recordedKey(facet: { header: string; code: string }): string {

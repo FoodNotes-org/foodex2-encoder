@@ -829,6 +829,28 @@ describe("cleanupFacets", () => {
     assert.equal(dropped[0]?.reason, "broader_than_added");
   });
 
+  it("drops Mixing or Blending beside several source commodities", () => {
+    const goat: FacetDescriptorRef = { header: "F27", code: "A02MB", name: "Goat milk" };
+    const sheep: FacetDescriptorRef = { header: "F27", code: "A02MC", name: "Sheep milk" };
+    const blending: FacetDescriptorRef = { header: "F28", code: "A0CRJ", name: "Blending" };
+    const { facets, dropped } = cleanupFacets(cat, [goat, sheep, blending], new Set());
+    assert.deepEqual(
+      facets.map((facet) => facet.code),
+      ["A02MB", "A02MC"]
+    );
+    assert.equal(dropped[0]?.reason, "combining_of_sources");
+  });
+
+  it("keeps Mixing beside a single source commodity", () => {
+    const goat: FacetDescriptorRef = { header: "F27", code: "A02MB", name: "Goat milk" };
+    const mixing: FacetDescriptorRef = { header: "F28", code: "A0CRL", name: "Mixing" };
+    const { facets } = cleanupFacets(cat, [goat, mixing], new Set());
+    assert.deepEqual(
+      facets.map((facet) => facet.code).sort(),
+      ["A02MB", "A0CRL"]
+    );
+  });
+
   it("keeps the deeper F01 when single-cardinality has two sources", () => {
     const family: FacetDescriptorRef = {
       header: "F01",
