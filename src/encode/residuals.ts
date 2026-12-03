@@ -3247,16 +3247,17 @@ export interface F26Evidence {
  * Other and Unspecified are exclusive (F26 is single cardinality); Other is
  * decided first.
  *
- * - Other: an origin facet is broader than what the description names, or an
- *   origin the description names has no term. A remainder group, as the base
- *   or as the facet, already says "not listed".
+ * - Other: an origin facet is broader than what the description names. A
+ *   remainder group, as the base or as the facet, already says "not listed".
+ *   A search that finds no term is no evidence: the phrase may not name an
+ *   origin at all, and an origin with no term goes to free text.
  * - Unspecified: the base is a broad group (H/M/P) with children, and no origin
  *   facet narrows it.
  */
 export function decideF26(evidence: F26Evidence): F26Decision {
   if (evidence.baseRemainder) return { kind: "none", reason: "base_remainder" };
   const broad = evidence.origins.some((origin) => origin.match === "broad" && !origin.remainder);
-  if (broad || evidence.gaps.length > 0) return { kind: "other" };
+  if (broad) return { kind: "other" };
   if (evidence.origins.length > 0) return { kind: "none", reason: "origin_specified" };
   if (!evidence.hasChildren) return { kind: "none", reason: "no_children" };
   if (evidence.baseDetailLevel !== null && F26_BROAD_LEVELS.has(evidence.baseDetailLevel)) {

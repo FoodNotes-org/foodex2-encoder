@@ -1202,8 +1202,11 @@ describe("decideF26 / isRemainderName / siblingChildrenForF26", () => {
     });
   });
 
-  it("gives Other when a named origin has no term", () => {
-    assert.deepEqual(decideF26({ ...base, gaps: ["tinda"] }), { kind: "other" });
+  it("gives no Other for a search that found no term", () => {
+    assert.deepEqual(decideF26({ ...base, hasChildren: false, gaps: ["tinda"] }), {
+      kind: "none",
+      reason: "no_children",
+    });
   });
 
   it("gives nothing when the origin facets match exactly, or carry no label", () => {
