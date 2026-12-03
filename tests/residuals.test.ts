@@ -14,6 +14,7 @@ import {
   buildClosedPickPool,
   cleanupFacets,
   definitionGatePayload,
+  dropBroaderInFacet,
   dropIncludedDescriptors,
   decideF26,
   facetDimensionCodeForTerm,
@@ -829,6 +830,15 @@ describe("cleanupFacets", () => {
     assert.equal(dropped[0]?.reason, "broader_than_added");
   });
 
+  it("keeps only the narrower of a process and its own group", () => {
+    const { kept, broader } = dropBroaderInFacet(cat, [
+      { header: "F28", code: "A0EJY", name: "Grilling/griddling (high temperature cooking)" },
+      { header: "F28", code: "A07GZ", name: "Broiling/grilling" },
+    ]);
+    assert.deepEqual(kept.map((facet) => facet.code), ["A07GZ"]);
+    assert.deepEqual(broader.map((facet) => facet.code), ["A0EJY"]);
+  });
+
   describe("same-nature mixture", () => {
     const cornSalad: FacetDescriptorRef = { header: "F27", code: "A00KV", name: "Italian corn salads" };
     const rocket: FacetDescriptorRef = { header: "F27", code: "A00LN", name: "Roman rocket" };
@@ -994,7 +1004,18 @@ describe("definition gate", () => {
     assert.equal(payload?.differentiae[1]?.name, "Fortification-agent: Calcium");
     assert.equal(payload?.genus.name, "Yoghurt, cow milk, plain");
     assert.match(payload?.genus.scope ?? "", /plain yoghurt/);
-    assert.doesNotMatch(payload?.genus.scope ?? "", /part consumed/i);
+  });
+
+  it("shows the genus with its full scope note and what it implies", () => {
+    const gate = definitionGatePayload(cat, "A02CF", "Coalfish", [
+      { header: "F20", code: "A07QM", name: "W/o bone" },
+      { header: "F20", code: "A07QP", name: "W/o entrails" },
+    ]);
+    assert.match(gate?.payload.genus.scope ?? "", /part consumed\/analysed is not specified/);
+    const fishMeat = gate?.payload.genus.implied.find(
+      (item) => item.name === "Part-nature: Fish meat (as part-nature)"
+    );
+    assert.match(fishMeat?.scope ?? "", /entire cleaned fish/);
   });
 
   it("is not asked with fewer than two descriptors", () => {

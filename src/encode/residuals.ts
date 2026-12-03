@@ -2270,6 +2270,28 @@ function dropCombiningInSameNatureMix(
   });
 }
 
+/** Split off each descriptor that is a group above another one of the same facet. */
+export function dropBroaderInFacet(
+  cat: Catalogue,
+  facets: readonly FacetDescriptorRef[]
+): { kept: FacetDescriptorRef[]; broader: FacetDescriptorRef[] } {
+  const kept: FacetDescriptorRef[] = [];
+  const broader: FacetDescriptorRef[] = [];
+  for (const facet of facets) {
+    const hierarchy = cat.facetCategory(facet.header)?.hierarchyCode;
+    const isBroader =
+      hierarchy !== undefined &&
+      facets.some(
+        (other) =>
+          other.header === facet.header &&
+          other.code !== facet.code &&
+          cat.isAncestor(facet.code, other.code, hierarchy)
+      );
+    (isBroader ? broader : kept).push(facet);
+  }
+  return { kept, broader };
+}
+
 /**
  * Post-place cleanup: implicits rule, drop broader-than-sibling within a header,
  * and for single-cardinality headers keep the most informative descriptor.
@@ -2297,21 +2319,9 @@ export function cleanupFacets(
     kept.push(facet);
   }
 
-  kept = kept.filter((facet) => {
-    const hierarchy = cat.facetCategory(facet.header)?.hierarchyCode;
-    if (hierarchy === undefined) return true;
-    const broaderThanAdded = kept.some(
-      (other) =>
-        other.header === facet.header &&
-        other.code !== facet.code &&
-        cat.isAncestor(facet.code, other.code, hierarchy)
-    );
-    if (broaderThanAdded) {
-      dropped.push({ facet, reason: "broader_than_added" });
-      return false;
-    }
-    return true;
-  });
+  const narrowest = dropBroaderInFacet(cat, kept);
+  for (const facet of narrowest.broader) dropped.push({ facet, reason: "broader_than_added" });
+  kept = narrowest.kept;
 
   const lookup = catalogueLookup(cat);
   const bySlot = new Map<string, FacetDescriptorRef[]>();
@@ -2352,7 +2362,7 @@ function recordedKey(facet: { header: string; code: string }): string {
 }
 
 export interface DefinitionGatePayload {
-  genus: { name: string; scope: string };
+  genus: { name: string; scope: string; implied: Array<{ name: string; scope: string }> };
   differentiae: Array<{ code: string; name: string; scope: string }>;
 }
 
@@ -2383,10 +2393,15 @@ export function definitionGatePayload(
       scope: genusScope(cat.term(facet.code)?.scopeNote),
     };
   });
-  return {
-    payload: { genus: { name: baseName, scope: genusScope(cat.term(baseCode)?.scopeNote) }, differentiae },
-    keys,
-  };
+  const implied = cat.impliedFacets(baseCode).map((key) => {
+    const [header, code] = key.split(".");
+    return {
+      name: `${cat.facetCategory(header!)?.label ?? header}: ${cat.term(code!)?.name ?? code}`,
+      scope: (cat.term(code!)?.scopeNote ?? "").trim(),
+    };
+  });
+  const scope = (cat.term(baseCode)?.scopeNote ?? "").trim();
+  return { payload: { genus: { name: baseName, scope, implied }, differentiae }, keys };
 }
 
 /**
@@ -2630,7 +2645,7 @@ async function settlePhraseChoice(
     if (!headers.includes(facet.header)) headers.push(facet.header);
   }
   for (const header of headers) {
-    const group = facets.filter((facet) => facet.header === header);
+    let group = facets.filter((facet) => facet.header === header);
     if (group.length < 2) {
       out.push(...group);
       continue;
@@ -2639,6 +2654,20 @@ async function settlePhraseChoice(
       const climbed = await climbChoice(ctx, phrase, header, group, attempts);
       out.push(...climbed);
       continue;
+    }
+    const narrowest = dropBroaderInFacet(ctx.cat, group);
+    if (narrowest.broader.length > 0) {
+      attempts.push({
+        via: "broader_in_phrase",
+        phrase,
+        header,
+        dropped: narrowest.broader.map((facet) => facet.code),
+      });
+      group = narrowest.kept;
+      if (group.length < 2) {
+        out.push(...group);
+        continue;
+      }
     }
     const asked = await chatJson({
       model: ctx.model,

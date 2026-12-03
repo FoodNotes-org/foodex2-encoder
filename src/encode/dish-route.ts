@@ -159,7 +159,7 @@ ${DEFINITION_CONTEXT}
 Goal: the shortest definition that denotes the same foods.
 
 Given:
-- \`genus\`: the class, with its \`name\` and its \`scope\` note.
+- \`genus\`: the class, with its \`name\`, its \`scope\` note, and \`implied\`, the descriptors it carries by definition, each with its \`scope\` note.
 - \`differentiae\`: descriptors, each with a \`code\`, a \`name\` preceded by its facet, and its \`scope\` note.
 
 Your task: return the smallest set of these differentiae that, with the genus, denotes exactly the foods that the genus with all of them denotes.
