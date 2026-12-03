@@ -829,6 +829,56 @@ describe("cleanupFacets", () => {
     assert.equal(dropped[0]?.reason, "broader_than_added");
   });
 
+  describe("same-nature mixture", () => {
+    const cornSalad: FacetDescriptorRef = { header: "F27", code: "A00KV", name: "Italian corn salads" };
+    const rocket: FacetDescriptorRef = { header: "F27", code: "A00LN", name: "Roman rocket" };
+    const mixing: FacetDescriptorRef = { header: "F28", code: "A0CRL", name: "Mixing" };
+
+    it("drops Mixing on a generic raw commodity with several source commodities", () => {
+      const { facets, dropped } = cleanupFacets(cat, [cornSalad, rocket, mixing], new Set(), {
+        baseCode: "A00KR",
+      });
+      assert.deepEqual(
+        facets.map((facet) => facet.code),
+        ["A00KV", "A00LN"]
+      );
+      assert.equal(dropped[0]?.reason, "same_nature_mix");
+    });
+
+    it("drops Blending on generic milk with several source commodities", () => {
+      const goat: FacetDescriptorRef = { header: "F27", code: "A02MB", name: "Goat milk" };
+      const sheep: FacetDescriptorRef = { header: "F27", code: "A02MC", name: "Sheep milk" };
+      const blending: FacetDescriptorRef = { header: "F28", code: "A0CRJ", name: "Blending" };
+      const { facets } = cleanupFacets(cat, [goat, sheep, blending], new Set(), { baseCode: "A02LT" });
+      assert.deepEqual(
+        facets.map((facet) => facet.code),
+        ["A02MB", "A02MC"]
+      );
+    });
+
+    it("keeps Mixing beside a single source commodity", () => {
+      const { facets } = cleanupFacets(cat, [cornSalad, mixing], new Set(), { baseCode: "A00KR" });
+      assert.deepEqual(
+        facets.map((facet) => facet.code).sort(),
+        ["A00KV", "A0CRL"]
+      );
+    });
+
+    it("keeps Mixing on composite food", () => {
+      const { facets } = cleanupFacets(cat, [cornSalad, rocket, mixing], new Set(), {
+        baseCode: "A042D",
+      });
+      assert.ok(facets.some((facet) => facet.code === "A0CRL"));
+    });
+
+    it("keeps Mixing on a base term that is not generic", () => {
+      const { facets } = cleanupFacets(cat, [cornSalad, rocket, mixing], new Set(), {
+        baseCode: "A00KV",
+      });
+      assert.ok(facets.some((facet) => facet.code === "A0CRL"));
+    });
+  });
+
   it("keeps the deeper F01 when single-cardinality has two sources", () => {
     const family: FacetDescriptorRef = {
       header: "F01",

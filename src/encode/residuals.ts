@@ -102,6 +102,10 @@ const F09 = "F09";
 const F10 = "F10";
 /** Qualitative-info leaf: fortifying agents have been added, none named. */
 const F10_FORTIFIED = "A0F6C";
+/** Processes that say foods were combined: Mixing, Blending. */
+const COMBINING_PROCESSES = new Set(["A0CRL", "A0CRJ"]);
+/** Raw commodity and derivative term types. */
+const SAME_NATURE_MIX_TERM_TYPES = new Set(["r", "d"]);
 
 const F26_UNSPECIFIED = "A07XD";
 const F26_OTHER = "A07XE";
@@ -2243,10 +2247,34 @@ function dropRepeatedFortification(
 }
 
 /**
+ * A generic raw commodity or derivative with several source commodities is
+ * EFSA's code for a mixture of the same nature (guidance 2015, 5.4.3 and
+ * 5.7.1), so the code already says the foods were combined.
+ */
+function dropCombiningInSameNatureMix(
+  cat: Catalogue,
+  facets: FacetDescriptorRef[],
+  baseCode: string | undefined,
+  dropped: CleanupDrop[]
+): FacetDescriptorRef[] {
+  const base = baseCode !== undefined ? cat.term(baseCode) : undefined;
+  if (base === undefined) return facets;
+  if (!SAME_NATURE_MIX_TERM_TYPES.has(base.termType ?? "") || base.detailLevel !== "M") return facets;
+  if (facets.filter((facet) => facet.header === F27).length < 2) return facets;
+  return facets.filter((facet) => {
+    if (facet.header === F28 && COMBINING_PROCESSES.has(facet.code)) {
+      dropped.push({ facet, reason: "same_nature_mix" });
+      return false;
+    }
+    return true;
+  });
+}
+
+/**
  * Post-place cleanup: implicits rule, drop broader-than-sibling within a header,
  * and for single-cardinality headers keep the most informative descriptor.
- * Then drop an ingredient that repeats a fortification-agent, and Fortified
- * when a named agent remains.
+ * Then drop an ingredient that repeats a fortification-agent, Fortified when a
+ * named agent remains, and Mixing or Blending in a same-nature mixture.
  */
 export function cleanupFacets(
   cat: Catalogue,
@@ -2312,7 +2340,11 @@ export function cleanupFacets(
     }
   }
 
-  return { facets: dropRepeatedFortification(out, dropped), dropped };
+  const fortification = dropRepeatedFortification(out, dropped);
+  return {
+    facets: dropCombiningInSameNatureMix(cat, fortification, options.baseCode, dropped),
+    dropped,
+  };
 }
 
 function recordedKey(facet: { header: string; code: string }): string {
