@@ -7,9 +7,9 @@
  * facets; they are not taken out of the text the walk sees.
  *
  * Embeddings tip the walk toward opaque branches: a few high cosine hits contribute
- * their expo parents as extra seeds. A catalogue group that already implies a
- * Table 22 process is seeded the same way, and collected even when it has no
- * children to classify. The search query is an English rendering of the
+ * their expo parents as extra seeds. A seed is where the search landed, not a
+ * judgement, so it is collected only when the model rates it somewhere in the
+ * walk. The search query is an English rendering of the
  * description when that is not already its English name; the walk still
  * classifies the description as reported. Related is collected and descended
  * when it has children. Broad is always collected (the
@@ -474,6 +474,9 @@ async function walkFromSeeds(
   const { collected, audit } = state;
   const visited = new Set<string>();
   const queue = [...options.seeds];
+  const seeds = new Set(options.seeds);
+  /** Terms the model rated broad or related under some parent in this walk. */
+  const judged = new Set<string>();
   const descriptionKind = options.descriptionKind ?? null;
   const baseTermTypes = options.baseTermTypes ?? null;
   const system = options.system;
@@ -632,6 +635,7 @@ async function walkFromSeeds(
       for (const child of result.children) {
         const match = result.classifications.get(child.code) ?? "none";
         if (match === "none") continue;
+        judged.add(child.code);
 
         const keep = keepsBaseType(cat, child.code, baseTermTypes);
         if (match === "related") {
@@ -664,8 +668,10 @@ async function walkFromSeeds(
         if (keep) addCandidate(collected, child.code, match);
       }
 
+      // A seed was placed by search, not rated by the model: it is a shelf only once rated.
       if (
         result.parent !== EXPO_ROOT &&
+        (!seeds.has(result.parent) || judged.has(result.parent)) &&
         (stopped || !descended) &&
         keepsBaseType(cat, result.parent, baseTermTypes)
       ) {
