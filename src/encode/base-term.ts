@@ -266,7 +266,7 @@ export async function encodeBaseTerm(
     const base = okBase(pick, "traversal", audit, {
       ...(pickKind !== null ? { fit: pickKind } : {}),
       food: input,
-      descriptionKind: descriptionKindForPick(pick.code, input),
+      descriptionKind: selection.sameNature ? "mix" : descriptionKindForPick(pick.code, input),
       candidates,
       scored: selection.scored,
       walks: collected.walks,

@@ -7,9 +7,9 @@
  * 1. One model pass: fit class per candidate (exact|broad|narrow|related|none).
  * 2. Exact and broad are both shelves. A term that contains another accepted
  *    shelf is dropped. Narrow, related, and none stay on the audit.
- * 3. For a mix, a generic group the named foods share is the base when the
- *    walk already accepted it. A strict majority is enough when every food
- *    outside that group is a minor share.
+ * 3. A generic group the named foods share is the base when the walk already
+ *    accepted it: a same-nature mix. A strict majority is enough when every
+ *    food outside that group is a minor addition.
  * 4. When more than one shelf remains, the model chooses the term that best
  *    describes the food. Stated process rules are shown beside the terms.
  *    Only when it gives no usable answer does fit, then detail level, then
@@ -28,7 +28,6 @@ import type {
   BaseTermCandidate,
   BaseTermRef,
   CandidateFit,
-  DescriptionKind,
   ScoredCandidate,
   SelectFit,
 } from "./types.js";
@@ -89,8 +88,6 @@ export function selectScore(
 
 export interface SelectOptions {
   model?: string;
-  /** Set only for a mix. The walk no longer decides a description kind. */
-  descriptionKind?: DescriptionKind | null;
   /** English name of the country the description comes from. */
   country?: string | null;
   /** Words taken out of the input, each stating a treatment applied to it. */
@@ -108,9 +105,11 @@ export interface SelectResult {
   pick: BaseTermRef | null;
   /** Winner's fit class; residual routing uses this (no post-pick call). */
   pickKind: SelectFit | null;
+  /** The pick is the generic group the named foods share: a same-nature mix. */
+  sameNature: boolean;
   /**
    * Named foods outside the shared generic group, kept because each is a minor
-   * share. Residuals record these as ingredients.
+   * addition. Residuals record these as ingredients.
    */
   minorFoods?: string[];
   audit: AuditEntry[];
@@ -173,7 +172,7 @@ export interface SameNatureGroup {
 }
 
 /**
- * For a mix, the generic group of the foods the description names.
+ * The generic group of the foods the description names.
  * A food counts when selection called it related and its name is in the
  * description. The group has to be one the walk already called broad. A group
  * that contains only half, or that the walk did not accept, is no result.
@@ -213,25 +212,34 @@ export function sameNatureGroup(
   };
 }
 
-export function systemMinorShare(): string {
-  return `You are an expert in food classification.
+export function systemMinorAddition(): string {
+  return `You are an expert in food classification for dietary exposure assessment.
 
-Decide whether every food in \`foods\` makes up a minor share of the food product in \`description\`, compared to the other foods in it.
+The description of a food product names several foods. The food product will be recorded either as the foods it mainly consists of, with minor additions, or as a combination of all the foods it names. Your task is to judge, for each food in \`foods\`, whether it is a minor addition or one of the foods the product mainly consists of.
 
 Given:
 - \`description\`: the food product.
 - \`country\`: the place whose food nomenclature \`description\` uses. Read \`description\` as understood there.
-- \`foods\`: foods named in \`description\`.
+- \`foods\`: some of the foods named in \`description\`.
 
-Reply with JSON only:
-{"minor":true|false}
+Reply with JSON only, one entry per food in \`foods\`:
+{"foods":[{"name":"<name>","minor":true|false}]}
 `;
 }
 
-/** True only when the reply explicitly says every listed food is a minor share. */
-export function parseMinorShare(content: unknown): boolean {
-  if (content === null || typeof content !== "object") return false;
-  return (content as { minor?: unknown }).minor === true;
+/** Each asked food with the reply's judgement; null when the reply leaves it out. */
+export function parseMinorAdditions(
+  content: unknown,
+  foods: readonly string[]
+): { name: string; minor: boolean | null }[] {
+  const list =
+    content !== null && typeof content === "object" && Array.isArray((content as { foods?: unknown }).foods)
+      ? ((content as { foods: unknown[] }).foods as { name?: unknown; minor?: unknown }[])
+      : [];
+  return foods.map((name) => {
+    const entry = list.find((item) => item !== null && typeof item === "object" && item.name === name);
+    return { name, minor: typeof entry?.minor === "boolean" ? entry.minor : null };
+  });
 }
 
 function promptCountry(country: string | null | undefined): string {
@@ -416,6 +424,7 @@ export async function scoreTraversalCandidates(
       scored: [],
       pick: null,
       pickKind: null,
+      sameNature: false,
       audit,
     };
   }
@@ -460,7 +469,7 @@ export async function scoreTraversalCandidates(
         scored,
       },
     });
-    return { pool, scored, pick: null, pickKind: null, audit };
+    return { pool, scored, pick: null, pickKind: null, sameNature: false, audit };
   }
 
   let shortlistCodes = new Set<string>();
@@ -472,7 +481,7 @@ export async function scoreTraversalCandidates(
   let winningFit: SelectFit = (byCode.get(shelves[0]!.code) ?? "broad") as SelectFit;
 
   const sameNature =
-    options.descriptionKind === "mix" && shelves.every((candidate) => byCode.get(candidate.code) === "broad")
+    shelves.every((candidate) => byCode.get(candidate.code) === "broad")
       ? sameNatureGroup(
           cat,
           input,
@@ -499,20 +508,21 @@ export async function scoreTraversalCandidates(
       const country = promptCountry(options.country);
       const answered = await chatJson({
         model: options.model?.trim() || defaultModel(),
-        system: systemMinorShare(),
+        system: systemMinorAddition(),
         user: JSON.stringify(
           { description: input, country, foods: outside },
           null,
           2
         ),
       });
-      const minor = parseMinorShare(answered.content);
+      const judged = parseMinorAdditions(answered.content, outside);
+      const minor = judged.every((food) => food.minor === true);
       audit.push({
-        step: "select_minor_share",
+        step: "select_minor_addition",
         detail: {
           group: group.code,
           name: group.name,
-          foods: outside,
+          foods: judged,
           minor,
           model: answered.model,
         },
@@ -635,6 +645,7 @@ export async function scoreTraversalCandidates(
     scored,
     pick,
     pickKind: pick === null ? null : winningFit,
+    sameNature: sameNaturePick !== null,
     ...(minorFoods !== undefined ? { minorFoods } : {}),
     audit,
   };

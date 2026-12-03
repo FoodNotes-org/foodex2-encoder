@@ -15,7 +15,7 @@ import {
   broadShelfScore,
   nearestGenericGroup,
   sameNatureGroup,
-  parseMinorShare,
+  parseMinorAdditions,
   PROCESS_BONUS,
   DETAIL_LEVEL_BONUS,
   narrowestTerms,
@@ -366,12 +366,27 @@ describe("same nature of a mix", () => {
   });
 });
 
-describe("parseMinorShare", () => {
-  it("is true only when the reply says minor", () => {
-    assert.equal(parseMinorShare({ minor: true }), true);
-    assert.equal(parseMinorShare({ minor: false }), false);
-    assert.equal(parseMinorShare({}), false);
-    assert.equal(parseMinorShare(null), false);
+describe("parseMinorAdditions", () => {
+  it("keeps one judgement per asked food", () => {
+    const reply = {
+      foods: [
+        { name: "Carrots", minor: true },
+        { name: "Sunflower seeds", minor: false },
+        { name: "Raisins", minor: true },
+      ],
+    };
+    assert.deepEqual(parseMinorAdditions(reply, ["Carrots", "Sunflower seeds"]), [
+      { name: "Carrots", minor: true },
+      { name: "Sunflower seeds", minor: false },
+    ]);
+  });
+
+  it("is null for a food the reply leaves out or does not judge", () => {
+    assert.deepEqual(parseMinorAdditions({ foods: [{ name: "Carrots", minor: "yes" }] }, ["Carrots", "Salt"]), [
+      { name: "Carrots", minor: null },
+      { name: "Salt", minor: null },
+    ]);
+    assert.deepEqual(parseMinorAdditions(null, ["Salt"]), [{ name: "Salt", minor: null }]);
   });
 });
 
