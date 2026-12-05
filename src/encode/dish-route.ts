@@ -6,6 +6,7 @@
 
 import { DEFAULT_HIERARCHY, type Catalogue } from "../catalogue.js";
 import { consumptionDescriptor } from "./consumption-domain.js";
+import { DEFINITION_CONTEXT, DEFINITION_GOAL } from "./definition.js";
 
 /**
  * Facets offered to a dish. Ingredients, generic term, fat, alcohol and
@@ -44,12 +45,6 @@ export interface DishTerm {
   name: string;
   scope: string;
 }
-
-const DEFINITION_CONTEXT =
-  "Context: a food description is being expressed in the terms of a food catalogue, for use in dietary exposure assessment. The expression is a definition: a genus, which is a class in the catalogue, with differentiae, which are descriptors from the catalogue's facets.";
-
-const DEFINITION_GOAL =
-  "Goal: a definition that denotes the described food as narrowly as the description and the catalogue allow.";
 
 function dishDescriptionLine(withCountry: boolean): string {
   return withCountry

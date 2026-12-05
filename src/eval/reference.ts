@@ -4,6 +4,7 @@
  */
 
 import { encodeBaseTerm } from "../encode/base-term.js";
+import type { EncodeResult } from "../encode/types.js";
 import { formatFreeText } from "../encode/free-text.js";
 import { isProviderInfraReason, withUsageScope, type LlmUsage } from "../llm.js";
 import type { ReferenceFood } from "./reference-set.js";
@@ -51,12 +52,17 @@ export interface ReferenceCaseResult {
   reason?: string;
   elapsedMs: number;
   usage: LlmUsage;
+  /** The encoder's full result, audit included. */
+  result: EncodeResult;
 }
 
-export async function evaluateReferenceFood(food: ReferenceFood): Promise<ReferenceCaseResult> {
+export async function evaluateReferenceFood(
+  food: ReferenceFood,
+  options: { phrases?: boolean } = {}
+): Promise<ReferenceCaseResult> {
   const started = performance.now();
   const { result, usage } = await withUsageScope(() =>
-    encodeBaseTerm(food.description, { country: food.country })
+    encodeBaseTerm(food.description, { country: food.country, ...(options.phrases ? { phrases: true } : {}) })
   );
   const elapsedMs = Math.round(performance.now() - started);
   const ok = result.status === "ok";
@@ -74,5 +80,6 @@ export async function evaluateReferenceFood(food: ReferenceFood): Promise<Refere
     ...(reason !== undefined ? { reason } : {}),
     elapsedMs,
     usage,
+    result,
   };
 }

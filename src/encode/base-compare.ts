@@ -342,7 +342,7 @@ export interface NamedFacets {
   parts: StatedProcess[];
 }
 
-function listedProcesses(
+export function listedProcesses(
   cat: Catalogue,
   codes: Iterable<string>,
   withNotes = false

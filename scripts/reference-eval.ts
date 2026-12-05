@@ -1,13 +1,15 @@
 /**
  * Encode every coded food in the FoodEx2 reference set and score the full code.
  *
- *   npm run reference-eval [-- --concurrency 8] [--source nevo-online-2025] [--only nevo-online-2025/819,...]
+ *   npm run reference-eval [-- --concurrency 8] [--source nevo-online-2025] [--only nevo-online-2025/819,...] [--phrases] [--audits <dir>]
  *
  * Each food is scored against the set's code (the proposed code, else the
  * published one) on the base term and on the full code, facets included, and
  * against the source's own code where it published one.
  * Needs a configured model (see README Setup). A complete run over the whole
- * set writes eval/results/reference-set.json.
+ * set writes eval/results/reference-set.json, or reference-set-phrases.json
+ * with `--phrases` (the description read once, as phrases). `--audits` writes
+ * each food's full result, audit included, to `<dir>/<source>-<id>.json`.
  */
 
 import { execSync } from "node:child_process";
@@ -21,7 +23,8 @@ import { loadEnv } from "../src/env.js";
 import { defaultModel } from "../src/llm.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const RESULTS_PATH = join(ROOT, "eval", "results", "reference-set.json");
+const resultsPath = (phrases: boolean) =>
+  join(ROOT, "eval", "results", phrases ? "reference-set-phrases.json" : "reference-set.json");
 const RULE = "-".repeat(100);
 
 function gitDescribe(cwd: string): string | null {
@@ -32,16 +35,29 @@ function gitDescribe(cwd: string): string | null {
   }
 }
 
-function parseArgs(argv: string[]): { concurrency: number; source?: string; only?: Set<string> } {
-  const out: { concurrency: number; source?: string; only?: Set<string> } = { concurrency: 8 };
+interface Args {
+  concurrency: number;
+  source?: string;
+  only?: Set<string>;
+  phrases: boolean;
+  audits?: string;
+}
+
+function parseArgs(argv: string[]): Args {
+  const out: Args = { concurrency: 8, phrases: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const value = argv[i + 1];
+    if (arg === "--phrases") {
+      out.phrases = true;
+      continue;
+    }
     if (arg === "--concurrency") {
       const n = Number(value);
       if (!Number.isInteger(n) || n < 1) throw new Error("--concurrency needs a whole number of at least 1");
       out.concurrency = n;
     } else if (arg === "--source" && value) out.source = value;
+    else if (arg === "--audits" && value) out.audits = value;
     else if (arg === "--only" && value) out.only = new Set(value.split(",").map((s) => s.trim()));
     else throw new Error(`unexpected argument: ${arg}`);
     i++;
@@ -117,7 +133,7 @@ function comparison(c: CodeComparison | null): object | null {
   return c === null ? null : { base: c.base, full: c.full, missing: c.missing, extra: c.extra };
 }
 
-function writeResults(results: ReferenceCaseResult[], model: string, mtxVersion: string): void {
+function writeResults(results: ReferenceCaseResult[], model: string, mtxVersion: string, phrases: boolean): void {
   const scored = results.filter((r) => !r.infra);
   const payload = {
     _provenance: {
@@ -127,6 +143,7 @@ function writeResults(results: ReferenceCaseResult[], model: string, mtxVersion:
       mtx_version: mtxVersion,
       git_commit: gitDescribe(ROOT),
       reference_set: gitDescribe(REFERENCE_SET_DIR),
+      route: phrases ? "phrases" : "default",
     },
     summary: {
       foods: results.length,
@@ -156,9 +173,10 @@ function writeResults(results: ReferenceCaseResult[], model: string, mtxVersion:
       cost_usd: r.usage.costUsd,
     })),
   };
-  mkdirSync(dirname(RESULTS_PATH), { recursive: true });
-  writeFileSync(RESULTS_PATH, `${JSON.stringify(payload, null, 2)}\n`);
-  console.log(`Wrote ${RESULTS_PATH}`);
+  const path = resultsPath(phrases);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(payload, null, 2)}\n`);
+  console.log(`Wrote ${path}`);
 }
 
 async function main(): Promise<void> {
@@ -170,7 +188,7 @@ async function main(): Promise<void> {
   const cat = Catalogue.load();
   const model = defaultModel();
   console.log(
-    `Reference eval (${foods.length} foods, reference set ${gitDescribe(REFERENCE_SET_DIR) ?? "?"}, MTX v${cat.version}, model ${model})\n`
+    `Reference eval (${foods.length} foods, reference set ${gitDescribe(REFERENCE_SET_DIR) ?? "?"}, MTX v${cat.version}, model ${model}${args.phrases ? ", phrases route" : ""})\n`
   );
 
   const slots: Array<ReferenceCaseResult | undefined> = new Array(foods.length);
@@ -179,8 +197,13 @@ async function main(): Promise<void> {
   async function worker(): Promise<void> {
     while (!stoppedForInfra && next < foods.length) {
       const i = next++;
-      const result = await evaluateReferenceFood(foods[i]!);
+      const result = await evaluateReferenceFood(foods[i]!, { phrases: args.phrases });
       slots[i] = result;
+      if (args.audits !== undefined) {
+        mkdirSync(args.audits, { recursive: true });
+        const file = join(args.audits, `${result.food.id.replace(/\//g, "-")}.json`);
+        writeFileSync(file, `${JSON.stringify({ reference: result.food, ...result.result }, null, 1)}\n`);
+      }
       const mark = result.infra ? "infra" : result.vsCode?.full ? "full" : result.vsCode?.base ? "base" : "miss";
       console.log(`${result.food.id} → ${mark}; ${result.elapsedMs} ms; $${(result.usage.costUsd ?? 0).toFixed(3)}`);
       if (result.infra) {
@@ -196,7 +219,7 @@ async function main(): Promise<void> {
   printMisses(results);
   summarize(results);
   if (stoppedForInfra) console.log("Stopped early after a provider infrastructure error.");
-  else if (foods.length === all.length) writeResults(results, model, cat.version);
+  else if (foods.length === all.length) writeResults(results, model, cat.version, args.phrases);
   if (stoppedForInfra) process.exitCode = 1;
 }
 

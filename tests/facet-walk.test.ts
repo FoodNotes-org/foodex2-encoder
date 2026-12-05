@@ -143,14 +143,21 @@ describe("walkableDimensions", () => {
 });
 
 describe("systemLeaf and leafTerms", () => {
-  it("frames food, phrase, <attribute>: <value> labels, and meaning before one code", () => {
+  it("frames food, phrase and <attribute>: <value> labels, and asks for codes only", () => {
     const withCountry = systemLeaf(true);
-    assert.match(withCountry, /- `food`: the food being described, to be understood alongside `phrase`/);
+    assert.match(withCountry, /- `food`: the food being described\.\n- `country`: the country whose food nomenclature `food` and `phrase` use\./);
     assert.match(withCountry, /`label` \(`<attribute>: <value>`\)/);
     assert.match(withCountry, /same attribute and the same value of it/);
-    assert.match(withCountry, /\{"meaning":"<meaning>","code":"<code>"\|null\}/);
+    assert.match(withCountry, /\{"code":"<code>"\|null\}/);
+    assert.doesNotMatch(withCountry, /meaning"/);
 
     assert.doesNotMatch(systemLeaf(false), /food nomenclature/);
+  });
+
+  it("asks for several codes on a repeatable facet", () => {
+    const many = systemLeaf(false, true);
+    assert.match(many, /for each thing `phrase` says about `food`, decide which term, if any, means it/);
+    assert.match(many, /\{"codes":\["<code>",\.\.\.\]\}/);
   });
 
   it("prefixes each term name with its facet label", () => {

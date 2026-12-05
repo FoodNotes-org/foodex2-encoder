@@ -15,7 +15,8 @@ import { formatFoodEx2Code } from "./foodex2-code.js";
 import { evaluateLexicalAccept } from "./lexical-accept.js";
 import { processTableFact, type NamedFacets } from "./base-compare.js";
 import type { DescriptionKind } from "./types.js";
-import { assignResiduals } from "./residuals.js";
+import { phrasesLeft, splitDescription } from "./phrases.js";
+import { assignResiduals, isDishKind } from "./residuals.js";
 import { isCompositeFood, scoreTraversalCandidates } from "./select.js";
 import { collectTraversalCandidates } from "./traverse.js";
 import type { AuditEntry, BaseTermRef, EncodeOk, EncodeResult } from "./types.js";
@@ -61,6 +62,34 @@ export interface EncodeBaseTermOptions {
   country?: string;
   /** False uses the legacy residual path. Default is attribute slots. */
   facetSlots?: boolean;
+  /**
+   * Read the description once: split it into phrases, and take descriptors
+   * only from what each phrase states beyond the base term. Not for dishes.
+   */
+  phrases?: boolean;
+}
+
+/** The phrases, being split, and the country they are read in (null for the EU). */
+interface Split {
+  result: Promise<{ model: string; phrases: string[] }>;
+  country: string | null;
+}
+
+/** What each phrase states beyond the base term, as attribute slots; null on the old route. */
+async function leftoverSlots(
+  input: string,
+  base: Omit<EncodeOk, "facets" | "freeText" | "code">,
+  split: Split | null,
+  model: string | undefined
+): Promise<string[] | null> {
+  if (split === null || isDishKind(base.descriptionKind ?? null)) return null;
+  const { model: splitModel, phrases } = await split.result;
+  const left = await phrasesLeft(input, split.country, base.baseTerm.code, phrases, model);
+  base.audit.push({
+    step: "phrases",
+    detail: { splitModel, leftModel: left.model, phrases: left.phrases },
+  });
+  return left.phrases.filter((entry) => entry.left).map((entry) => entry.phrase);
 }
 
 async function withFacets(
@@ -68,6 +97,7 @@ async function withFacets(
   base: Omit<EncodeOk, "facets" | "freeText" | "code">,
   options: EncodeBaseTermOptions,
   country: string | null,
+  split: Split | null,
   minorFoods?: string[],
   named?: NamedFacets | null
 ): Promise<EncodeResult> {
@@ -81,6 +111,7 @@ async function withFacets(
   }
 
   try {
+    const slots = await leftoverSlots(input, base, split, options.model);
     const assigned = await assignResiduals(input, base.baseTerm, {
       model: options.model,
       fit: base.fit ?? null,
@@ -89,7 +120,8 @@ async function withFacets(
       country,
       ...(minorFoods !== undefined && minorFoods.length > 0 ? { minorFoods } : {}),
       ...(options.facetSlots === false ? { facetSlots: false } : {}),
-      ...(named !== undefined && named !== null ? { named } : {}),
+      ...(slots !== null ? { attributeSlots: slots } : {}),
+      ...(slots === null && named !== undefined && named !== null ? { named } : {}),
     });
     base.audit.push(...assigned.audit);
     if (assigned.status === "rejected") {
@@ -152,6 +184,12 @@ export async function encodeBaseTerm(
   }
   const country = resolved.name;
   audit.push({ step: "input", detail: { input, country: resolved.code } });
+  let split: Split | null = null;
+  if (options.phrases === true && !options.baseOnly && input.length > 0 && input.length <= MAX_ENCODE_INPUT_CHARS) {
+    const splitCountry = resolved.code === DEFAULT_COUNTRY_CODE ? null : country;
+    split = { result: splitDescription(input, splitCountry, options.model), country: splitCountry };
+    split.result.catch(() => {});
+  }
 
   if (input.length === 0) {
     return {
@@ -194,7 +232,7 @@ export async function encodeBaseTerm(
       "lexical",
       audit
     );
-    return withFacets(input, base, options, country);
+    return withFacets(input, base, options, country, split);
   }
 
   if (options.lexicalOnly) {
@@ -264,7 +302,7 @@ export async function encodeBaseTerm(
       walks: collected.walks,
       steps: collected.steps,
     });
-    return withFacets(input, base, options, country, selection.minorFoods, collected.named);
+    return withFacets(input, base, options, country, split, selection.minorFoods, collected.named);
   } catch (err: unknown) {
     return rejectFromError(err, audit);
   }

@@ -16,6 +16,7 @@ import { chatJson } from "../llm.js";
 import { facetCardinality } from "../rules/index.js";
 import { vectorIndexAvailable, vectorSearchFacets } from "../search/vector.js";
 import { pickAllowedCode, pickAllowedCodes, pickOriginMatches, type OriginMatch } from "./answers.js";
+import { COUNTRY_GIVEN, DEFINITION_CONTEXT, LOOKUP_GOAL } from "./definition.js";
 import { F07, F11 } from "./numeric-facets.js";
 import type { FacetDescriptorRef } from "./types.js";
 
@@ -37,47 +38,55 @@ export const FACET_WALK_SKIP_HEADERS: ReadonlySet<string> = new Set([F07, F09, F
 const MAX_DEPTH = 6;
 const MAX_BRANCHES_PER_LEVEL = 4;
 
+const FRAMING = `You are an expert in food classification.
+
+${DEFINITION_CONTEXT}
+
+${LOOKUP_GOAL}`;
+
 /**
  * Branch open: which groups a kind named by the phrase is a kind of.
  * A phrase may name several kinds. Payload is name + direct child names only.
  */
-function systemBranch(withCountry: boolean): string {
-  return `You are an expert in food classification.
+function systemBranch(withCountry: boolean, withGenus = false): string {
+  return `${FRAMING}
 
-You are given the following inputs:
-- \`description\`: the food description.
-- \`phrase\`: the phrase from the description.
+A phrase of the description is being matched to a facet's descriptors, one level of the facet's groups at a time. Your task: say which of these groups a kind named by the phrase is a kind of.
+
+Given:
+- \`description\`: the food description.${withCountry ? `\n${COUNTRY_GIVEN}` : ""}
+- \`phrase\`: the phrase from the description.${withGenus ? "\n- `genus`: the class already chosen for this food, with its `name` and its `scope` note." : ""}
 - \`groups\`: groups of catalogue terms, each with a \`code\`, a \`name\`, and the names of the terms directly under it.
-${countryParagraph(withCountry, "description")}
-Your task is to decide which of these groups a kind named by the phrase is a kind of.
-
+${withGenus ? "\nA kind the genus already denotes does not count.\n" : ""}
 Reply with JSON only, listing the codes of those groups, or an empty list if there are none:
 {"codes":["<code>",...]}
 `;
 }
 
 /**
- * Precision pick among recalled descriptors: one term per phrase, even on a
- * repeatable facet, since the description is already split into one phrase per
- * attribute. note is MTX scope text.
+ * Precision pick among recalled descriptors. On a repeatable facet (`many`) a
+ * phrase may state several values ("flesh only": without bone, without skin).
+ * note is MTX scope text.
  */
-export function systemLeaf(withCountry: boolean): string {
-  const foodLine = withCountry
-    ? "- `food`: the food being described, to be understood alongside `phrase` in the food nomenclature of: `country`."
-    : "- `food`: the food being described.";
-  return `You are an expert in food classification.
+export function systemLeaf(withCountry: boolean, many = false): string {
+  const task = many
+    ? "Your task: for each thing `phrase` says about `food`, decide which term, if any, means it — the same attribute and the same value of it."
+    : "Your task: decide which term, if any, means the same thing about `food` as `phrase` does — the same attribute and the same value of it.";
+  const reply = many
+    ? `Reply with JSON only, giving the codes of the matching terms, or an empty list if there are none:
+{"codes":["<code>",...]}`
+    : `Reply with JSON only, giving the code of the matching term, or null if there is none:
+{"code":"<code>"|null}`;
+  return `${FRAMING}
 
-A food description is being expressed in the terms of a food catalogue.
+${task}
 
-Your given inputs:
-${foodLine}
+Given:
+- \`food\`: the food being described.${withCountry ? "\n- `country`: the country whose food nomenclature `food` and `phrase` use." : ""}
 - \`phrase\`: a phrase that qualifies \`food\`.
 - \`terms\`: catalogue terms, each with a \`code\`, a \`label\` (\`<attribute>: <value>\`) that names it, and, for some, a \`note\` from the catalogue explaining its meaning, scope and use.
 
-Your task is to decide which term, if any, means the same thing about \`food\` as \`phrase\` does — the same attribute and the same value of it.
-
-Reply with JSON only, first stating in English what \`phrase\` means about \`food\`, then giving the code of the matching term, or null if there is none:
-{"meaning":"<meaning>","code":"<code>"|null}
+${reply}
 `;
 }
 
@@ -329,12 +338,13 @@ async function askBranch(
   const allowed = new Set(groups.map((c) => c.code));
   const picked = await chatJson({
     model: options.model,
-    system: systemBranch(hasCountry(options)),
+    system: systemBranch(hasCountry(options), options.food !== undefined),
     user: JSON.stringify(
       {
         ...(options.food ? { description: options.food.input } : {}),
         ...countryField(options),
         phrase,
+        ...(options.food ? { genus: { name: options.food.baseTerm, scope: options.food.baseScope } } : {}),
         groups,
       },
       null,
@@ -361,12 +371,6 @@ export function leafTerms(
   }));
 }
 
-function parseMeaning(content: unknown): string | null {
-  if (content === null || typeof content !== "object") return null;
-  const raw = (content as { meaning?: unknown }).meaning;
-  return typeof raw === "string" && raw.trim() !== "" ? raw.trim() : null;
-}
-
 async function askSelect(
   phrase: string,
   terms: Array<{ code: string; name: string; list: string; parent?: string; note?: string }>,
@@ -374,7 +378,6 @@ async function askSelect(
   many = false
 ): Promise<{
   codes: string[];
-  meaning: string | null;
   model: string;
   matches?: Record<string, OriginMatch | null>;
 }> {
@@ -405,7 +408,6 @@ async function askSelect(
     const rows = pickOriginMatches(picked.content, allowed, many);
     return {
       codes: rows.map((row) => row.code),
-      meaning: null,
       model: picked.model,
       matches: Object.fromEntries(rows.map((row) => [row.code, row.match])),
     };
@@ -413,7 +415,7 @@ async function askSelect(
   const foodText = options.food?.food ?? options.food?.input;
   const picked = await chatJson({
     model: options.model,
-    system: systemLeaf(hasCountry(options)),
+    system: systemLeaf(hasCountry(options), many),
     user: JSON.stringify(
       {
         ...(foodText !== undefined ? { food: foodText } : {}),
@@ -425,8 +427,10 @@ async function askSelect(
       2
     ),
   });
-  const code = pickAllowedCode(picked.content, allowed);
-  return { codes: code === null ? [] : [code], meaning: parseMeaning(picked.content), model: picked.model };
+  const codes = many
+    ? pickAllowedCodes(picked.content, allowed)
+    : [pickAllowedCode(picked.content, allowed)].filter((code): code is string => code !== null);
+  return { codes, model: picked.model };
 }
 
 /**
@@ -833,7 +837,6 @@ async function selectAmong(
       ...(c.parent !== undefined ? { parent: c.parent } : {}),
       hasGuidance: c.note !== undefined,
     })),
-    ...(picked.meaning !== null ? { meaning: picked.meaning } : {}),
     picked: many ? picked.codes : (picked.codes[0] ?? null),
     ...(picked.matches !== undefined ? { matches: picked.matches } : {}),
     model: picked.model,

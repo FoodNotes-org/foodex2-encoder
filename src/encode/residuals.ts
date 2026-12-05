@@ -71,6 +71,7 @@ import {
   type NumericContentClaim,
 } from "./numeric-facets.js";
 import { removePhrases, type NamedFacets } from "./base-compare.js";
+import { namePhraseFacets } from "./phrases.js";
 import { consumptionDescriptor, consumptionFacet } from "./consumption-domain.js";
 import type {
   AuditEntry,
@@ -468,7 +469,7 @@ export function parseAttributeSlots(content: unknown): AttributeSlots {
   return { attributes, omitted };
 }
 
-function isDishKind(descriptionKind: DescriptionKind | null): boolean {
+export function isDishKind(descriptionKind: DescriptionKind | null): boolean {
   return descriptionKind === "dish" || descriptionKind === "dish_type";
 }
 
@@ -554,6 +555,8 @@ export interface AssignResidualsOptions {
    * facets again.
    */
   named?: NamedFacets;
+  /** Attribute phrases already split from the description; skips listing them. */
+  attributeSlots?: string[];
 }
 
 export interface AssignResidualsOk {
@@ -614,6 +617,8 @@ interface PlaceContext {
   protectedFacets: Set<string>;
   /** Stated processes and parts named before placement; null when not given. */
   named: NamedFacets | null;
+  /** Each phrase's processes and parts are named from the catalogue lists, not walked. */
+  namePhraseParts: boolean;
   /**
    * How each origin term found matched its phrase, keyed `F04.A00JL`. An exact
    * match for any phrase wins. No entry, or null: no label (treated as exact).
@@ -3580,9 +3585,19 @@ async function collectSlotCandidates(
   const walkAccept = (header: string, code: string): boolean =>
     acceptClosedDescriptor(ctx.cat, header, code, ctx.implied) === "keep";
 
+  const listed = ctx.named !== null || ctx.namePhraseParts;
   const dimensions = facetDimensions(ctx.cat).filter(
-    (dimension) => ctx.named === null || (dimension.header !== F28 && dimension.header !== F20)
+    (dimension) => !listed || (dimension.header !== F28 && dimension.header !== F20)
   );
+  if (ctx.namePhraseParts) {
+    const named = await namePhraseFacets(ctx.input, phrase, ctx.country, ctx.model);
+    attempts.push({ via: "phrase_named", phrase, ...named });
+    for (const [header, items] of [[F28, named.processes], [F20, named.parts]] as const) {
+      for (const { code } of items) {
+        keepFacetCandidate(ctx, { header, code, name: ctx.cat.term(code)?.name ?? code }, candidates);
+      }
+    }
+  }
   const picked = await pickFacets(ctx.cat, phrase, dimensions, [], {
     model: ctx.model,
     accept: walkAccept,
@@ -4229,13 +4244,14 @@ async function askFoodOrigin(
 async function assignResidualSlots(
   ctx: PlaceContext,
   input: string,
-  audit: AuditEntry[]
+  audit: AuditEntry[],
+  given?: string[]
 ): Promise<AssignResidualsOk> {
   const baseTerm = { code: ctx.baseCode, name: ctx.baseName };
-  const listed = await listAttributeSlots(input, baseTerm, {
-    model: ctx.model,
-    country: ctx.country,
-  });
+  const listed =
+    given !== undefined
+      ? { attributes: given, omitted: [], model: "given" }
+      : await listAttributeSlots(input, baseTerm, { model: ctx.model, country: ctx.country });
   ctx.food = stripAttributePhrases(input, [...listed.attributes, ...namedPhrases(ctx)]);
   audit.push({
     step: "residuals_slots",
@@ -4280,7 +4296,7 @@ async function assignResidualSlots(
   }
 
   const originResolutions = [];
-  if (ctx.descriptionKind === "foodstuff") {
+  if (ctx.descriptionKind === "foodstuff" && given === undefined) {
     const implicit = impliedNamed(ctx.cat, ctx.baseCode).map(({ key, name }) => {
       const header = key.split(".")[0] ?? key;
       return `${ctx.cat.facetCategory(header)?.label ?? header}: ${name}`;
@@ -4516,13 +4532,14 @@ export async function assignResiduals(
     minorFoods: options.minorFoods ?? [],
     protectedFacets: new Set(),
     named: options.named ?? null,
+    namePhraseParts: options.attributeSlots !== undefined,
     originMatches: new Map(),
     originGaps: new Set(),
     unplaced: new Set(),
   };
 
   if (options.facetSlots !== false && !isDishKind(ctx.descriptionKind)) {
-    return assignResidualSlots(ctx, input, audit);
+    return assignResidualSlots(ctx, input, audit, options.attributeSlots);
   }
 
   // --- 0. Fortification (before any ingredient/source placement) ---
