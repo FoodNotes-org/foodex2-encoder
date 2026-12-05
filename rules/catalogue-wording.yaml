@@ -1,0 +1,19 @@
+# Our wording for catalogue terms whose own label or note misleads a model.
+#
+# Wording only: codes, hierarchies and implied facets stay EFSA's. The model
+# reads this wording; output still reports the catalogue's own label.
+#
+# `was` is the catalogue's text this entry replaces. When a new release changes
+# that text, the entry is stale: review it, or delete it if EFSA fixed it.
+# `why` names the failure the entry fixes; an entry without one does not belong.
+
+mtx_release: "17.1"
+
+terms:
+  A0CEA:
+    was: { label: "Solid (soft or hard)" }
+    label: "Solid forms (whole, primal cuts, fillets, slices, steaks, flat cuts, dices, sticks, fragments, granules or powder)"
+    why: >
+      The label names none of the forms filed under it, so a model choosing
+      facets never takes physical state for a chop, steak or schnitzel. The
+      new label uses the words of the terms under it.

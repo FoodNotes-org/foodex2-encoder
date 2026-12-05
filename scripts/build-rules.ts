@@ -1,6 +1,7 @@
 /**
  * Build src/rules/rules-data.json from the hand-maintained rule tables in
- * rules/ (cardinality.yaml, conflicts.yaml, efsa-processes.yaml) and EFSA's
+ * rules/ (cardinality.yaml, conflicts.yaml, efsa-processes.yaml,
+ * catalogue-wording.yaml) and EFSA's
  * forbidden-process data (vendor/efsa-business-rules/BR_Data.csv).
  *
  * Usage: npm run build:rules
@@ -144,6 +145,34 @@ for (const row of tables.priority) {
   }
 }
 
+interface WordingText {
+  label?: string;
+  scopeNote?: string;
+}
+
+const wording = load<{
+  mtx_release: string;
+  terms: Record<string, WordingText & { was: WordingText; why: string }>;
+}>("catalogue-wording.yaml");
+if (wording.mtx_release !== cardinality.mtx_release) {
+  throw new Error(`catalogue-wording.yaml: mtx_release ${wording.mtx_release} differs from cardinality.yaml`);
+}
+const catalogueWording = Object.fromEntries(
+  Object.entries(wording.terms).map(([code, entry]) => {
+    if (!CODE.test(code)) throw new Error(`catalogue-wording.yaml: bad code ${code}`);
+    if (!entry.why?.trim()) throw new Error(`catalogue-wording.yaml: ${code} has no why`);
+    for (const field of ["label", "scopeNote"] as const) {
+      if ((entry[field] === undefined) !== (entry.was?.[field] === undefined)) {
+        throw new Error(`catalogue-wording.yaml: ${code}.${field} needs both the new text and was`);
+      }
+    }
+    if (entry.label === undefined && entry.scopeNote === undefined) {
+      throw new Error(`catalogue-wording.yaml: ${code} changes nothing`);
+    }
+    return [code, { label: entry.label ?? null, scopeNote: entry.scopeNote ?? null, was: entry.was }];
+  })
+);
+
 const out = {
   _provenance: {
     generated_by: "scripts/build-rules.ts",
@@ -152,11 +181,13 @@ const out = {
       "rules/cardinality.yaml",
       "rules/conflicts.yaml",
       "rules/efsa-processes.yaml",
+      "rules/catalogue-wording.yaml",
       "vendor/efsa-business-rules/BR_Data.csv (EFSA, EUPL 1.2)",
     ],
   },
   mtxRelease: cardinality.mtx_release,
   facets,
+  catalogueWording,
   conflicts: Object.fromEntries(
     conflicts.map(({ id, topic, sources, verdict, why, ours }) => [
       id,
@@ -171,5 +202,6 @@ const target = resolve(repo, "src/rules/rules-data.json");
 writeFileSync(target, `${JSON.stringify(out, null, 2)}\n`);
 console.log(
   `Wrote ${target}: ${Object.keys(facets).length} facets, ${conflicts.length} conflicts,` +
-    ` ${newFood.length} new-food treatments, ${facetOnly.length} Table 22 rows, ${tables.priority.length} priorities`
+    ` ${newFood.length} new-food treatments, ${facetOnly.length} Table 22 rows, ${tables.priority.length} priorities,` +
+    ` ${Object.keys(catalogueWording).length} wording overrides`
 );

@@ -107,6 +107,9 @@ const RAW_INTENDED_USE = new Map([
 const F21 = "F21";
 const F09 = "F09";
 const F10 = "F10";
+const F03 = "F03";
+/** Process group "Physical division / dimension reduction": slicing, dicing, mincing, grinding… */
+const PHYSICAL_DIVISION = "A07KS";
 /** Qualitative-info leaf: fortifying agents have been added, none named. */
 const F10_FORTIFIED = "A0F6C";
 /** Processes that say foods were combined: Mixing, Blending. */
@@ -2440,6 +2443,25 @@ export function dropIncludedDescriptors(
 }
 
 /**
+ * A physical-division treatment and a physical state, when both are present.
+ * EFSA guidance 5.9 asks for the treatment and the new physical state it made,
+ * so neither one states the other.
+ */
+export function treatmentWithNewState(
+  cat: Catalogue,
+  facets: readonly FacetDescriptorRef[]
+): string[] {
+  const hierarchy = cat.facetCategory(F28)?.hierarchyCode;
+  if (hierarchy === undefined) return [];
+  const treatments = facets.filter(
+    (facet) => facet.header === F28 && cat.isAncestor(PHYSICAL_DIVISION, facet.code, hierarchy)
+  );
+  const states = facets.filter((facet) => facet.header === F03);
+  if (treatments.length === 0 || states.length === 0) return [];
+  return [...treatments, ...states].map(recordedKey);
+}
+
+/**
  * Drop each descriptor the rest of the code already states. A descriptor kept
  * beside a more precise source stays whatever the reply says.
  */
@@ -2457,6 +2479,7 @@ async function askShortestDefinition(
   const kept = parseKeptCodes(asked.content, new Set(gate.keys.keys()));
   if (kept === null) return { facets, detail: { model: asked.model, keep: null } };
   const keep = new Set(kept.map((code) => gate.keys.get(code)!));
+  for (const key of treatmentWithNewState(ctx.cat, facets)) keep.add(key);
   const applied = dropIncludedDescriptors(
     facets,
     [...gate.keys.values()].filter((key) => !keep.has(key) && !ctx.protectedFacets.has(key))
@@ -3378,7 +3401,10 @@ async function finishResiduals(
   if (gated !== null) {
     audit.push({ step: "residuals_definition_gate", detail: gated.detail });
   }
-  const sorted = sortFacets(gated?.facets ?? cleaned.facets);
+  const sorted = sortFacets(gated?.facets ?? cleaned.facets).map((facet) => ({
+    ...facet,
+    name: ctx.cat.efsaName(facet.code) ?? facet.name,
+  }));
   const freeTextOut = ctx.freeText.length > 0 ? ctx.freeText : null;
   const code = formatFoodEx2Code(ctx.baseCode, sorted);
   audit.push({

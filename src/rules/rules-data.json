@@ -1,11 +1,12 @@
 {
   "_provenance": {
     "generated_by": "scripts/build-rules.ts",
-    "generated_at": "2026-11-26T11:07:05.455Z",
+    "generated_at": "2026-12-05T20:30:55.034Z",
     "sources": [
       "rules/cardinality.yaml",
       "rules/conflicts.yaml",
       "rules/efsa-processes.yaml",
+      "rules/catalogue-wording.yaml",
       "vendor/efsa-business-rules/BR_Data.csv (EFSA, EUPL 1.2)"
     ]
   },
@@ -273,6 +274,15 @@
       "except": [],
       "perGroup": false,
       "conflict": null
+    }
+  },
+  "catalogueWording": {
+    "A0CEA": {
+      "label": "Solid forms (whole, primal cuts, fillets, slices, steaks, flat cuts, dices, sticks, fragments, granules or powder)",
+      "scopeNote": null,
+      "was": {
+        "label": "Solid (soft or hard)"
+      }
     }
   },
   "conflicts": {

@@ -77,7 +77,8 @@ function cmdTerm(code: string): void {
     JSON.stringify(
       {
         code,
-        name: term.name,
+        name: cat.efsaName(code),
+        ...(cat.efsaName(code) !== term.name ? { modelWording: term.name } : {}),
         termType: term.termType
           ? TERM_TYPE_LABELS[term.termType] ?? term.termType
           : null,

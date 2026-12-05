@@ -16,6 +16,29 @@
 
 import { readDataText } from "./data.js";
 import { isHierarchyTerm } from "./rules/check.js";
+import rulesData from "./rules/rules-data.json" with { type: "json" };
+
+type WordingText = { label?: string; scopeNote?: string };
+type WordingEntry = { label: string | null; scopeNote: string | null; was: WordingText };
+
+/**
+ * Our wording for terms whose catalogue text misleads a model
+ * (rules/catalogue-wording.yaml). Applied only while the catalogue still has
+ * the text the entry replaces.
+ */
+export const CATALOGUE_WORDING: Readonly<Record<string, WordingEntry>> = rulesData.catalogueWording;
+
+/** Entries whose `was` text no longer matches the catalogue: review or delete them. */
+export function staleWording(terms: Readonly<Record<string, CatalogueTerm>>): string[] {
+  return Object.entries(CATALOGUE_WORDING)
+    .filter(([code, entry]) => {
+      const term = terms[code];
+      if (term === undefined) return true;
+      if (entry.was.label !== undefined && term.name !== entry.was.label) return true;
+      return entry.was.scopeNote !== undefined && term.scopeNote !== entry.was.scopeNote;
+    })
+    .map(([code]) => code);
+}
 
 /** Exposure hierarchy — food-section grouping for search and traversal. */
 export const DEFAULT_HIERARCHY = "expo";
@@ -96,7 +119,21 @@ export class Catalogue {
   private childrenIndex = new Map<string, Map<string, string[]>>();
   private altNameTable: Record<string, string[]> | null = null;
 
-  private constructor(readonly data: CatalogueData) {}
+  /** EFSA's own name for each term whose name `CATALOGUE_WORDING` replaced. */
+  private readonly efsaNames = new Map<string, string | null>();
+
+  private constructor(readonly data: CatalogueData) {
+    const stale = new Set(staleWording(data.terms));
+    for (const [code, entry] of Object.entries(CATALOGUE_WORDING)) {
+      const term = data.terms[code];
+      if (term === undefined || stale.has(code)) continue;
+      if (entry.label !== null) {
+        this.efsaNames.set(code, term.name);
+        term.name = entry.label;
+      }
+      if (entry.scopeNote !== null) term.scopeNote = entry.scopeNote;
+    }
+  }
 
   private static instance: Catalogue | null = null;
 
@@ -123,6 +160,11 @@ export class Catalogue {
 
   term(code: string): CatalogueTerm | undefined {
     return this.data.terms[code];
+  }
+
+  /** The catalogue's own name, for output; `term().name` may be our wording. */
+  efsaName(code: string): string | null {
+    return this.efsaNames.has(code) ? this.efsaNames.get(code)! : (this.term(code)?.name ?? null);
   }
 
   facetCategory(category: string): FacetCategory | undefined {

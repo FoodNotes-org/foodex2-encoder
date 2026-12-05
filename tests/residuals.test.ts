@@ -16,6 +16,7 @@ import {
   definitionGatePayload,
   dropBroaderInFacet,
   dropIncludedDescriptors,
+  treatmentWithNewState,
   decideF26,
   facetDimensionCodeForTerm,
   facetDimensions,
@@ -1046,6 +1047,15 @@ describe("definition gate", () => {
       dropped.map((facet) => `${facet.header}.${facet.code}`),
       ["F04.A0EXH", "F10.A0F6C"]
     );
+  });
+
+  it("keeps a physical-division treatment together with a physical state", () => {
+    const slicing = { header: "F28", code: "A07KV", name: "Slicing" };
+    const slices = { header: "F03", code: "A06JA", name: "Slices, steaks or other flat cuts" };
+    const frying = { header: "F28", code: "A07GR", name: "Frying" };
+    assert.deepEqual(treatmentWithNewState(cat, [frying, slicing, slices]), ["F28.A07KV", "F03.A06JA"]);
+    assert.deepEqual(treatmentWithNewState(cat, [frying, slices]), []);
+    assert.deepEqual(treatmentWithNewState(cat, [slicing, frying]), []);
   });
 
   it("reads the kept codes that were offered, and null without a keep list", () => {

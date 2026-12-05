@@ -38,6 +38,8 @@ export const FACET_WALK_SKIP_HEADERS: ReadonlySet<string> = new Set([F07, F09, F
 const MAX_DEPTH = 6;
 const MAX_BRANCHES_PER_LEVEL = 4;
 
+const GENUS_GIVEN = "- `genus`: the class already chosen for this food, with its `name` and its `scope` note.";
+
 const FRAMING = `You are an expert in food classification.
 
 ${DEFINITION_CONTEXT}
@@ -55,7 +57,7 @@ A phrase of the description is being matched to a facet's descriptors, one level
 
 Given:
 - \`description\`: the food description.${withCountry ? `\n${COUNTRY_GIVEN}` : ""}
-- \`phrase\`: the phrase from the description.${withGenus ? "\n- `genus`: the class already chosen for this food, with its `name` and its `scope` note." : ""}
+- \`phrase\`: the phrase from the description.${withGenus ? `\n${GENUS_GIVEN}` : ""}
 - \`groups\`: groups of catalogue terms, each with a \`code\`, a \`name\`, and the names of the terms directly under it.
 ${withGenus ? "\nA kind the genus already denotes does not count.\n" : ""}
 Reply with JSON only, listing the codes of those groups, or an empty list if there are none:
@@ -564,14 +566,15 @@ export async function openFacetDimensions(
  * Which facets a leftover phrase speaks to, for this food. Several may apply
  * ("in sunflower oil" on canned tuna: surrounding medium and ingredient).
  */
-function systemPickFacets(withCountry: boolean): string {
+function systemPickFacets(withGenus: boolean): string {
   return `You are an expert in food classification.
 
 You are given the following inputs:
 - \`description\`: the food's full description.
-- \`phrase\`: a part of that description.
+- \`country\`: the country whose food nomenclature the description uses.
+${withGenus ? `${GENUS_GIVEN}\n` : ""}- \`phrase\`: a part of that description.
 - \`facets\`: candidate facets, each with a \`code\`, a \`name\`, and what it \`covers\`.
-${countryParagraph(withCountry, "description")}
+
 Each facet is one attribute of a food, such as how it was processed or what it is packed in. Your task is to decide which facets the phrase states a value for.
 
 Reply with JSON only, listing the codes, or an empty list if it states a value for none:
@@ -612,11 +615,12 @@ export async function pickFacets(
   const allowed = new Set(byUpper.keys());
   const picked = await chatJson({
     model: options.model,
-    system: systemPickFacets(hasCountry(options)),
+    system: systemPickFacets(options.food !== undefined),
     user: JSON.stringify(
       {
         ...(options.food ? { description: options.food.input } : {}),
         ...countryField(options),
+        ...(options.food ? { genus: { name: options.food.baseTerm, scope: options.food.baseScope } } : {}),
         phrase,
         facets,
       },
