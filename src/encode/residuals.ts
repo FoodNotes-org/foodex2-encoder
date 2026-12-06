@@ -21,9 +21,11 @@
  * 2. Input vs base — non-dish only: what the input still expresses; covered
  *    includes step 1. A foodstuff also receives `called`, the name already
  *    resolved. Leftovers are unsorted: one facet pick per phrase over the Facets
- *    dimensions (excl. F07/F09/F11/F26) plus two origin options. Origin options
- *    use the origin route: `made_from` → F01/F27 (F04 on a composite),
- *    `added` → F04. F04 is also a top-down walk of `ingred`. Mix skips F26.
+ *    dimensions (excl. F07/F09/F11/F26) plus origin. A leftover is asked first
+ *    whether it names something put into the food (`added` → F04); only if not
+ *    does `made_from` run (F01/F27; F04 on a composite). That order stops a
+ *    flavouring (fruit in yoghurt) being locked as the food's source commodity.
+ *    F04 is also a top-down walk of `ingred`. Mix skips F26.
  * 3. F26 Generic-term — its own step after cleanup (chooseF26): Other when an
  *    origin facet is broader than the description or an origin has no term,
  *    else Unspecified on an H/M/P base that no origin facet narrows.
@@ -3642,7 +3644,9 @@ async function collectSlotCandidates(
     for (const facet of walked.facets) keepFacetCandidate(ctx, facet, candidates);
   }
 
-  const origin = await placeOrigin(ctx, phrase, "made_from", false, attempts, false);
+  // Added before made_from: on a derivative every leftover used to try F27
+  // first, so fruit in yoghurt locked as source-commodity and the later F04
+  // hit was dropped (same term code). Ask what is put into the food first.
   const addition = await askAddedIngredient(ctx, phrase);
   attempts.push(addition.detail);
   const added: FacetDescriptorRef[] = [];
@@ -3651,8 +3655,11 @@ async function collectSlotCandidates(
     added.push(...placed.facets);
     if (ctx.originGaps.has(name.trim().toLowerCase())) ctx.originGaps.add(phrase.trim().toLowerCase());
   }
-  for (const facet of settleOriginCandidates(origin.facets, added)) {
-    keepFacetCandidate(ctx, facet, candidates);
+  if (addition.names.length > 0) {
+    for (const facet of added) keepFacetCandidate(ctx, facet, candidates);
+  } else {
+    const origin = await placeOrigin(ctx, phrase, "made_from", false, attempts, false);
+    for (const facet of origin.facets) keepFacetCandidate(ctx, facet, candidates);
   }
 
   const fortification = await askFortification(ctx, phrase);
