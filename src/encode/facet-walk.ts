@@ -140,7 +140,7 @@ ${ORIGIN_MATCH_LINES}`;
 export function systemOriginPick(role: OriginPickRole, withCountry = false, many = false): string {
   const task = many ? ORIGIN_TASK_MANY[role] : ORIGIN_TASK[role];
   const detail = many
-    ? `The remainder of a parent is the sibling that is the part of the parent the other siblings do not cover. A sibling other than the remainder counts only when \`lookingFor\` names it, and not when it adds a detail \`lookingFor\` does not name. The narrowest remainder counts when \`lookingFor\` names a kind of its parent and no other sibling counts for that kind.
+    ? `The remainder of a parent is the sibling that is the part of the parent the other siblings do not cover. A sibling other than the remainder counts only when \`lookingFor\` names it, and not when it adds a detail \`lookingFor\` does not name. The remainder counts only when \`lookingFor\` names a kind the listed siblings do not cover — not when they specialise that kind by adding a detail \`lookingFor\` does not name.
 
 `
     : "";
@@ -177,7 +177,7 @@ export function systemSourceCommodityPick(withCountry = false, many = false): st
     : "- `terms`: candidate raw commodities, each with a `code` and a `name`.";
   const reply = originPickReply(many);
   const remainder = many
-    ? `The remainder of a parent is the sibling that is the part of the parent the other siblings do not cover. A sibling other than the remainder counts when it is the raw commodity \`lookingFor\` states. In a raw-commodity name, fresh denotes the raw commodity, not a further detail. The narrowest remainder counts when \`lookingFor\` states a kind of its parent and no listed sibling is that commodity.
+    ? `The remainder of a parent is the sibling that is the part of the parent the other siblings do not cover. A sibling other than the remainder counts when it is the raw commodity \`lookingFor\` states. In a raw-commodity name, fresh denotes the raw commodity, not a further detail. The remainder counts only when \`lookingFor\` states a kind the listed siblings do not cover — not when they specialise that kind by adding a detail \`lookingFor\` does not name.
 
 `
     : `In a raw-commodity name, fresh denotes the raw commodity, not a further detail.

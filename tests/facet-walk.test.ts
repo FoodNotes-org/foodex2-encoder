@@ -69,8 +69,10 @@ describe("systemOriginPick", () => {
     const prompt = systemOriginPick("ingredient", false, true);
     assert.match(prompt, /which terms, if any, each stand for a defining ingredient of `food`/);
     assert.match(prompt, /that `baseTerm` does not already denote/);
+    assert.match(prompt, /remainder counts only when `lookingFor` names a kind the listed siblings do not cover/);
     assert.match(prompt, /\{"terms":\[\{"code":"<code>","match":"exact\|broad"\}, \.\.\.\]\}/);
     assert.doesNotMatch(prompt, /fresh denotes the raw commodity/);
+    assert.doesNotMatch(prompt, /narrowest remainder/);
   });
 
   it("defines an ingredient as the thing added, for the ingredient role only", () => {
@@ -87,10 +89,10 @@ describe("systemSourceCommodityPick", () => {
     const prompt = systemSourceCommodityPick(true, true);
     assert.match(prompt, /raw commodities `food` is made from/);
     assert.match(prompt, /fresh denotes the raw commodity, not a further detail/);
-    assert.match(prompt, /narrowest remainder/);
+    assert.match(prompt, /remainder counts only when `lookingFor` states a kind the listed siblings do not cover/);
     assert.match(prompt, /European Union|food nomenclature/);
     assert.match(prompt, /\{"terms":\[\{"code":"<code>","match":"exact\|broad"\}, \.\.\.\]\}/);
-    assert.doesNotMatch(prompt, /adds a detail `lookingFor` does not name/);
+    assert.doesNotMatch(prompt, /narrowest remainder/);
   });
 });
 
