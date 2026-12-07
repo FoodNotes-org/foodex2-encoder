@@ -226,6 +226,11 @@ export type FacetWalkOptions = {
   seeds?: Array<{ header: string; code: string }>;
   /** Origin walks: the final pick asks this role's question about `food`. */
   originRole?: OriginPickRole;
+  /**
+   * Walk only below these terms, not from the top of the tree. Terms recalled
+   * there were not opened by the phrase, so a sole one is still asked about.
+   */
+  roots?: string[];
   /** English country name. Omitted from the prompt when absent. */
   country?: string | null;
 };
@@ -719,7 +724,7 @@ async function collectUnderHeader(
     }
   };
 
-  await walk("root", 0);
+  for (const start of options.roots ?? ["root"]) await walk(start, 0);
   return out;
 }
 
@@ -814,7 +819,7 @@ async function selectAmong(
   }
   pool = held.offered;
   // A sole ingredient hit may be a food that carries the treatment, not the thing added.
-  if (pool.length === 1 && options.originRole !== "ingredient") {
+  if (pool.length === 1 && options.originRole !== "ingredient" && options.roots === undefined) {
     steps.push({
       via,
       sole: true,

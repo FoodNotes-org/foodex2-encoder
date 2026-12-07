@@ -1726,17 +1726,23 @@ async function resolveF04Phrase(
 async function resolveF27Phrase(
   ctx: PlaceContext,
   phrase: string,
-  options: AcceptFacetOptions = {}
+  options: AcceptFacetOptions & { roots?: string[] } = {}
 ): Promise<ClosedResolution> {
   const acceptOpts = { rejectUnderImplied: options.rejectUnderImplied };
   const accept = (_header: string, code: string): boolean =>
     acceptClosedDescriptor(ctx.cat, F27, code, ctx.implied, acceptOpts) === "keep" &&
     (ctx.memberTypes === null || ctx.memberTypes.has(ctx.cat.term(code)?.termType ?? ""));
-  const { pool } = buildClosedPickPool(ctx.cat, phrase, F27, ctx.implied, {
+  const hierarchy = ctx.cat.facetCategory(F27)?.hierarchyCode;
+  const { roots } = options;
+  const pool = buildClosedPickPool(ctx.cat, phrase, F27, ctx.implied, {
     allowRootFallback: false,
     rejectUnderImplied: options.rejectUnderImplied,
     termTypes: ctx.memberTypes,
-  });
+  }).pool.filter(
+    (hit) =>
+      roots === undefined ||
+      (hierarchy !== undefined && roots.some((root) => ctx.cat.isAncestor(root, hit.code, hierarchy)))
+  );
   const walked = await resolveFacetWalk(ctx.cat, phrase, [F27], {
     model: ctx.model,
     accept,
@@ -1744,6 +1750,7 @@ async function resolveF27Phrase(
     country: ctx.country,
     seeds: pool.map((hit) => ({ header: F27, code: hit.code })),
     originRole: "made_from",
+    ...(roots !== undefined ? { roots } : {}),
   });
   noteOrigin(ctx, phrase, walked.facets, walked.matches, walked.branchEntered);
   return { facet: walked.facet, facets: walked.facets, detail: walked.detail };
@@ -4001,10 +4008,10 @@ export function originCoversPhrase(phrase: string, origins: readonly string[]): 
   return origins.some((origin) => wordsWithin(phrase, origin));
 }
 
-function impliedCommodityNames(ctx: PlaceContext): string[] {
+function impliedCommodities(ctx: PlaceContext): string[] {
   return [...ctx.implied]
     .filter((key) => key.startsWith(`${F27}.`))
-    .map((key) => ctx.cat.term(key.slice(F27.length + 1))?.name ?? key.slice(F27.length + 1));
+    .map((key) => key.slice(F27.length + 1));
 }
 
 async function placeDerivativeCommodity(ctx: PlaceContext, audit: AuditEntry[]): Promise<void> {
@@ -4014,6 +4021,7 @@ async function placeDerivativeCommodity(ctx: PlaceContext, audit: AuditEntry[]):
     name: ctx.baseName,
     scope: genusScope(ctx.cat.term(ctx.baseCode)?.scopeNote),
   };
+  const implied = impliedCommodities(ctx);
   const asked = await chatJson({
     model: ctx.model,
     system: systemRawCommodity(withCountry),
@@ -4022,7 +4030,7 @@ async function placeDerivativeCommodity(ctx: PlaceContext, audit: AuditEntry[]):
         description: ctx.input,
         ...(withCountry ? { country: ctx.country } : {}),
         baseTerm,
-        sourceCommodities: impliedCommodityNames(ctx),
+        sourceCommodities: implied.map((code) => ctx.cat.term(code)?.name ?? code),
       },
       null,
       2
@@ -4032,7 +4040,7 @@ async function placeDerivativeCommodity(ctx: PlaceContext, audit: AuditEntry[]):
   const recorded: FacetDescriptorRef[] = [];
   const attempts: Record<string, unknown>[] = [];
   if (commodity !== null) {
-    const resolved = await resolveF27Phrase(ctx, commodity);
+    const resolved = await resolveF27Phrase(ctx, commodity, implied.length > 0 ? { roots: implied } : {});
     for (const facet of await settleCategorySources(ctx, commodity, resolved.facets, attempts)) {
       if (addFacet(ctx, facet)) recorded.push(facet);
     }
