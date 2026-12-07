@@ -3698,17 +3698,22 @@ function namedPhrases(ctx: PlaceContext): string[] {
 }
 
 /**
- * Every content word of `phrase` sits inside a named process the base term
- * already says (raw on a raw commodity), so the phrase is settled.
+ * Every content word of `phrase` sits inside the words of a named process or
+ * part, so the named step has settled it. Raw on a raw commodity is reported
+ * apart: the base term already says it.
  */
-function namedCoversPhrase(ctx: PlaceContext, phrase: string): boolean {
-  if (ctx.named === null) return false;
-  return ctx.named.processes.some(
-    (item) =>
-      item.phrase !== null &&
-      rawNoHeatOnRawCommodity(ctx.baseTermType, { header: F28, code: item.code }) &&
-      wordsWithin(phrase, item.phrase)
+export function namedSettlesPhrase(
+  named: NamedFacets | null,
+  baseTermType: string | null,
+  phrase: string
+): "raw_on_rpc" | "named_phrase" | null {
+  if (named === null) return null;
+  const within = (item: { phrase: string | null }) => item.phrase !== null && wordsWithin(phrase, item.phrase);
+  const raw = named.processes.some(
+    (item) => within(item) && rawNoHeatOnRawCommodity(baseTermType, { header: F28, code: item.code })
   );
+  if (raw) return "raw_on_rpc";
+  return [...named.processes, ...named.parts].some(within) ? "named_phrase" : null;
 }
 
 /**
@@ -4310,11 +4315,12 @@ async function assignResidualSlots(
       });
       continue;
     }
-    if (namedCoversPhrase(ctx, phrase)) {
+    const settled = namedSettlesPhrase(ctx.named, ctx.baseTermType, phrase);
+    if (settled !== null) {
       drafts.push({
         phrase,
         candidates: [],
-        attempts: [{ via: "raw_on_rpc" }],
+        attempts: [{ via: settled }],
         roleClaim: false,
       });
       continue;
@@ -4377,8 +4383,9 @@ async function assignResidualSlots(
 
   const resolutions: Record<string, unknown>[] = [];
   for (const draft of drafts) {
-    if (namedCoversPhrase(ctx, draft.phrase)) {
-      resolutions.push({ phrase: draft.phrase, placed: "none", reason: "raw_on_rpc" });
+    const settled = namedSettlesPhrase(ctx.named, ctx.baseTermType, draft.phrase);
+    if (settled !== null) {
+      resolutions.push({ phrase: draft.phrase, placed: "none", reason: settled });
       continue;
     }
     resolutions.push(

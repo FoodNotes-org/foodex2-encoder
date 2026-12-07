@@ -9,6 +9,7 @@ import { Catalogue } from "../src/catalogue.js";
 import {
   acceptF04Descriptor,
   alignsComponentToFoodTerm,
+  namedSettlesPhrase,
   asUnsorted,
   bareFortifiedFacet,
   buildClosedPickPool,
@@ -786,6 +787,30 @@ describe("sharedGroups / parsePhrasePresence", () => {
     assert.equal(sharedGroups(cat, "F27", ["A02MB", "A02MC", "A02ME"])[0]?.code, "A02LT");
     assert.equal(sharedGroups(cat, "F27", ["A02MC", "A0CVV"])[0]?.code, "A02HH");
     assert.deepEqual(sharedGroups(cat, "F27", ["A02MB"]), []);
+  });
+});
+
+describe("namedSettlesPhrase", () => {
+  const named = {
+    processes: [
+      { code: "A0BA1", phrase: "cooked" },
+      { code: "A07HS", phrase: "raw" },
+    ],
+    parts: [{ code: "A0F4T", phrase: "fat only" }],
+  };
+
+  it("settles a phrase whose words a named part or process already covers", () => {
+    assert.equal(namedSettlesPhrase(named, "d", "fat only"), "named_phrase");
+    assert.equal(namedSettlesPhrase(named, "d", "cooked"), "named_phrase");
+  });
+
+  it("leaves a phrase that says more than the named words", () => {
+    assert.equal(namedSettlesPhrase(named, "d", "cooked in sunflower oil"), null);
+    assert.equal(namedSettlesPhrase(named, "d", "average"), null);
+  });
+
+  it("reports raw on a raw commodity apart", () => {
+    assert.equal(namedSettlesPhrase(named, "r", "raw"), "raw_on_rpc");
   });
 });
 
