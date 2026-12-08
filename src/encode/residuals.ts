@@ -426,18 +426,14 @@ Reply with JSON only:
 export function systemAttributeSlots(withCountry: boolean): string {
   return `You are an expert in food classification.
 
-The base term for this food is already chosen. List the attributes the description still states about that food.
+A food is coded as a base term plus descriptors. The base term for this food is already chosen. List the attributes in the description that carry information the base term and its implicits do not.
 
 Given:
 - \`description\`: the food description.
 - \`baseTerm\`: the term already chosen.
-- \`implicits\`: the facets that term already carries.
+- \`implicits\`: the descriptors that term already carries.
 ${countryBlock(withCountry)}
-An attribute is a way the food itself is qualified: a process it underwent, a part of it, what it is made from, what it contains, or what surrounds it.
-
 A detail that qualifies an attribute is part of that attribute. In "potatoes, fried in oil", "fried in oil" is one attribute: the oil qualifies the frying. "in oil" alone would make the oil belong to the potatoes.
-
-Do not list an attribute the base term already is. Do not list the food's own name.
 
 Return each attribute as \`phrase\`, the words from the description. Put wording you do not list in \`omitted\`, with a short \`reason\`.
 
