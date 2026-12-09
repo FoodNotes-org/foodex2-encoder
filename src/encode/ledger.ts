@@ -174,6 +174,12 @@ export function buildLedger(result: EncodeOk): LedgerRow[] {
       if (row?.facet) drops.push({ facet: row.facet, by: "dish_selection" });
     }
   }
+  for (const check of entries(audit, "residuals_dish_default")) {
+    for (const raw of list(check.dropped)) {
+      const facet = asFacet(raw);
+      if (facet !== null) drops.push({ facet, by: "dish_default" });
+    }
+  }
   for (const cleanup of entries(audit, "residuals_cleanup")) {
     for (const raw of list(cleanup.dropped)) {
       const facet = asFacet(raw);

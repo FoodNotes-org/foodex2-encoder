@@ -54,6 +54,8 @@ import {
   dishFacetTerms,
   dishDifferentia,
   dishSelectionGenus,
+  parseByDefault,
+  systemDefaultDifferentia,
   parseDescriptorWords,
   parseDishIngredients,
   parseKeptCodes,
@@ -4402,8 +4404,9 @@ async function assignResidualSlots(
 /**
  * A named composite food: its name in text when the base term does not name
  * it, the defining ingredients, a recall of candidate descriptors per facet,
- * and one selection over those ingredients and all candidates. Descriptors
- * from earlier steps stay fixed.
+ * and one selection over those ingredients and all candidates. A recalled
+ * descriptor no words of the description state is dropped when it is true by
+ * default of the genus. Descriptors from earlier steps stay fixed.
  */
 async function assignDishRoute(
   ctx: PlaceContext,
@@ -4525,6 +4528,34 @@ async function assignDishRoute(
         })),
       },
     });
+    const wordless = candidates.filter((f) => {
+      const key = `${f.header}.${f.code}`;
+      return words.has(key) && words.get(key) === null && ctx.facets.some((g) => `${g.header}.${g.code}` === key);
+    });
+    if (wordless.length > 0) {
+      const { broader: _broader, ...genus } = dishSelectionGenus(ctx.cat, ctx.baseCode, shelf);
+      const asked = await Promise.all(
+        wordless.map(async (facet) => {
+          const { code: _code, ...candidate } = dishDifferentia(ctx.cat, facet.header, facet.code);
+          const reply = await ask(systemDefaultDifferentia(withCountry), { genus, candidate });
+          return { facet, model: reply.model, byDefault: parseByDefault(reply.content) };
+        })
+      );
+      const dropped: FacetDescriptorRef[] = [];
+      for (const { facet, byDefault } of asked) {
+        if (byDefault !== true) continue;
+        removeFacet(ctx, facet);
+        dropped.push(facet);
+      }
+      audit.push({
+        step: "residuals_dish_default",
+        detail: {
+          model: asked[0]!.model,
+          asked: asked.map((a) => ({ header: a.facet.header, code: a.facet.code, byDefault: a.byDefault })),
+          dropped: dropped.map((f) => ({ header: f.header, code: f.code, name: f.name })),
+        },
+      });
+    }
   }
 
   return await finishResiduals(ctx, audit, { from: "dish" });
