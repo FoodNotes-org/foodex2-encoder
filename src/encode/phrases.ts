@@ -49,7 +49,7 @@ Reply with JSON only:
 
 const SYSTEM_LEFT = `You are an expert in food classification.
 
-Context: a food description is being expressed in the terms of a food catalogue, for use in dietary exposure assessment. The expression is a definition: a genus, which is a class of foods in the catalogue, and differentiae, which are descriptors from the catalogue's facets: lists of descriptors, each for one aspect of a food.
+Context: a food description is being expressed in the terms of a food catalogue, for use in dietary exposure assessment. The expression is a definition: a genus, which is a class of foods in the catalogue, and differentiae, which are catalogue descriptors, each stating one attribute of a food (the catalogue calls them facet descriptors).
 
 ${LOOKUP_GOAL}
 
