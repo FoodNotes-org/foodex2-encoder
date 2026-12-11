@@ -6,6 +6,7 @@
  */
 
 import { Catalogue, TERM_TYPE_LABELS } from "../catalogue.js";
+import { DEFAULT_COUNTRY_CODE } from "../country.js";
 import { chatJson, LlmError } from "../llm.js";
 import {
   listedProcesses,
@@ -46,19 +47,27 @@ Reply with JSON only:
 {"phrases":["<text>",...]}
 `;
 
-const SYSTEM_LEFT = `${FRAMING}
+const SYSTEM_LEFT = `You are an expert in food classification.
 
-The genus has been chosen, and the description has been split into phrases. Your task: for each phrase, say whether it states anything about the food that the genus does not. Those phrases are what the differentiae must still express.
+Context: a food description is being expressed in the terms of a food catalogue, for use in dietary exposure assessment. The expression is a definition: a genus, which is a class of foods in the catalogue, and differentiae, which are descriptors from the catalogue's facets: lists of descriptors, each for one aspect of a food.
+
+${LOOKUP_GOAL}
+
+Your task: for each phrase of the description, say whether it states anything about the food that the genus does not, so that the differentiae express what those phrases state.
 
 Given:
-- \`description\`: the food description, in full. Read each phrase in this context.
-${COUNTRY_GIVEN}
-- \`genus\`: the class the food has been placed in: its \`name\`, its \`type\` of term in the catalogue, its \`scope\` note, and \`implied\`, the descriptors it carries by definition.
-- \`phrases\`: the phrases of the description.
+- \`description\`: the food description.
+- \`country\`: the country whose food nomenclature the description uses, or EU when it is not one country's.
+- \`genus\`: the class the described food has been placed in:
+  - \`name\`: its name in the catalogue;
+  - \`type\`: the kind of food the class holds, such as a raw primary commodity or a composite food;
+  - \`scope\`: the catalogue's note on what the class includes;
+  - \`implied\`: descriptors that hold for every food in the class.
+- \`phrases\`: the parts of the description, each stating one thing about the food. Take each phrase in the sense it has within the description.
 
-The genus states what its name, type, scope note and implied descriptors say. A phrase that names the food the genus names states nothing further.
+The foods the genus holds are those that fit its type, scope and implied descriptors. A phrase states something the genus does not when it denotes only some of those foods.
 
-For each phrase, give \`left\` true when it states something the genus does not, and false when the genus states it all.
+For each phrase, give \`left\` true when it states something the genus does not, and false when it does not.
 
 Reply with JSON only:
 {"phrases":[{"phrase":"<text>","left":true|false},...]}
@@ -188,7 +197,7 @@ export async function phrasesLeft(
     user: JSON.stringify(
       {
         description,
-        ...(country !== null ? { country } : {}),
+        country: country ?? DEFAULT_COUNTRY_CODE,
         genus: leftGenus(Catalogue.load(), baseCode),
         phrases,
       },
