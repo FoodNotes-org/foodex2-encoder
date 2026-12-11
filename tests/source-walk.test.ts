@@ -104,10 +104,15 @@ describe("chooseCommoditySourceLevel", () => {
 describe("systemSourceMatch", () => {
   it("treats a name that can denote more than one source as not exact", () => {
     const prompt = systemSourceMatch();
-    assert.match(prompt, /denotes this term and no source outside it/);
-    assert.match(prompt, /can also denote a source outside this term/);
-    assert.match(prompt, /contains every source `lookingFor` can denote/);
-    assert.equal(prompt.includes("`food`"), false);
+    assert.match(prompt, /the source `lookingFor` names is this term and no source outside it/);
+    assert.match(prompt, /can also name a source outside this term/);
+    assert.match(prompt, /contains every source `lookingFor` can name/);
+  });
+
+  it("reads the words within the description they come from", () => {
+    const prompt = systemSourceMatch();
+    assert.match(prompt, /`description`: the food description that contains `lookingFor`/);
+    assert.match(prompt, /may name a food source, possibly as part of the food's name/);
   });
 });
 

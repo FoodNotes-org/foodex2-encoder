@@ -44,20 +44,21 @@ export function chooseSourceLevel(
 export function systemSourceMatch(): string {
   return `You are an expert in food classification.
 
-Your task is to match a food source against source terms in a food catalogue.
+Your task is to match the food source that a food description names against source terms in a food catalogue, for use in dietary exposure assessment.
 
 You are given:
-- \`lookingFor\`: the food source.
-- \`country\`: the country from which the food source is reported.
+- \`lookingFor\`: words from a food description that may name a food source, possibly as part of the food's name.
+- \`description\`: the food description that contains \`lookingFor\`.
+- \`country\`: the country from which the food description is reported.
 - \`terms\`: the source terms to judge. Each has a \`code\` and a \`name\`. A term that has children also has \`directSubcategories\`. A term that has a scope note also has \`note\`.
 - \`parent\`: the source group these terms sit under.
 
-Compare \`lookingFor\` with the class the term denotes. Use the term's name and, when present, its \`directSubcategories\` and its \`note\`.
+Compare the source that \`lookingFor\` names with the class the term denotes. Use the term's name and, when present, its \`directSubcategories\` and its \`note\`.
 
 For each term, assign one match.
-- exact: in the nomenclature of \`country\`, \`lookingFor\` denotes this term and no source outside it
-- broad: in that nomenclature, this term contains every source \`lookingFor\` can denote, and it contains other sources too
-- narrow: in that nomenclature, \`lookingFor\` can denote this term, and it can also denote a source outside this term
+- exact: in the nomenclature of \`country\`, the source \`lookingFor\` names is this term and no source outside it
+- broad: in that nomenclature, this term contains every source \`lookingFor\` can name, and it contains other sources too
+- narrow: in that nomenclature, \`lookingFor\` can name this term, and it can also name a source outside this term
 - related: associated, and neither is a hypernym or a hyponym of the other
 - none: none of the above
 
@@ -109,6 +110,7 @@ async function matchSourceTerms(
   model: string,
   system: string,
   lookingFor: string,
+  description: string,
   parentName: string,
   codes: string[],
   country: string | null
@@ -125,6 +127,7 @@ async function matchSourceTerms(
         user: JSON.stringify(
           {
             lookingFor,
+            description,
             ...(country !== null && country !== "" ? { country } : {}),
             parent: parentName,
             terms: batch.map((code) => termView(cat, code)),
@@ -158,6 +161,8 @@ export async function resolveSourceWalk(
     model: string;
     country: string | null;
     implied: Set<string>;
+    /** The food description `phrase` comes from. */
+    description: string;
   }
 ): Promise<{
   facet: FacetDescriptorRef | null;
@@ -189,6 +194,7 @@ export async function resolveSourceWalk(
         options.model,
         system,
         phrase,
+        options.description,
         cat.parent(current, SOURCE) === null
           ? "Natural sources"
           : (cat.term(cat.parent(current, SOURCE)!)?.name ?? "Natural sources"),
@@ -225,6 +231,7 @@ export async function resolveSourceWalk(
           options.model,
           system,
           phrase,
+          options.description,
           cat.term(node.code)?.name ?? node.code,
           children,
           options.country

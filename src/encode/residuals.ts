@@ -2844,6 +2844,7 @@ async function resolveSourcePhrase(ctx: PlaceContext, lookup: string): Promise<C
     model: ctx.model,
     country: ctx.country,
     implied: ctx.implied,
+    description: ctx.input,
   });
   const facets = walked.facet === null ? [] : [walked.facet];
   noteOrigin(
