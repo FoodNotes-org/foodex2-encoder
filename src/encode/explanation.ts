@@ -53,8 +53,14 @@ function freeTextRef(value: unknown): FreeTextEntry | null {
   return { label, value: text };
 }
 
-/** Lines from residual place resolutions (phrase → facet or free text). */
-function placementLines(audit: AuditEntry[]): string[] {
+const facetKey = (facet: FacetDescriptorRef): string => `${facet.header}.${facet.code}`;
+
+/**
+ * Lines from residual place resolutions (phrase → facet or free text). Cleanup
+ * and the definition gate run after placement, so a placed descriptor the code
+ * no longer holds is reported as left out; `explained` collects the rest.
+ */
+function placementLines(audit: AuditEntry[], inCode: Set<string>, explained: Set<string>): string[] {
   const lines: string[] = [];
   for (const entry of audit) {
     if (entry.step !== "residuals_place") continue;
@@ -68,10 +74,20 @@ function placementLines(audit: AuditEntry[]): string[] {
         for (const item of placed) {
           const facet = facetRef(item);
           if (facet === null) continue;
+          const key = facetKey(facet);
+          if (!inCode.has(key)) {
+            lines.push(
+              phrase !== null
+                ? `"${phrase}" also matched ${facet.name} (${key}), left out as redundant.`
+                : `Left out ${facet.name} (${key}) as redundant.`
+            );
+            continue;
+          }
+          explained.add(key);
           lines.push(
             phrase !== null
-              ? `"${phrase}" encoded as ${facet.name} (${facet.header}.${facet.code}).`
-              : `Added facet ${facet.name} (${facet.header}.${facet.code}).`
+              ? `"${phrase}" encoded as ${facet.name} (${key}).`
+              : `Added facet ${facet.name} (${key}).`
           );
         }
       } else if (raw.placed === "freeText") {
@@ -124,13 +140,14 @@ export function buildExplanation(result: EncodeOk): string[] {
     lines.push(`${pick}.`);
   }
 
-  const placements = placementLines(result.audit);
-  if (placements.length > 0) {
-    lines.push(...placements);
-  } else {
-    for (const facet of result.facets ?? []) {
-      lines.push(`Added facet ${facet.name} (${facet.header}.${facet.code}).`);
-    }
+  const facets = result.facets ?? [];
+  const explained = new Set<string>();
+  const placements = placementLines(result.audit, new Set(facets.map(facetKey)), explained);
+  lines.push(...placements);
+  for (const facet of facets) {
+    if (!explained.has(facetKey(facet))) lines.push(`Added facet ${facet.name} (${facetKey(facet)}).`);
+  }
+  if (placements.length === 0) {
     for (const ft of result.freeText ?? []) {
       lines.push(`Left as ${ft.label}=${ft.value}.`);
     }

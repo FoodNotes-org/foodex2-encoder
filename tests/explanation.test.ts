@@ -89,6 +89,42 @@ describe("buildExplanation", () => {
       "Chose Rice dishes (A040Z) as a broad fit among 2 shortlisted candidates.",
       '"fried" encoded as Stir frying (F26.A07XE).',
       '"chicken" left as ingredient=chicken (no matching facet).',
+      "Added facet Cooking in water (F28.A07GR).",
+    ]);
+  });
+
+  it("reports a placed descriptor the code no longer holds as left out", () => {
+    const oil = { header: "F06", code: "A06XJ", name: "In vegetable oil" };
+    const tin = { header: "F19", code: "A07PG", name: "Metal" };
+    const result: EncodeOk = {
+      status: "ok",
+      code: "A0FBV#F06.A06XJ$F19.A07PG",
+      baseTerm: { code: "A0FBV", name: "Canned mackerel" },
+      method: "traversal",
+      facets: [oil, tin],
+      freeText: [],
+      audit: [
+        {
+          step: "residuals_place",
+          detail: {
+            from: "slots",
+            resolutions: [
+              {
+                phrase: "in olie",
+                placed: "facet",
+                facet: oil,
+                facets: [oil, { header: "F04", code: "A036N", name: "Vegetable fats and oils, edible" }],
+              },
+              { phrase: "blik", placed: "facet", facet: tin },
+            ],
+          },
+        },
+      ],
+    };
+    assert.deepEqual(buildExplanation(result).slice(1), [
+      '"in olie" encoded as In vegetable oil (F06.A06XJ).',
+      '"in olie" also matched Vegetable fats and oils, edible (F04.A036N), left out as redundant.',
+      '"blik" encoded as Metal (F19.A07PG).',
     ]);
   });
 
