@@ -46,6 +46,12 @@ export function isProviderInfraReason(reason: string): boolean {
 export interface ChatJsonOptions {
   model?: string;
   system: string;
+  /**
+   * Input that is the same on every call of a prompt, such as a catalogue list.
+   * Sent ahead of `user` as a block of its own: providers only reuse a cached
+   * prompt opening that ends at a block boundary.
+   */
+  userPrefix?: string;
   user: string;
   temperature?: number;
   /** Completion budget (default 2048). Kept modest so OpenRouter does not reserve a huge max. */
@@ -207,10 +213,21 @@ function unsupportedParam(body: string): string | null {
   }
 }
 
+/** Endpoints other than OpenRouter get the prefix as plain text: not every OpenAI-compatible server takes content blocks. */
+function userContent(config: LlmConfig, prefix: string | undefined, user: string): unknown {
+  if (prefix === undefined) return user;
+  if (config.baseUrl !== OPENROUTER_BASE_URL) return `${prefix}\n\n${user}`;
+  return [
+    { type: "text", text: prefix, cache_control: { type: "ephemeral" } },
+    { type: "text", text: user },
+  ];
+}
+
 async function postChatCompletion(args: {
   config: LlmConfig;
   model: string;
   system: string;
+  userPrefix: string | undefined;
   user: string;
   temperature: number;
   maxTokens: number;
@@ -222,7 +239,7 @@ async function postChatCompletion(args: {
     response_format: { type: "json_object" },
     messages: [
       { role: "system", content: args.system },
-      { role: "user", content: args.user },
+      { role: "user", content: userContent(args.config, args.userPrefix, args.user) },
     ],
   };
   if (!rejectedParams.has("temperature")) body.temperature = args.temperature;
@@ -249,6 +266,7 @@ export async function chatJson(options: ChatJsonOptions): Promise<ChatJsonResult
       config,
       model,
       system: options.system,
+      userPrefix: options.userPrefix,
       user: options.user,
       temperature,
       maxTokens,

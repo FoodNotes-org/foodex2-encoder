@@ -268,7 +268,7 @@ Task: name which of these processes, if any, the description states, and the wor
 
 Given:
 - \`description\`: the food description.
-- \`processes\`: each has a \`code\` and a \`name\`, and a \`note\` when the catalogue defines it. A process and the processes under it are both listed.
+- \`processes\`: each has a \`code\` and a \`name\`, a \`note\` when the catalogue defines it, and \`otherNames\` when the catalogue gives any. A process and the processes under it are both listed.
 ${countryParagraph(withCountry, "description")}
 Return the most specific process the description states.
 When no listed process is the one the words state, leave those words out rather than name a broader process.
@@ -288,7 +288,7 @@ Task: name which of these parts, if any, the description names explicitly, and t
 
 Given:
 - \`description\`: the food description.
-- \`parts\`: each has a \`code\` and a \`name\`.
+- \`parts\`: each has a \`code\` and a \`name\`, and \`otherNames\` when the catalogue gives any.
 ${countryParagraph(withCountry, "description")}
 Words that say what the food is packed in do not say whether that medium is eaten.
 
@@ -346,13 +346,19 @@ export function listedProcesses(
   cat: Catalogue,
   codes: Iterable<string>,
   withNotes = false
-): Array<{ code: string; name: string; note?: string }> {
+): Array<{ code: string; name: string; note?: string; otherNames?: string[] }> {
   return [...codes]
     .filter((code) => cat.term(code) !== undefined)
     .map((code) => {
       const term = cat.term(code);
       const note = withNotes ? term?.scopeNote?.trim() : undefined;
-      return { code, name: term?.name ?? code, ...(note ? { note } : {}) };
+      const otherNames = cat.altNames(code);
+      return {
+        code,
+        name: term?.name ?? code,
+        ...(note ? { note } : {}),
+        ...(otherNames.length > 0 ? { otherNames } : {}),
+      };
     })
     .sort((a, b) => a.code.localeCompare(b.code));
 }
@@ -512,20 +518,14 @@ export async function nameStatedFacets(
     chatJson({
       model,
       system: systemStatedProcesses(withCountry),
-      user: JSON.stringify(
-        { description, ...countryField, processes: listedProcesses(cat, processCodes(cat), true) },
-        null,
-        2
-      ),
+      userPrefix: JSON.stringify({ processes: listedProcesses(cat, processCodes(cat), true) }, null, 2),
+      user: JSON.stringify({ description, ...countryField }, null, 2),
     }),
     chatJson({
       model,
       system: systemStatedParts(withCountry),
-      user: JSON.stringify(
-        { description, ...countryField, parts: listedProcesses(cat, partCodes(cat)) },
-        null,
-        2
-      ),
+      userPrefix: JSON.stringify({ parts: listedProcesses(cat, partCodes(cat)) }, null, 2),
+      user: JSON.stringify({ description, ...countryField }, null, 2),
     }),
   ]);
   return {

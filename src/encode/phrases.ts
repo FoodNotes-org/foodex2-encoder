@@ -83,7 +83,7 @@ Your task: say which of these processes, if any, the phrase states.
 
 Given:
 ${PHRASE_GIVEN}
-- \`processes\`: the catalogue's processes, each with a \`code\`, a \`name\`, and a \`note\` when the catalogue defines it. A process and the processes under it are both listed.
+- \`processes\`: the catalogue's processes, each with a \`code\`, a \`name\`, a \`note\` when the catalogue defines it, and \`otherNames\` when the catalogue gives any. A process and the processes under it are both listed.
 
 Name the most specific process the phrase states. When no listed process is the one the words state, name none rather than a broader process.
 
@@ -99,7 +99,7 @@ Your task: say which of these parts, if any, the phrase names explicitly.
 
 Given:
 ${PHRASE_GIVEN}
-- \`parts\`: the catalogue's parts consumed or analysed, each with a \`code\`, a \`name\`, and the \`group\` it is listed under.
+- \`parts\`: the catalogue's parts consumed or analysed, each with a \`code\`, a \`name\`, the \`group\` it is listed under, and \`otherNames\` when the catalogue gives any.
 
 Words that say what the food is packed in do not say whether that medium is eaten. Where a part listed for the kind of food described and a part listed for food in general mean the same, name the first.
 
@@ -209,7 +209,9 @@ export async function phrasesLeft(
 }
 
 /** Every part, with the group it is listed under. */
-export function listedParts(cat: Catalogue): Array<{ code: string; name: string; group?: string }> {
+export function listedParts(
+  cat: Catalogue
+): Array<{ code: string; name: string; otherNames?: string[]; group?: string }> {
   return listedProcesses(cat, partCodes(cat)).map((part) => {
     const parent = cat.parent(part.code, PART_HIERARCHY);
     const group = parent !== null ? cat.term(parent)?.name : undefined;
@@ -230,7 +232,8 @@ export async function namePhraseFacets(
     chatJson({
       ...(model !== undefined ? { model } : {}),
       system,
-      user: JSON.stringify({ ...given, ...list }, null, 2),
+      userPrefix: JSON.stringify(list, null, 2),
+      user: JSON.stringify(given, null, 2),
     });
   const [processes, parts] = await Promise.all([
     ask(SYSTEM_PHRASE_PROCESSES, { processes: listedProcesses(cat, processCodes(cat), true) }),
