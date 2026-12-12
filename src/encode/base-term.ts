@@ -65,6 +65,7 @@ export interface EncodeBaseTermOptions {
   /**
    * Read the description once: split it into phrases, and take descriptors
    * only from what each phrase states beyond the base term. Not for dishes.
+   * Default true, except on the legacy residual path.
    */
   phrases?: boolean;
 }
@@ -185,7 +186,8 @@ export async function encodeBaseTerm(
   const country = resolved.name;
   audit.push({ step: "input", detail: { input, country: resolved.code } });
   let split: Split | null = null;
-  if (options.phrases === true && !options.baseOnly && input.length > 0 && input.length <= MAX_ENCODE_INPUT_CHARS) {
+  const phrases = options.phrases ?? options.facetSlots !== false;
+  if (phrases && !options.baseOnly && input.length > 0 && input.length <= MAX_ENCODE_INPUT_CHARS) {
     const splitCountry = resolved.code === DEFAULT_COUNTRY_CODE ? null : country;
     split = { result: splitDescription(input, splitCountry, options.model), country: splitCountry };
     split.result.catch(() => {});

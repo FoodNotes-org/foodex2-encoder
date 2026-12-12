@@ -1,14 +1,14 @@
 /**
  * Encode every coded food in the FoodEx2 reference set and score the full code.
  *
- *   npm run reference-eval [-- --concurrency 8] [--source nevo-online-2025] [--only nevo-online-2025/819,...] [--phrases] [--audits <dir>]
+ *   npm run reference-eval [-- --concurrency 8] [--source nevo-online-2025] [--only nevo-online-2025/819,...] [--no-phrases] [--audits <dir>]
  *
  * Each food is scored against the set's code (the proposed code, else the
  * published one) on the base term and on the full code, facets included, and
  * against the source's own code where it published one.
  * Needs a configured model (see README Setup). A complete run over the whole
- * set writes eval/results/reference-set.json, or reference-set-phrases.json
- * with `--phrases` (the description read once, as phrases). `--audits` writes
+ * set writes eval/results/reference-set.json, or reference-set-no-phrases.json
+ * with `--no-phrases` (the description not read as phrases). `--audits` writes
  * each food's full result, audit included, to `<dir>/<source>-<id>.json`.
  */
 
@@ -24,7 +24,7 @@ import { defaultModel } from "../src/llm.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const resultsPath = (phrases: boolean) =>
-  join(ROOT, "eval", "results", phrases ? "reference-set-phrases.json" : "reference-set.json");
+  join(ROOT, "eval", "results", phrases ? "reference-set.json" : "reference-set-no-phrases.json");
 const RULE = "-".repeat(100);
 
 function gitDescribe(cwd: string): string | null {
@@ -44,12 +44,12 @@ interface Args {
 }
 
 function parseArgs(argv: string[]): Args {
-  const out: Args = { concurrency: 8, phrases: false };
+  const out: Args = { concurrency: 8, phrases: true };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const value = argv[i + 1];
-    if (arg === "--phrases") {
-      out.phrases = true;
+    if (arg === "--no-phrases") {
+      out.phrases = false;
       continue;
     }
     if (arg === "--concurrency") {
@@ -143,7 +143,7 @@ function writeResults(results: ReferenceCaseResult[], model: string, mtxVersion:
       mtx_version: mtxVersion,
       git_commit: gitDescribe(ROOT),
       reference_set: gitDescribe(REFERENCE_SET_DIR),
-      route: phrases ? "phrases" : "default",
+      route: phrases ? "phrases" : "no-phrases",
     },
     summary: {
       foods: results.length,
@@ -188,7 +188,7 @@ async function main(): Promise<void> {
   const cat = Catalogue.load();
   const model = defaultModel();
   console.log(
-    `Reference eval (${foods.length} foods, reference set ${gitDescribe(REFERENCE_SET_DIR) ?? "?"}, MTX v${cat.version}, model ${model}${args.phrases ? ", phrases route" : ""})\n`
+    `Reference eval (${foods.length} foods, reference set ${gitDescribe(REFERENCE_SET_DIR) ?? "?"}, MTX v${cat.version}, model ${model}${args.phrases ? "" : ", no-phrases route"})\n`
   );
 
   const slots: Array<ReferenceCaseResult | undefined> = new Array(foods.length);

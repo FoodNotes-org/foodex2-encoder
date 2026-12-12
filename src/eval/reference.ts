@@ -62,7 +62,10 @@ export async function evaluateReferenceFood(
 ): Promise<ReferenceCaseResult> {
   const started = performance.now();
   const { result, usage } = await withUsageScope(() =>
-    encodeBaseTerm(food.description, { country: food.country, ...(options.phrases ? { phrases: true } : {}) })
+    encodeBaseTerm(food.description, {
+      country: food.country,
+      ...(options.phrases !== undefined ? { phrases: options.phrases } : {}),
+    })
   );
   const elapsedMs = Math.round(performance.now() - started);
   const ok = result.status === "ok";
