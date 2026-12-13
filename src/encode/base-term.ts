@@ -7,7 +7,7 @@
  */
 
 import { Catalogue } from "../catalogue.js";
-import { DEFAULT_COUNTRY_CODE, resolveCountry } from "../country.js";
+import { resolveCountry } from "../country.js";
 import { searchTerms } from "../search/lexical.js";
 import { sameContentTokenSet } from "../search/content-match.js";
 import { LlmError } from "../llm.js";
@@ -58,8 +58,8 @@ export interface EncodeBaseTermOptions {
   /** Skip residual facet / free-text assignment (base term only). */
   baseOnly?: boolean;
   model?: string;
-  /** ISO 3166-1 alpha-2 code of the country the description comes from, or EU. */
-  country?: string;
+  /** ISO 3166-1 alpha-2 code of the country the description comes from. */
+  country: string;
   /** False uses the legacy residual path. Default is attribute slots. */
   facetSlots?: boolean;
   /**
@@ -70,10 +70,10 @@ export interface EncodeBaseTermOptions {
   phrases?: boolean;
 }
 
-/** The phrases, being split, and the country they are read in (null for the EU). */
+/** The phrases, being split, and the country they are read in. */
 interface Split {
   result: Promise<{ model: string; phrases: string[] }>;
-  country: string | null;
+  country: string;
 }
 
 /** What each phrase states beyond the base term, as attribute slots; null on the old route. */
@@ -171,14 +171,14 @@ function okBase(
 
 export async function encodeBaseTerm(
   rawInput: string,
-  options: EncodeBaseTermOptions = {}
+  options: EncodeBaseTermOptions
 ): Promise<EncodeResult> {
   const input = rawInput.trim();
   const audit: AuditEntry[] = [];
   const lexicalLimit = options.lexicalLimit ?? 10;
 
   const given = options.country?.trim() ?? "";
-  const resolved = resolveCountry(given === "" ? DEFAULT_COUNTRY_CODE : given);
+  const resolved = resolveCountry(given);
   if (!resolved.ok) {
     audit.push({ step: "input", detail: { input, country: options.country ?? given } });
     return { status: "rejected", reason: "invalid_country", message: resolved.message, audit };
@@ -188,8 +188,7 @@ export async function encodeBaseTerm(
   let split: Split | null = null;
   const phrases = options.phrases ?? options.facetSlots !== false;
   if (phrases && !options.baseOnly && input.length > 0 && input.length <= MAX_ENCODE_INPUT_CHARS) {
-    const splitCountry = resolved.code === DEFAULT_COUNTRY_CODE ? null : country;
-    split = { result: splitDescription(input, splitCountry, options.model), country: splitCountry };
+    split = { result: splitDescription(input, country, options.model), country };
     split.result.catch(() => {});
   }
 

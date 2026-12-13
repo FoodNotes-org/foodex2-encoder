@@ -16,7 +16,7 @@ function kase(over: Partial<BaseAttributeCase>): BaseAttributeCase {
   return {
     id: "t",
     input: "t",
-    country: "EU",
+    country: "NL",
     source: "test",
     families: [],
     rules: [],

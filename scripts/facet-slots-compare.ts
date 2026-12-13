@@ -137,7 +137,7 @@ async function freezeBases(rows: Food[]): Promise<FrozenBase[]> {
     try {
       const result = await encodeBaseTerm(row.description, {
         baseOnly: true,
-        ...(countryCode(row.country) !== undefined ? { country: countryCode(row.country) } : {}),
+        country: countryCode(row.country) ?? "",
       });
       const frozen: FrozenBase =
         result.status === "ok"

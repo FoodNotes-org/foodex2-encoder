@@ -3,8 +3,8 @@
 Library and stdio MCP server that turns a food description into an EFSA
 FoodEx2 code (MTX catalogue): base term, facet descriptors, and labelled free
 text for what the code cannot express. The description may be in any language;
-an optional country says how to read it, since food names can mean different
-foods in different countries.
+the country it comes from says how to read it, since food names can mean
+different foods in different countries.
 
 This repository is the core. A hosted version is available at https://foodex2-encoder.foodnotes.org/ .
 
@@ -72,13 +72,14 @@ classify / select / residual steps; your chat client’s subscription is separat
 ## Try it (CLI)
 
 ```bash
-npm run cli -- encode "orange juice"
-npm run cli -- encode "fried rice with chicken"
+npm run cli -- encode "orange juice" --country GB
+npm run cli -- encode "fried rice with chicken" --country US
 npm run cli -- encode "Kabeljauw gekookt" --country NL
 npm run cli -- traverse "eggplant"    # walk only (debug)
 ```
 
-`--country` takes an ISO 3166-1 code such as `NL`, or `EU`, the default.
+`--country` is required and takes an ISO 3166-1 code such as `NL`. `EU` is
+refused: the European Union is not one country's food nomenclature.
 Lexical hits return in about a second. Descriptions that need a catalogue walk
 typically take 60–120 seconds.
 
@@ -104,7 +105,7 @@ Point a client at that process. Cursor example (`mcp.json`):
 }
 ```
 
-Tool: `encode`, with the description and an optional `country`. It returns the code, base term, facets, free text, fit,
+Tool: `encode`, with the description and its `country`. It returns the code, base term, facets, free text, fit,
 method, and a short `explanation`. Catalogue lookups, decoding, validation
 and EFSA guidance are in the free
 [FoodEx2 Atlas MCP](https://foodex2-atlas.foodnotes.org/mcp-service/).

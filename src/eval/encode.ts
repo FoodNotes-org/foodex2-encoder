@@ -12,7 +12,7 @@ const INGRED_HIERARCHY = "ingred";
 export interface EncodeEvalCase {
   id: string;
   input: string;
-  /** ISO 3166-1 alpha-2 code of the country the description comes from, or EU. */
+  /** ISO 3166-1 alpha-2 code of the country the description comes from. */
   country: string;
   /** Acceptable base-term codes (any-of); first entry is preferred. */
   expected: string[];

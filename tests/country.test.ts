@@ -19,8 +19,16 @@ describe("resolveCountry", () => {
     assert.match(!result.ok ? result.message : "", /For United Kingdom, use GB\./);
   });
 
-  it("accepts EU for the European Union", () => {
-    assert.deepEqual(resolveCountry("eu"), { ok: true, code: "EU", name: "European Union" });
+  it("refuses EU: the European Union is not a country", () => {
+    const result = resolveCountry("eu");
+    assert.equal(result.ok, false);
+    assert.match(!result.ok ? result.message : "", /EU is the European Union, not a country/);
+  });
+
+  it("asks for a country when none is given", () => {
+    const result = resolveCountry("  ");
+    assert.equal(result.ok, false);
+    assert.match(!result.ok ? result.message : "", /A country is required/);
   });
 
   it("reads the description in that country's food nomenclature", () => {

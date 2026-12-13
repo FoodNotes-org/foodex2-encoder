@@ -86,7 +86,7 @@ import type {
   SelectFit,
 } from "./types.js";
 import { Catalogue, DEFAULT_HIERARCHY } from "../catalogue.js";
-import { countryParagraph, DEFAULT_COUNTRY_CODE, resolveCountry } from "../country.js";
+import { countryParagraph } from "../country.js";
 import { cardinalityKey, facetCardinality, impliedRelation } from "../rules/index.js";
 import { catalogueLookup } from "../rules/catalogue-lookup.js";
 import { chatJson, defaultModel } from "../llm.js";
@@ -4131,10 +4131,9 @@ async function placeDerivativeCommodity(ctx: PlaceContext, audit: AuditEntry[]):
   const sole = !replaced && recorded.length === 1 ? recorded[0]! : null;
   const impliedSource = sole !== null && commodityStands ? impliedSourceOf(ctx.cat, sole.code) : null;
   if (sole !== null && impliedSource !== null && commodity !== null) {
-    const country = ctx.country?.trim() || europeanUnionName();
     const matched = await matchCommoditySource(ctx.cat, commodity, impliedSource, {
       model: ctx.model,
-      country,
+      country: ctx.country,
     });
     narrowedDetail = matched.detail;
     if (matched.facet !== null && addFacet(ctx, matched.facet)) {
@@ -4168,11 +4167,6 @@ function impliedSourceOf(cat: Catalogue, code: string): string | null {
     .filter((key) => key.startsWith(`${F01}.`))
     .map((key) => key.slice(F01.length + 1));
   return sources.length === 1 ? sources[0]! : null;
-}
-
-function europeanUnionName(): string {
-  const resolved = resolveCountry(DEFAULT_COUNTRY_CODE);
-  return resolved.ok ? resolved.name : "European Union";
 }
 
 /** Attributes the description still states, given a locked base term. */

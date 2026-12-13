@@ -19,7 +19,6 @@
  */
 
 import { Catalogue, DEFAULT_HIERARCHY } from "../catalogue.js";
-import { DEFAULT_COUNTRY_CODE, resolveCountry } from "../country.js";
 import { chatJson, defaultModel } from "../llm.js";
 import { contentTokens } from "../search/content-match.js";
 import { assessSelectClassify, pickProductKind } from "./select-classify.js";
@@ -268,13 +267,6 @@ export function parseMinorAdditions(
     const entry = list.find((item) => item !== null && typeof item === "object" && item.name === name);
     return { name, minor: typeof entry?.minor === "boolean" ? entry.minor : null };
   });
-}
-
-function promptCountry(country: string | null | undefined): string {
-  const given = country?.trim() ?? "";
-  if (given !== "") return given;
-  const resolved = resolveCountry(DEFAULT_COUNTRY_CODE);
-  return resolved.ok ? resolved.name : "European Union";
 }
 
 function descendantsInSet(
@@ -533,12 +525,12 @@ export async function scoreTraversalCandidates(
     if (group !== null && outside.length === 0) {
       sameNaturePick = group;
     } else if (group !== null && outside.length > 0) {
-      const country = promptCountry(options.country);
+      const country = options.country?.trim() ?? "";
       const answered = await chatJson({
         model: options.model?.trim() || defaultModel(),
         system: systemMinorAddition(),
         user: JSON.stringify(
-          { description: input, country, foods: outside },
+          { description: input, ...(country !== "" ? { country } : {}), foods: outside },
           null,
           2
         ),

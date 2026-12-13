@@ -47,16 +47,13 @@ export const encodeTool = tool({
       ),
     country: z
       .string()
-      .optional()
       .describe(
-        `The country the food description comes from, as ${COUNTRY_FORMAT}. Food names can mean different foods in different countries. When omitted, the encode assumes the European Union.`
+        `The country the food description comes from, as ${COUNTRY_FORMAT}. Food names can mean different foods in different countries.`
       ),
   },
   readOnly: true,
   handler: async ({ description, country }) => {
-    const result = toUserEncodeResult(
-      await encodeBaseTerm(description, country !== undefined ? { country } : {})
-    );
+    const result = toUserEncodeResult(await encodeBaseTerm(description, { country }));
     return json(result, result.status !== "ok");
   },
 });

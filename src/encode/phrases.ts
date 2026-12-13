@@ -6,7 +6,6 @@
  */
 
 import { Catalogue, TERM_TYPE_LABELS } from "../catalogue.js";
-import { DEFAULT_COUNTRY_CODE } from "../country.js";
 import { chatJson, LlmError } from "../llm.js";
 import {
   listedProcesses,
@@ -57,7 +56,7 @@ Your task: for each phrase of the description, say whether it states anything ab
 
 Given:
 - \`description\`: the food description.
-- \`country\`: the country whose food nomenclature the description uses, or EU when it is not one country's.
+- \`country\`: the country whose food nomenclature the description uses.
 - \`genus\`: the class the described food has been placed in:
   - \`name\`: its name in the catalogue;
   - \`type\`: the kind of food the class holds, such as a raw primary commodity or a composite food;
@@ -197,7 +196,7 @@ export async function phrasesLeft(
     user: JSON.stringify(
       {
         description,
-        country: country ?? DEFAULT_COUNTRY_CODE,
+        ...(country !== null ? { country } : {}),
         genus: leftGenus(Catalogue.load(), baseCode),
         phrases,
       },

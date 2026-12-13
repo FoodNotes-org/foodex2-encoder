@@ -41,11 +41,11 @@ describe("loadReferenceSet", () => {
     assert.equal(anchovy?.code, "A02DD");
   });
 
-  it("reads a quoted description and gives guidance examples the EU as country", () => {
+  it("reads a quoted description and each row's own country", () => {
     assert.equal(
       byId.get("usda-fdc-foundation/746781")?.description,
       "Sausage, pork, chorizo, link or ground, cooked, pan-fried"
     );
-    assert.equal(byId.get("efsa-foodex2-guidance-2015/5.6.2")?.country, "EU");
+    assert.equal(byId.get("efsa-foodex2-guidance-2015/5.6.1")?.country, "AU");
   });
 });

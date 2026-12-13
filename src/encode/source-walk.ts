@@ -353,7 +353,7 @@ export async function matchCommoditySource(
   cat: Catalogue,
   phrase: string,
   impliedSource: string,
-  options: { model: string; country: string }
+  options: { model: string; country: string | null }
 ): Promise<{ facet: FacetDescriptorRef | null; detail: Record<string, unknown> }> {
   const steps: Record<string, unknown>[] = [];
   const system = systemCommoditySource();
@@ -378,7 +378,7 @@ export async function matchCommoditySource(
         user: JSON.stringify(
           {
             lookingFor: phrase,
-            country: options.country,
+            ...(options.country !== null ? { country: options.country } : {}),
             parent: cat.term(parent)?.name ?? parent,
             terms: kids.map((code) => termView(cat, code)),
           },

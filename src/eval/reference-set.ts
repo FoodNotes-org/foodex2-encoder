@@ -116,14 +116,15 @@ export function loadReferenceSet(dir: string = REFERENCE_SET_DIR): ReferenceFood
       const proposedCode = orNull(row.proposed_code ?? "");
       const code = proposedCode ?? publishedCode;
       if (code === null) throw new Error(`${file}: ${id} has status ${status} but no code`);
+      const country = orNull(row.country ?? "");
+      if (country === null) throw new Error(`${file}: ${id} has no country`);
       foods.push({
         id,
         sourceId,
         source: (row.source as string).trim(),
         sourceFoodId: row.source_food_id as string,
         description: (row.description as string).trim(),
-        // EFSA's guidance examples name no country; they are EU-wide.
-        country: orNull(row.country ?? "") ?? "EU",
+        country,
         publishedCode,
         proposedCode,
         code,

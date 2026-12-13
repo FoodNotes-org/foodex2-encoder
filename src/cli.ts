@@ -31,8 +31,7 @@ function usage(): never {
   npm run cli -- term <CODE>
   npm run cli -- search <query> [--limit N]
   npm run cli -- semantic <query> [--limit N]
-  npm run cli -- encode <food description> [--country CC] [--lexical-only] [--base-only]
-    Country defaults to EU.
+  npm run cli -- encode <food description> --country CC [--lexical-only] [--base-only]
   npm run cli -- traverse <food description> [--audit]`);
   process.exit(2);
 }
@@ -187,13 +186,13 @@ function parseEncodeArgs(argv: string[]): {
   input: string;
   lexicalOnly: boolean;
   baseOnly: boolean;
-  country: string | undefined;
+  country: string;
 } {
   const lexicalOnly = argv.includes("--lexical-only");
   const baseOnly = argv.includes("--base-only");
   const countryAt = argv.indexOf("--country");
   const country = countryAt >= 0 ? argv[countryAt + 1] : undefined;
-  if (countryAt >= 0 && country === undefined) usage();
+  if (country === undefined) usage();
   const parts = argv.filter(
     (a, i) =>
       a !== "--lexical-only" &&
@@ -212,7 +211,7 @@ async function cmdEncode(argv: string[]): Promise<void> {
   const result = await encodeBaseTerm(input, {
     lexicalOnly,
     baseOnly,
-    ...(country !== undefined ? { country } : {}),
+    country,
   });
   const elapsedMs = Math.round(performance.now() - started);
   console.log(JSON.stringify({ elapsedMs, ...result }, null, 2));

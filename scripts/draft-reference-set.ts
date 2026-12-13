@@ -111,9 +111,8 @@ async function main(): Promise<void> {
   const jobs = todo.flatMap((row) =>
     Array.from({ length: runs }, () => async (): Promise<EncodeUserResult> => {
       try {
-        const country = row.country?.trim();
         return toUserEncodeResult(
-          await encodeBaseTerm(row.description as string, country ? { country } : {})
+          await encodeBaseTerm(row.description as string, { country: row.country?.trim() ?? "" })
         );
       } catch (err) {
         return { status: "rejected", message: `error: ${String(err)}` };

@@ -8,7 +8,8 @@
 #
 # Fields per case:
 #   input        food description as the source gives it
-#   country      ISO code, or EU
+#   country      ISO code; with no national source, where the food is most
+#                likely reported from
 #   source       where the row comes from (eval set, reference-set file, or new)
 #   families     case families in rules/base-term.yaml (F1..F9)
 #   rules        rules the case exercises (BT-nn)
@@ -45,7 +46,7 @@ cases:
 
   - id: efsa-smoked-sturgeon
     input: smoked Adriatic sturgeon meat
-    country: EU
+    country: IT
     source: efsa-foodex2-guidance-2015
     families: F1
     rules: BT-02, BT-07
@@ -55,7 +56,7 @@ cases:
 
   - id: new-smoked-salmon
     input: smoked salmon
-    country: EU
+    country: GB
     source: new
     families: F1
     rules: BT-02, BT-07
@@ -67,7 +68,7 @@ cases:
 
   - id: efsa-dried-kangaroo
     input: dried kangaroo meat
-    country: EU
+    country: AU
     source: efsa-foodex2-guidance-2015
     families: F1
     rules: BT-02, BT-07
@@ -77,7 +78,7 @@ cases:
 
   - id: efsa-maize-groats
     input: maize groats
-    country: EU
+    country: US
     source: efsa-foodex2-guidance-2015
     families: F1, F9
     rules: BT-02
@@ -91,7 +92,7 @@ cases:
 
   - id: efsa-glutinous-rice-flour
     input: flour obtained from glutinous rice
-    country: EU
+    country: TH
     source: efsa-foodex2-guidance-2015
     families: F1
     rules: BT-02
@@ -101,7 +102,7 @@ cases:
 
   - id: efsa-quinoa-flour
     input: Quinoa flour
-    country: EU
+    country: PE
     source: eval encode-quinoa-flour / efsa-foodex2-guidance-2015
     families: F1
     rules: BT-02, BT-07
@@ -168,7 +169,7 @@ cases:
 
   - id: eval-canned-peaches
     input: canned peaches in fruit juice
-    country: EU
+    country: GB
     source: eval encode-peaches-fruit-juice
     families: F1
     rules: BT-02
@@ -178,7 +179,7 @@ cases:
 
   - id: eval-canned-shellfish
     input: canned shellfish
-    country: EU
+    country: GB
     source: eval encode-canned-shellfish
     families: F1
     rules: BT-02
@@ -188,7 +189,7 @@ cases:
 
   - id: eval-tuna-brine
     input: tuna in brine, canned
-    country: EU
+    country: GB
     source: eval encode-tuna-brine
     families: F1
     rules: BT-02, BT-06
@@ -198,7 +199,7 @@ cases:
 
   - id: eval-sardines-olive-oil
     input: sardines in olive oil, canned
-    country: EU
+    country: PT
     source: eval encode-sardines-olive-oil
     families: F1
     rules: BT-02
@@ -263,7 +264,7 @@ cases:
 
   - id: eval-canned-organic-oj
     input: canned organic orange juice
-    country: EU
+    country: GB
     source: eval encode-canned-organic-orange-juice
     families: F2, F3
     rules: BT-02, BT-03
@@ -336,7 +337,7 @@ cases:
 
   - id: new-potatoes-boiled
     input: potatoes, boiled
-    country: EU
+    country: GB
     source: new
     families: F2, F7, F9
     rules: BT-03, BT-05
@@ -348,7 +349,7 @@ cases:
 
   - id: new-rice-parboiled
     input: rice grain, parboiled
-    country: EU
+    country: GB
     source: new
     families: F2, F7, F9
     rules: BT-03, BT-05
@@ -361,7 +362,7 @@ cases:
 
   - id: new-pork-boiled
     input: pork, boiled
-    country: EU
+    country: GB
     source: new
     families: F2, F3
     rules: BT-03, BT-02
@@ -372,7 +373,7 @@ cases:
   # --- F3: a treatment makes a new food only for some foods ---
   - id: new-egg-boiled
     input: hen egg, boiled
-    country: EU
+    country: GB
     source: new
     families: F3
     rules: BT-02, BT-07
@@ -455,7 +456,7 @@ cases:
   # --- F4: two treatments compete (Table 6 priority) ---
   - id: eval-smoked-sprats-canned
     input: smoked sprats in a can
-    country: EU
+    country: LV
     source: eval encode-smoked-sprats-canned
     families: F4
     rules: BT-06
@@ -467,7 +468,7 @@ cases:
 
   - id: new-mackerel-smoked-canned
     input: canned smoked mackerel
-    country: EU
+    country: GB
     source: new
     families: F4
     rules: BT-06
@@ -478,7 +479,7 @@ cases:
 
   - id: new-cod-dried-salted
     input: dried salted cod
-    country: EU
+    country: PT
     source: new
     families: F4
     rules: BT-06
@@ -490,7 +491,7 @@ cases:
 
   - id: efsa-candied-peel-chocolate
     input: candied citrus peel, chocolate-coated
-    country: EU
+    country: FR
     source: efsa-foodex2-guidance-2015
     families: F4, F7
     rules: BT-15
@@ -506,7 +507,7 @@ cases:
 
   - id: new-almonds-chocolate
     input: chocolate-coated almonds
-    country: EU
+    country: GB
     source: new
     families: F7
     rules: BT-15
@@ -565,7 +566,7 @@ cases:
 
   - id: eval-oj-from-concentrate
     input: orange juice from concentrate
-    country: EU
+    country: GB
     source: eval encode-oj-from-concentrate
     families: F5
     rules: BT-02, BT-04
@@ -601,7 +602,7 @@ cases:
 
   - id: new-egg-beaten
     input: whole egg, beaten
-    country: EU
+    country: GB
     source: new
     families: F6
     rules: BT-12

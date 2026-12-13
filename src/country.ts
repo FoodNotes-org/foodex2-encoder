@@ -1,11 +1,10 @@
 /**
- * Optional country context for a food description. Callers pass an ISO 3166-1
- * alpha-2 code, or EU for the European Union. Prompts get the English name,
- * never the code.
+ * The country a food description comes from. Callers pass an ISO 3166-1
+ * alpha-2 code. Prompts get the English name, never the code.
  *
  * A fixed table, not Intl.DisplayNames: that accepts other non-ISO codes (UK,
- * ZZ) and its names vary with the runtime's ICU build. EU is the one reserved
- * code accepted here: ISO 3166-1 exceptionally reserves it for the European Union.
+ * ZZ) and its names vary with the runtime's ICU build. EU is refused: ISO
+ * reserves it for the European Union, which is not one country's nomenclature.
  */
 
 const COUNTRY_NAMES: Readonly<Record<string, string>> = {
@@ -260,24 +259,18 @@ const COUNTRY_NAMES: Readonly<Record<string, string>> = {
   ZW: "Zimbabwe",
 };
 
-/**
- * Not an assigned country code. ISO 3166-1 exceptionally reserves EU for the
- * European Union.
- */
-const ALSO_ACCEPTED: Readonly<Record<string, string>> = {
-  EU: "European Union",
-};
-
-/** Used when an encode is started without a country. */
-export const DEFAULT_COUNTRY_CODE = "EU";
-
 /** Codes people reach for that ISO 3166-1 does not assign to that country. */
 const COMMON_MISTAKES: Readonly<Record<string, string>> = {
   UK: "GB",
 };
 
+/** Reserved codes that name a region, not a country. Food names differ between its countries. */
+const REGIONS: Readonly<Record<string, string>> = {
+  EU: "the European Union",
+};
+
 export const COUNTRY_FORMAT =
-  "a two-letter ISO 3166-1 alpha-2 country code, e.g. US, GB (United Kingdom) or IT, or EU for the European Union";
+  "a two-letter ISO 3166-1 alpha-2 country code, e.g. US, GB (United Kingdom) or IT";
 
 export type CountryResult =
   | { ok: true; code: string; name: string }
@@ -286,10 +279,17 @@ export type CountryResult =
 /** Validate a caller's country code (case-insensitive) and resolve its English name. */
 export function resolveCountry(raw: string): CountryResult {
   const code = raw.trim().toUpperCase();
-  const name = COUNTRY_NAMES[code] ?? ALSO_ACCEPTED[code];
+  if (code === "") return { ok: false, message: `A country is required: ${COUNTRY_FORMAT}.` };
+  const name = COUNTRY_NAMES[code];
   if (name !== undefined) return { ok: true, code, name };
   const instead = COMMON_MISTAKES[code];
-  const hint = instead !== undefined ? ` For ${COUNTRY_NAMES[instead]}, use ${instead}.` : "";
+  const region = REGIONS[code];
+  const hint =
+    instead !== undefined
+      ? ` For ${COUNTRY_NAMES[instead]}, use ${instead}.`
+      : region !== undefined
+        ? ` ${code} is ${region}, not a country: give the country the description comes from.`
+        : "";
   return {
     ok: false,
     message: `Country must be ${COUNTRY_FORMAT}; got "${raw}".${hint}`,
