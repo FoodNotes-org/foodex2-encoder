@@ -54,6 +54,7 @@ import {
   sourceNarrowsCommodities,
   sourceReplacesCommodity,
   sourceRestatesCommodity,
+  sourceSearchedAsCommodity,
   systemRawCommodity,
   systemNaturalSource,
   systemDifferentiae,
@@ -474,6 +475,16 @@ describe("derivative commodity question", () => {
     assert.equal(sourceRestatesCommodity(cat, "A03AS", "A05XY"), true);
     // Icing sugar's commodity names no plant.
     assert.equal(sourceRestatesCommodity(cat, "A032R", "A05XY"), false);
+  });
+
+  it("looks a named source up as a commodity first when the derivative implies none", () => {
+    // Gelling agent implies no commodity: red algae is sought as the commodity, not the organism.
+    assert.equal(sourceSearchedAsCommodity(cat, "A047Y", 0), true);
+    assert.equal(sourceSearchedAsCommodity(cat, "A047Y", 1), false);
+    // Rice flour implies rice grain, so the source can only narrow below it.
+    assert.equal(sourceSearchedAsCommodity(cat, "A003F", 0), false);
+    // Red algae is a raw commodity, not a derivative.
+    assert.equal(sourceSearchedAsCommodity(cat, "A00VE", 0), false);
   });
 
   it("asks for a raw commodity, and for a natural source only as its own question", () => {

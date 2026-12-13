@@ -4008,6 +4008,19 @@ function impliedCommodities(ctx: PlaceContext): string[] {
     .map((key) => key.slice(F27.length + 1));
 }
 
+/**
+ * A derivative whose base implies no commodity has none to narrow, so the named
+ * source is looked up as a commodity first, and as an organism only when no
+ * commodity is found (EFSA 2015, 5.6.3, 5.6.4).
+ */
+export function sourceSearchedAsCommodity(cat: Catalogue, baseCode: string, recordedCount: number): boolean {
+  return (
+    recordedCount === 0 &&
+    cat.term(baseCode)?.termType === "d" &&
+    !cat.impliedFacets(baseCode).some((key) => key.startsWith(`${F27}.`))
+  );
+}
+
 async function placeDerivativeCommodity(ctx: PlaceContext, audit: AuditEntry[]): Promise<void> {
   if (ctx.baseTermType !== "d") return;
   const withCountry = ctx.country !== null && ctx.country !== "";
@@ -4043,6 +4056,7 @@ async function placeDerivativeCommodity(ctx: PlaceContext, audit: AuditEntry[]):
 
   const commodityStands = recorded.some((facet) => isPreferredDetail(facetDetail(ctx, facet)));
   let source: string | null = null;
+  let sourceAsCommodity = false;
   const sourceRecorded: FacetDescriptorRef[] = [];
   const redundantSource: FacetDescriptorRef[] = [];
   if (!commodityStands) {
@@ -4060,7 +4074,17 @@ async function placeDerivativeCommodity(ctx: PlaceContext, audit: AuditEntry[]):
       ),
     });
     source = parseNaturalSource(named.content);
-    if (source !== null) {
+    if (source !== null && sourceSearchedAsCommodity(ctx.cat, ctx.baseCode, recorded.length)) {
+      const asCommodity = await resolveF27Phrase(ctx, source);
+      for (const facet of await settleCategorySources(ctx, source, asCommodity.facets, attempts)) {
+        if (addFacet(ctx, facet)) {
+          recorded.push(facet);
+          sourceAsCommodity = true;
+        }
+      }
+      if (recorded.length > 0) ctx.originCovered.push(source);
+    }
+    if (source !== null && !sourceAsCommodity) {
       const resolved = await resolveSourcePhrase(ctx, source);
       for (const facet of await settleCategorySources(ctx, source, resolved.facets, attempts)) {
         if (redundantCommoditySource(ctx, facet)) {
@@ -4126,6 +4150,7 @@ async function placeDerivativeCommodity(ctx: PlaceContext, audit: AuditEntry[]):
       recorded: replaced ? [] : recorded,
       ...(replaced ? { droppedCommodity: recorded } : {}),
       ...(source !== null || sourceRecorded.length > 0 ? { source, sourceRecorded } : {}),
+      ...(sourceAsCommodity ? { sourceAsCommodity } : {}),
       ...(redundantSource.length > 0 ? { redundantSource } : {}),
       ...(narrowed !== null ? { narrowed } : {}),
       ...(narrowedDetail !== null ? { narrowedDetail } : {}),
