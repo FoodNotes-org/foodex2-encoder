@@ -18,7 +18,6 @@ export function toUserEncodeResult(result: EncodeResult): EncodeUserResult {
     baseTerm: result.baseTerm,
     facets,
     freeText: result.freeText ?? [],
-    fit: result.fit ?? null,
     method: result.method,
     explanation: buildExplanation(result),
   };

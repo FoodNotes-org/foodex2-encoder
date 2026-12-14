@@ -105,7 +105,7 @@ Point a client at that process. Cursor example (`mcp.json`):
 }
 ```
 
-Tool: `encode`, with the description and its `country`. It returns the code, base term, facets, free text, fit,
+Tool: `encode`, with the description and its `country`. It returns the code, base term, facets, free text,
 method, and a short `explanation`. Catalogue lookups, decoding, validation
 and EFSA guidance are in the free
 [FoodEx2 Atlas MCP](https://foodex2-atlas.foodnotes.org/mcp-service/).

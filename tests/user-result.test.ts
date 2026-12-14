@@ -35,12 +35,11 @@ describe("toUserEncodeResult", () => {
       baseTerm: { code: "A040Z", name: "Rice dishes" },
       facets: [{ header: "F26", code: "A07XE", name: "Stir frying" }],
       freeText: [{ label: "ingredient", value: "chicken" }],
-      fit: "broad",
       method: "traversal",
       explanation: [
         "Read the description as a named dish.",
         "Walked the food tree for the whole description.",
-        "Chose Rice dishes (A040Z) as a broad fit.",
+        "Chose Rice dishes (A040Z) as the base term.",
         "Added facet Stir frying (F26.A07XE).",
         "Left as ingredient=chicken.",
       ],

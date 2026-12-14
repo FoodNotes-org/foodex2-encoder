@@ -3,7 +3,7 @@
  *
  * `EncodeResult` is the full internal record (candidates, scored, audit, walks)
  * used by eval, the CLI, and (later) explanation. `EncodeUserResult` is what
- * chat clients see — code, base term, facets, free text, fit, method.
+ * chat clients see — code, base term, facets, free text, method.
  */
 
 import type { NamedFacets } from "./base-compare.js";
@@ -147,7 +147,6 @@ export interface EncodeUserOk {
   baseTerm: BaseTermRef;
   facets: FacetDescriptorRef[];
   freeText: FreeTextEntry[];
-  fit: SelectFit | null;
   method: EncodeMethod;
   /** Short prose account of how the code was reached (chat-safe). */
   explanation: string[];

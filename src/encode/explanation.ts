@@ -107,7 +107,7 @@ function placementLines(audit: AuditEntry[], inCode: Set<string>, explained: Set
 const MAX_LINES = 10;
 
 /**
- * 5–10 prose lines: how the base was found, what fit means, and how each
+ * 5–10 prose lines: how the base was found and how each
  * residual was placed. Safe to show in chat.
  */
 export function buildExplanation(result: EncodeOk): string[] {
@@ -130,10 +130,7 @@ export function buildExplanation(result: EncodeOk): string[] {
     }
 
     const shortlisted = (result.scored ?? []).filter((s) => s.shortlisted);
-    let pick = `Chose ${result.baseTerm.name} (${result.baseTerm.code})`;
-    if (result.fit !== undefined) {
-      pick += result.fit === "exact" ? " as an exact fit" : ` as a ${result.fit} fit`;
-    }
+    let pick = `Chose ${result.baseTerm.name} (${result.baseTerm.code}) as the base term`;
     if (shortlisted.length > 1) {
       pick += ` among ${shortlisted.length} shortlisted candidates`;
     }
