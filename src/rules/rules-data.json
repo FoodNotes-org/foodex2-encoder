@@ -1,7 +1,7 @@
 {
   "_provenance": {
     "generated_by": "scripts/build-rules.ts",
-    "generated_at": "2026-12-05T20:30:55.034Z",
+    "generated_at": "2026-12-14T08:39:39.547Z",
     "sources": [
       "rules/cardinality.yaml",
       "rules/conflicts.yaml",
@@ -282,6 +282,13 @@
       "scopeNote": null,
       "was": {
         "label": "Solid (soft or hard)"
+      }
+    },
+    "A07HS": {
+      "label": null,
+      "scopeNote": "Not heated after it was bought: the food as sold, before any cooking or other heating in the kitchen.",
+      "was": {
+        "scopeNote": "No heat treatment has been applied"
       }
     }
   },

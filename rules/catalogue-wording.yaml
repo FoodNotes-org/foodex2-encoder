@@ -17,3 +17,11 @@ terms:
       The label names none of the forms filed under it, so a model choosing
       facets never takes physical state for a chop, steak or schnitzel. The
       new label uses the words of the terms under it.
+  A07HS:
+    was: { scopeNote: "No heat treatment has been applied" }
+    scopeNote: "Not heated after it was bought: the food as sold, before any cooking or other heating in the kitchen."
+    why: >
+      The note leaves the stage open, so a model takes raw in a description
+      as raw since harvest and passes this term over for a food heated in
+      production: "Couscous volkoren rauw" got Raw but intended to be eaten
+      cooked. In a description, raw describes the food as bought.
