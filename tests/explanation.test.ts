@@ -84,7 +84,7 @@ describe("buildExplanation", () => {
     };
 
     assert.deepEqual(buildExplanation(result), [
-      "Read the description as a named dish.",
+      "Read the description as a composite food.",
       "Walked the food tree for the whole description.",
       "Chose Rice dishes (A040Z) as the base term among 2 shortlisted candidates.",
       '"fried" encoded as Stir frying (F26.A07XE).',

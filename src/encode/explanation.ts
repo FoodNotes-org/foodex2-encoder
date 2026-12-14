@@ -16,7 +16,7 @@ function kindPhrase(kind: DescriptionKind): string {
     case "foodstuff":
       return "a single foodstuff";
     case "dish":
-      return "a named dish";
+      return "a composite food";
     case "dish_type":
       return "a dish type";
     case "mix":

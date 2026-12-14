@@ -37,7 +37,7 @@ describe("toUserEncodeResult", () => {
       freeText: [{ label: "ingredient", value: "chicken" }],
       method: "traversal",
       explanation: [
-        "Read the description as a named dish.",
+        "Read the description as a composite food.",
         "Walked the food tree for the whole description.",
         "Chose Rice dishes (A040Z) as the base term.",
         "Added facet Stir frying (F26.A07XE).",

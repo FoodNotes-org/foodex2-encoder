@@ -65,8 +65,7 @@ cases:
     method: traversal
     require_f04_under: F04.A0EYH
     forbid_facets: F04.A0EYH
-    free_text_includes: dish=boeuf bourguignon
-    capability: Encodes a named dish as the dish class, with meat as F04 and the name in free text.
+    capability: Encodes a named dish as the dish class, with meat as F04.
     tags: dish
     note: Meat stew + F04 more specific than mammals meat
 

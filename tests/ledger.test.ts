@@ -86,7 +86,7 @@ describe("buildLedger", () => {
       baseTerm: { code: "A0VEG", name: "Vegetable dishes" },
       method: "traversal",
       facets: [tinda, homemade],
-      freeText: [{ label: "dish", value: "Tinda sabzi" }],
+      freeText: [],
       audit: [
         { step: "input", detail: { input: "Tinda sabzi, homemade" } },
         {
@@ -122,7 +122,6 @@ describe("buildLedger", () => {
         ["onion", "dropped", "A0ONI", "dish_name_meaning", "dish_selection", null],
         ["homemade", "facet", "A0HOM", "dish_recall", null, null],
         [null, "dropped", "A07GR", "dish_recall", "dish_selection", null],
-        ["Tinda sabzi", "free_text", "dish", "dish_name", null, null],
       ]
     );
   });

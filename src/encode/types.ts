@@ -24,7 +24,7 @@ export interface FacetDescriptorRef {
 
 /**
  * A residual fact the FoodEx2 code cannot express.
- * `label` is a role (e.g. "dish"), not a facet header — free text is
+ * `label` is a role (e.g. "brand"), not a facet header — free text is
  * outside the code, but unlabeled values lose meaning.
  */
 export interface FreeTextEntry {
@@ -105,8 +105,8 @@ export interface EncodeOk {
   /** Select-stage fit of the locked base (exact | broad). Broad may follow a tightest-shelf pick. */
   fit?: SelectFit;
   /**
-   * Phrase residuals treat as the food name (full input). Kept for dish essence /
-   * dish= identity and foodstuff name-meaning.
+   * Phrase residuals treat as the food name (full input). Kept for dish essence
+   * and foodstuff name-meaning.
    */
   food?: string;
   /** From the traversal route; residuals gate essence on dish / dish_type. */

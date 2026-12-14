@@ -2904,7 +2904,7 @@ async function placeOrigin(
  * process: F28 Facets walk.
  * side: free text only (no plate-companion facet in MTX).
  * other: Facets dimension open → walk selected headers (excl. F07/F09/F11/F26).
- * onMiss: essence drops (dish= covers identity); input vs base → free text.
+ * onMiss: essence drops; input vs base → free text.
  *
  * Runs as two passes (placeFacetsPass, then finishPlacement) so a caller can
  * place every property's Facets dimensions before any origin facet.
@@ -4422,8 +4422,7 @@ async function assignResidualSlots(
 }
 
 /**
- * A named composite food: its name in text when the base term does not name
- * it, the defining ingredients, a recall of candidate descriptors per facet,
+ * A named composite food: the defining ingredients, a recall of candidate descriptors per facet,
  * and one selection over those ingredients and all candidates. A recalled
  * descriptor no words of the description state is dropped when it is true by
  * default of the genus. Descriptors from earlier steps stay fixed.
@@ -4447,10 +4446,6 @@ async function assignDishRoute(
       audit,
     };
   }
-  if (!foodMatchesBaseTerm(span.span, ctx.baseCode, ctx.baseName)) {
-    pushFreeText(ctx.freeText, "dish", span.span);
-  }
-
   const country = ctx.country !== null && ctx.country !== "" ? ctx.country : null;
   const withCountry = country !== null;
   const countryField = country !== null ? { country } : {};

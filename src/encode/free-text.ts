@@ -2,7 +2,7 @@
  * Format free-text residual entries.
  *
  * Free text is not part of the FoodEx2 code string, but unlabeled values lose
- * meaning — so we keep role=value entries (e.g. dish=boeuf bourguignon).
+ * meaning — so we keep role=value entries (e.g. brand=Nesquik).
  */
 
 import type { FreeTextEntry } from "./types.js";

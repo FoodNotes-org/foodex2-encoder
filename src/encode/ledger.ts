@@ -233,11 +233,7 @@ export function buildLedger(result: EncodeOk): LedgerRow[] {
   );
   for (const ft of result.freeText ?? []) {
     if (tracedText.has(ft.value)) continue;
-    rows.push(
-      ft.label === "dish"
-        ? { words: ft.value, outcome: "free_text", freeText: ft, by: "dish_name" }
-        : { words: ft.value, outcome: "free_text", freeText: ft, by: "unknown", gap: "no step recorded where it came from" }
-    );
+    rows.push({ words: ft.value, outcome: "free_text", freeText: ft, by: "unknown", gap: "no step recorded where it came from" });
   }
 
   const traced = new Set(
