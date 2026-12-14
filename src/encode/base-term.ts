@@ -68,6 +68,8 @@ export interface EncodeBaseTermOptions {
    * Default true, except on the legacy residual path.
    */
   phrases?: boolean;
+  /** Dishes too are read as phrases, with their name's defining contents added. Under test. */
+  oneRoute?: boolean;
 }
 
 /** The phrases, being split, and the country they are read in. */
@@ -81,9 +83,10 @@ async function leftoverSlots(
   input: string,
   base: Omit<EncodeOk, "facets" | "freeText" | "code">,
   split: Split | null,
-  model: string | undefined
+  model: string | undefined,
+  oneRoute: boolean
 ): Promise<string[] | null> {
-  if (split === null || isDishKind(base.descriptionKind ?? null)) return null;
+  if (split === null || (!oneRoute && isDishKind(base.descriptionKind ?? null))) return null;
   const { model: splitModel, phrases } = await split.result;
   const left = await phrasesLeft(input, split.country, base.baseTerm.code, phrases, model);
   base.audit.push({
@@ -112,7 +115,7 @@ async function withFacets(
   }
 
   try {
-    const slots = await leftoverSlots(input, base, split, options.model);
+    const slots = await leftoverSlots(input, base, split, options.model, options.oneRoute === true);
     const assigned = await assignResiduals(input, base.baseTerm, {
       model: options.model,
       fit: base.fit ?? null,
@@ -122,6 +125,7 @@ async function withFacets(
       ...(minorFoods !== undefined && minorFoods.length > 0 ? { minorFoods } : {}),
       ...(options.facetSlots === false ? { facetSlots: false } : {}),
       ...(slots !== null ? { attributeSlots: slots } : {}),
+      ...(options.oneRoute === true ? { oneRoute: true } : {}),
       ...(slots === null && named !== undefined && named !== null ? { named } : {}),
     });
     base.audit.push(...assigned.audit);

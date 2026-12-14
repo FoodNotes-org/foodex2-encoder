@@ -30,6 +30,7 @@ import {
   limitFacetSelection,
   parsePhrasePresence,
   sharedGroups,
+  sharedGroupsRead,
   parseFortification,
   parseAttributeSlots,
   parseGapOmitted,
@@ -46,6 +47,7 @@ import {
   siblingChildrenForF26,
   parseFoodName,
   genusScope,
+  parseDefiningContents,
   parseDifferentiae,
   parseOriginAnswer,
   parseRawCommodity,
@@ -520,6 +522,30 @@ describe("parseDifferentiae", () => {
   });
 });
 
+describe("parseDefiningContents", () => {
+  it("keeps only candidates that pass all three tests", () => {
+    const pass = { defining: true, distinguishing: true, unstated: true };
+    const { candidates, kept } = parseDefiningContents({
+      candidates: [
+        { phrase: " Chili peppers ", kind: "ingredient", reasoning: " Chorizo is seasoned with them. ", ...pass },
+        { phrase: "Garlic", kind: "ingredient", reasoning: "", ...pass, defining: false },
+        { phrase: "Pan-frying", kind: "process", ...pass, unstated: false },
+        { phrase: "Pork", kind: "source", ...pass },
+        { phrase: "", kind: "ingredient", ...pass },
+      ],
+    });
+    assert.deepEqual(
+      candidates.map((c) => c.phrase),
+      ["Chili peppers", "Garlic", "Pan-frying"]
+    );
+    assert.deepEqual(kept, [
+      { phrase: "Chili peppers", kind: "ingredient", reasoning: "Chorizo is seasoned with them.", ...pass },
+    ]);
+    assert.equal("reasoning" in candidates[1]!, false);
+    assert.deepEqual(parseDefiningContents(null), { candidates: [], kept: [] });
+  });
+});
+
 describe("genusScope", () => {
   it("stops before the repeated part-consumed instruction", () => {
     assert.equal(
@@ -797,6 +823,16 @@ describe("sharedGroups / parsePhrasePresence", () => {
     assert.equal(sharedGroups(cat, "F27", ["A02MB", "A02MC", "A02ME"])[0]?.code, "A02LT");
     assert.equal(sharedGroups(cat, "F27", ["A02MC", "A0CVV"])[0]?.code, "A02HH");
     assert.deepEqual(sharedGroups(cat, "F27", ["A02MB"]), []);
+  });
+
+  it("reads a derivative as its raw commodity when the named foods share no group", () => {
+    // Chili peppers and paprika powder: one is a vegetable, the other a spice.
+    assert.equal(sharedGroups(cat, "F04", ["A00JB", "A019L"])[0]?.code, "A00HZ");
+    assert.equal(sharedGroups(cat, "F04", ["A019L", "A00JB"])[0]?.code, "A00HZ");
+    // Peppers and similar, or paprika powder made from them.
+    assert.equal(sharedGroups(cat, "F04", ["A00HZ", "A019L"])[0]?.code, "A00HZ");
+    assert.deepEqual([...sharedGroupsRead(cat, "F04", ["A00JB", "A019L"]).asRaw], [["A019L", "A00HZ"]]);
+    assert.equal(sharedGroupsRead(cat, "F04", ["A036N", "A039C"]).asRaw.size, 0);
   });
 });
 

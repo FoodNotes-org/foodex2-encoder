@@ -274,6 +274,63 @@ Reply with JSON only:
 `;
 }
 
+/**
+ * Candidate ingredients and processes of the named food, each judged on three
+ * tests. Code keeps those that pass all three (see parseDefiningContents).
+ */
+export function systemDefiningContents(): string {
+  return `You are an expert in food classification.
+
+Context: a food description from \`country\` is being expressed as a definition in the terms of a food catalogue, for use in dietary exposure assessment: a genus, which is a class of foods in the catalogue, and differentiae, which make the described food the kind of food in that class that it is.
+
+Given:
+- \`description\`: the food description: the name of a food, possibly with what was done to it or added to it.
+- \`country\`: the country whose food nomenclature the description uses.
+- \`genus\`: the class the food has been placed in, with its \`name\`, its \`scope\` note, and \`implied\`, the descriptors every food in the class has.
+
+Task: list candidates, which are ingredients and processes of the described food, and judge each candidate against the three tests below. Use your knowledge of what the food is.
+
+Tests:
+1. Defining: every food called by that name has the candidate.
+2. Distinguishing: a \`genus\` is not expected to have the candidate.
+3. Unstated: \`description\` does not state the candidate explicitly.
+
+Reply with JSON only:
+{"candidates":[{"phrase":"<phrase>","kind":"ingredient"|"process","reasoning":"<how the candidate fares on each test>","defining":true|false,"distinguishing":true|false,"unstated":true|false},...]}`;
+}
+
+export interface DefiningCandidate {
+  phrase: string;
+  kind: "ingredient" | "process";
+  reasoning?: string;
+  defining: boolean;
+  distinguishing: boolean;
+  unstated: boolean;
+}
+
+/** Every well-formed candidate, and those that pass all three tests. */
+export function parseDefiningContents(content: unknown): { candidates: DefiningCandidate[]; kept: DefiningCandidate[] } {
+  const body = content !== null && typeof content === "object" ? (content as Record<string, unknown>) : {};
+  const raw = Array.isArray(body.candidates) ? body.candidates : [];
+  const candidates: DefiningCandidate[] = [];
+  for (const entry of raw) {
+    if (entry === null || typeof entry !== "object") continue;
+    const c = entry as Record<string, unknown>;
+    const phrase = typeof c.phrase === "string" ? c.phrase.trim() : "";
+    if (phrase === "" || (c.kind !== "ingredient" && c.kind !== "process")) continue;
+    const reasoning = typeof c.reasoning === "string" ? c.reasoning.trim() : "";
+    candidates.push({
+      phrase,
+      kind: c.kind,
+      ...(reasoning !== "" ? { reasoning } : {}),
+      defining: c.defining === true,
+      distinguishing: c.distinguishing === true,
+      unstated: c.unstated === true,
+    });
+  }
+  return { candidates, kept: candidates.filter((c) => c.defining && c.distinguishing && c.unstated) };
+}
+
 /** Scope note up to the repeated part-consumed instruction. */
 export function genusScope(note: string | null | undefined): string {
   const text = note?.trim() ?? "";
@@ -560,6 +617,12 @@ export interface AssignResidualsOptions {
   named?: NamedFacets;
   /** Attribute phrases already split from the description; skips listing them. */
   attributeSlots?: string[];
+  /**
+   * Every food, dishes included, takes the attribute-slot route, and the
+   * ingredients and processes its name stands for come from the
+   * defining-contents step. Under test against the dish route.
+   */
+  oneRoute?: boolean;
 }
 
 export interface AssignResidualsOk {
@@ -2582,29 +2645,62 @@ export function sharedGroups(
   header: string,
   codes: string[]
 ): FacetDescriptorRef[] {
+  return sharedGroupsRead(cat, header, codes).groups;
+}
+
+/**
+ * Shared groups, and the raw commodity each derivative was read as when only
+ * that reading gives the codes a shared group (empty otherwise).
+ */
+export function sharedGroupsRead(
+  cat: Catalogue,
+  header: string,
+  codes: string[]
+): { groups: FacetDescriptorRef[]; asRaw: Map<string, string> } {
+  const asRaw = new Map<string, string>();
   const hierarchy = cat.facetCategory(header)?.hierarchyCode;
-  if (hierarchy === undefined || codes.length < 2) return [];
-  const chains = codes.map((code) => {
+  if (hierarchy === undefined || codes.length < 2) return { groups: [], asRaw };
+  const ancestors = (code: string): string[] => {
     const chain: string[] = [];
-    const seen = new Set<string>();
     let current = cat.parent(code, hierarchy);
-    while (current !== null && !seen.has(current)) {
-      seen.add(current);
+    while (current !== null && !chain.includes(current)) {
       chain.push(current);
       current = cat.parent(current, hierarchy);
     }
     return chain;
-  });
-  const [first, ...rest] = chains;
-  if (first === undefined) return [];
-  const common = first.filter((code) => rest.every((chain) => chain.includes(code)));
-  const out: FacetDescriptorRef[] = [];
-  for (const code of common) {
-    if (!cat.isReportable(code, hierarchy)) continue;
-    if (acceptClosedDescriptor(cat, header, code, new Set()) !== "keep") continue;
-    out.push({ header, code, name: cat.term(code)?.name ?? code });
-  }
-  return out;
+  };
+  const groupsOf = (chains: string[][]): FacetDescriptorRef[] => {
+    const [first, ...rest] = chains;
+    if (first === undefined) return [];
+    const out: FacetDescriptorRef[] = [];
+    for (const code of first) {
+      if (!rest.every((chain) => chain.includes(code))) continue;
+      if (!cat.isReportable(code, hierarchy)) continue;
+      if (acceptClosedDescriptor(cat, header, code, new Set()) !== "keep") continue;
+      out.push({ header, code, name: cat.term(code)?.name ?? code });
+    }
+    return out;
+  };
+  const shared = groupsOf(codes.map(ancestors));
+  if (shared.length > 0) return { groups: shared, asRaw };
+  // A flavouring ingredient counts as its raw commodity even when added dried
+  // or prepared (EFSA guidance 5.13), so a derivative also stands for its
+  // source commodity and that commodity's groups. Read that way, a named code
+  // can itself cover the others.
+  const groups = groupsOf(
+    codes.map((code) => {
+      const chain = [code, ...ancestors(code)];
+      for (const key of cat.impliedFacets(code)) {
+        const [h, source] = key.split(".");
+        if (h !== "F27" || source === undefined || source === code) continue;
+        asRaw.set(code, source);
+        for (const item of [source, ...ancestors(source)]) if (!chain.includes(item)) chain.push(item);
+      }
+      return chain;
+    })
+  );
+  if (groups.length === 0) asRaw.clear();
+  return { groups, asRaw };
 }
 
 export type PhrasePresence = "each" | "one";
@@ -2770,7 +2866,13 @@ async function climbChoice(
   attempts: Record<string, unknown>[]
 ): Promise<FacetDescriptorRef[]> {
   const withCountry = ctx.country !== null && ctx.country !== "";
-  const groups = sharedGroups(ctx.cat, header, group.map((facet) => facet.code));
+  const { groups, asRaw } = sharedGroupsRead(ctx.cat, header, group.map((facet) => facet.code));
+  const named = group.map((facet) => {
+    const raw = asRaw.get(facet.code);
+    return raw === undefined
+      ? { code: facet.code, name: facet.name }
+      : { code: raw, name: ctx.cat.term(raw)?.name ?? raw };
+  });
   if (groups.length === 0) {
     attempts.push({ via: "choice_climb", phrase, header, groups: [], picked: null });
     return [];
@@ -2784,7 +2886,7 @@ async function climbChoice(
         food: ctx.input,
         ...(withCountry ? { country: ctx.country } : {}),
         phrase,
-        named: group.map((facet) => ({ code: facet.code, name: facet.name })),
+        named,
         groups: groups.map((facet) => ({ code: facet.code, name: facet.name })),
       },
       null,
@@ -2798,6 +2900,7 @@ async function climbChoice(
     phrase,
     header,
     groups: groups.map((item) => ({ code: item.code, name: item.name })),
+    ...(asRaw.size > 0 ? { asRaw: Object.fromEntries(asRaw) } : {}),
     picked: code,
     model: climbed.model,
   });
@@ -4300,11 +4403,41 @@ async function askFoodOrigin(
   return { name: description, from: filtered.kept };
 }
 
+/** The ingredients and processes the food cannot be without, beyond its words and genus. */
+async function askDefiningContents(
+  ctx: PlaceContext,
+  description: string,
+  implicit: string[],
+  audit: AuditEntry[]
+): Promise<GapProperty[]> {
+  const asked = await chatJson({
+    model: ctx.model,
+    system: systemDefiningContents(),
+    user: JSON.stringify(
+      {
+        description,
+        ...(ctx.country !== null ? { country: ctx.country } : {}),
+        genus: {
+          name: ctx.baseName,
+          scope: genusScope(ctx.cat.term(ctx.baseCode)?.scopeNote),
+          implied: implicit,
+        },
+      },
+      null,
+      2
+    ),
+  });
+  const { candidates, kept } = parseDefiningContents(asked.content);
+  audit.push({ step: "residuals_defining", detail: { model: asked.model, description, candidates } });
+  return kept.map(({ phrase, kind }): GapProperty => ({ phrase, kind }));
+}
+
 async function assignResidualSlots(
   ctx: PlaceContext,
   input: string,
   audit: AuditEntry[],
-  given?: string[]
+  given?: string[],
+  oneRoute = false
 ): Promise<AssignResidualsOk> {
   const baseTerm = { code: ctx.baseCode, name: ctx.baseName };
   const listed =
@@ -4355,7 +4488,22 @@ async function assignResidualSlots(
   }
 
   const originResolutions = [];
-  if (ctx.descriptionKind === "foodstuff" && given === undefined) {
+  if (oneRoute) {
+    // An exact base already is the named food: its name adds nothing to define.
+    const implicit = impliedNamed(ctx.cat, ctx.baseCode).map(({ key, name }) => {
+      const header = key.split(".")[0] ?? key;
+      return `${ctx.cat.facetCategory(header)?.label ?? header}: ${name}`;
+    });
+    const defining = ctx.fit === "exact" ? [] : await askDefiningContents(ctx, input, implicit, audit);
+    for (const property of defining) {
+      const matched = matchOriginEntry(property.phrase, drafts);
+      if (matched.match !== "alone") {
+        originResolutions.push({ phrase: property.phrase, placed: "stated", slot: matched.phrase });
+        continue;
+      }
+      originResolutions.push(await placeByKind(ctx, property, "drop"));
+    }
+  } else if (ctx.descriptionKind === "foodstuff" && given === undefined) {
     const implicit = impliedNamed(ctx.cat, ctx.baseCode).map(({ key, name }) => {
       const header = key.split(".")[0] ?? key;
       return `${ctx.cat.facetCategory(header)?.label ?? header}: ${name}`;
@@ -4621,8 +4769,8 @@ export async function assignResiduals(
     unplaced: new Set(),
   };
 
-  if (options.facetSlots !== false && !isDishKind(ctx.descriptionKind)) {
-    return assignResidualSlots(ctx, input, audit, options.attributeSlots);
+  if (options.facetSlots !== false && (options.oneRoute === true || !isDishKind(ctx.descriptionKind))) {
+    return assignResidualSlots(ctx, input, audit, options.attributeSlots, options.oneRoute === true);
   }
 
   // --- 0. Fortification (before any ingredient/source placement) ---

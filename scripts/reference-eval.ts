@@ -1,14 +1,16 @@
 /**
  * Encode every coded food in the FoodEx2 reference set and score the full code.
  *
- *   npm run reference-eval [-- --concurrency 8] [--source nevo-online-2025] [--only nevo-online-2025/819,...] [--no-phrases] [--audits <dir>]
+ *   npm run reference-eval [-- --concurrency 8] [--source nevo-online-2025] [--only nevo-online-2025/819,...] [--no-phrases] [--one-route] [--audits <dir>]
  *
  * Each food is scored against the set's code (the proposed code, else the
  * published one) on the base term and on the full code, facets included, and
  * against the source's own code where it published one.
  * Needs a configured model (see README Setup). A complete run over the whole
  * set writes eval/results/reference-set.json, or reference-set-no-phrases.json
- * with `--no-phrases` (the description not read as phrases). `--audits` writes
+ * with `--no-phrases` (the description not read as phrases), or
+ * reference-set-one-route.json with `--one-route` (dishes read as phrases too,
+ * with their name's defining contents added). `--audits` writes
  * each food's full result, audit included, to `<dir>/<source>-<id>.json`.
  */
 
@@ -23,8 +25,9 @@ import { loadEnv } from "../src/env.js";
 import { defaultModel } from "../src/llm.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const resultsPath = (phrases: boolean) =>
-  join(ROOT, "eval", "results", phrases ? "reference-set.json" : "reference-set-no-phrases.json");
+const routeName = (args: Args) => (args.oneRoute ? "one-route" : args.phrases ? "phrases" : "no-phrases");
+const resultsPath = (route: string) =>
+  join(ROOT, "eval", "results", route === "phrases" ? "reference-set.json" : `reference-set-${route}.json`);
 const RULE = "-".repeat(100);
 
 function gitDescribe(cwd: string): string | null {
@@ -40,16 +43,21 @@ interface Args {
   source?: string;
   only?: Set<string>;
   phrases: boolean;
+  oneRoute: boolean;
   audits?: string;
 }
 
 function parseArgs(argv: string[]): Args {
-  const out: Args = { concurrency: 8, phrases: true };
+  const out: Args = { concurrency: 8, phrases: true, oneRoute: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const value = argv[i + 1];
     if (arg === "--no-phrases") {
       out.phrases = false;
+      continue;
+    }
+    if (arg === "--one-route") {
+      out.oneRoute = true;
       continue;
     }
     if (arg === "--concurrency") {
@@ -133,7 +141,7 @@ function comparison(c: CodeComparison | null): object | null {
   return c === null ? null : { base: c.base, full: c.full, missing: c.missing, extra: c.extra };
 }
 
-function writeResults(results: ReferenceCaseResult[], model: string, mtxVersion: string, phrases: boolean): void {
+function writeResults(results: ReferenceCaseResult[], model: string, mtxVersion: string, route: string): void {
   const scored = results.filter((r) => !r.infra);
   const payload = {
     _provenance: {
@@ -143,7 +151,7 @@ function writeResults(results: ReferenceCaseResult[], model: string, mtxVersion:
       mtx_version: mtxVersion,
       git_commit: gitDescribe(ROOT),
       reference_set: gitDescribe(REFERENCE_SET_DIR),
-      route: phrases ? "phrases" : "no-phrases",
+      route,
     },
     summary: {
       foods: results.length,
@@ -173,7 +181,7 @@ function writeResults(results: ReferenceCaseResult[], model: string, mtxVersion:
       cost_usd: r.usage.costUsd,
     })),
   };
-  const path = resultsPath(phrases);
+  const path = resultsPath(route);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${JSON.stringify(payload, null, 2)}\n`);
   console.log(`Wrote ${path}`);
@@ -188,7 +196,7 @@ async function main(): Promise<void> {
   const cat = Catalogue.load();
   const model = defaultModel();
   console.log(
-    `Reference eval (${foods.length} foods, reference set ${gitDescribe(REFERENCE_SET_DIR) ?? "?"}, MTX v${cat.version}, model ${model}${args.phrases ? "" : ", no-phrases route"})\n`
+    `Reference eval (${foods.length} foods, reference set ${gitDescribe(REFERENCE_SET_DIR) ?? "?"}, MTX v${cat.version}, model ${model}${routeName(args) === "phrases" ? "" : `, ${routeName(args)} route`})\n`
   );
 
   const slots: Array<ReferenceCaseResult | undefined> = new Array(foods.length);
@@ -197,7 +205,7 @@ async function main(): Promise<void> {
   async function worker(): Promise<void> {
     while (!stoppedForInfra && next < foods.length) {
       const i = next++;
-      const result = await evaluateReferenceFood(foods[i]!, { phrases: args.phrases });
+      const result = await evaluateReferenceFood(foods[i]!, { phrases: args.phrases, oneRoute: args.oneRoute });
       slots[i] = result;
       if (args.audits !== undefined) {
         mkdirSync(args.audits, { recursive: true });
@@ -219,7 +227,7 @@ async function main(): Promise<void> {
   printMisses(results);
   summarize(results);
   if (stoppedForInfra) console.log("Stopped early after a provider infrastructure error.");
-  else if (foods.length === all.length) writeResults(results, model, cat.version, args.phrases);
+  else if (foods.length === all.length) writeResults(results, model, cat.version, routeName(args));
   if (stoppedForInfra) process.exitCode = 1;
 }
 
