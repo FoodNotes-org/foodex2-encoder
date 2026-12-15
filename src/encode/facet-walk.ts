@@ -17,6 +17,7 @@ import { facetCardinality } from "../rules/index.js";
 import { vectorIndexAvailable, vectorSearchFacets } from "../search/vector.js";
 import { pickAllowedCode, pickAllowedCodes, pickOriginMatches, type OriginMatch } from "./answers.js";
 import { COUNTRY_GIVEN, DEFINITION_CONTEXT, LOOKUP_GOAL } from "./definition.js";
+import { genusScope } from "./scope-note.js";
 import { F07, F11 } from "./numeric-facets.js";
 import type { FacetDescriptorRef } from "./types.js";
 
@@ -95,48 +96,30 @@ ${reply}
 /** How the picked term relates to the food in an origin walk. */
 export type OriginPickRole = "made_from" | "ingredient";
 
-/** Reply for the origin picks: each picked term with how it matches `lookingFor`. */
-const ORIGIN_PICK_REPLY = `Reply with JSON only, listing those terms, each with its code and how it matches \`lookingFor\`, or an empty list if there are none:
-{"terms":[{"code":"<code>","match":"exact|broad"}, ...]}
-- exact: this term names what \`lookingFor\` names, even if it also covers other things.
-- broad: \`lookingFor\` names a specific kind within this term that the term does not name.`;
-
-/** Ingredient pick. The ingredient list is repeatable, so the reply lists terms. */
-export function systemIngredientPick(withCountry = false): string {
+/** Origin pick: one term for what `lookingFor` names, worded for the ingredient or the raw commodity. */
+function originPickPrompt(what: string, withCountry: boolean): string {
   return `You are an expert in food classification.
 
-Task: the description of a food names an ingredient. Pick the catalogue terms that name that ingredient, to record it on the food.
+Task: pick the most specific catalogue term that the ${what} \`lookingFor\` falls under.
 
 Given:
-- \`food\`: the food description.${withCountry ? "\n- `country`: the country whose food nomenclature the description uses." : ""}
-- \`baseTerm\`: the class the food is in, with its \`name\`, its \`scope\` note, and \`implied\`, the descriptors every food in the class has.
-- \`lookingFor\`: the ingredient, as the description words it.
-- \`terms\`: candidate terms, each with a \`code\`, a \`name\` and its \`parent\`.
+- \`food\`: the food description \`lookingFor\` comes from.${withCountry ? "\n- `country`: the country whose food nomenclature the description uses." : ""}
+- \`lookingFor\`: the ${what}, as the description words it.
+- \`terms\`: candidate terms, each with a \`code\`, a \`name\`, its \`parent\`, and its \`scope\` note.
 
-For each ingredient \`lookingFor\` names, pick the most specific term it falls under.
-Leave out a term when every food in \`baseTerm\` has it.
-
-${ORIGIN_PICK_REPLY}
+Reply with JSON only, with null if no term in \`terms\` fits:
+{"code":"<code>"|null,"match":"exact|broad"}
+- exact: the term names what \`lookingFor\` names, even if it also covers other things.
+- broad: \`lookingFor\` names a specific kind within the term that the term does not name.
 `;
 }
 
-/** Source-commodities pick: the raw commodity the food is made from. */
+export function systemIngredientPick(withCountry = false): string {
+  return originPickPrompt("ingredient", withCountry);
+}
+
 export function systemSourceCommodityPick(withCountry = false): string {
-  return `You are an expert in food classification.
-
-Task: the description of a food names the raw commodity the food is made from. Pick the catalogue terms that name that commodity, to record it on the food.
-
-Given:
-- \`food\`: the food description.${withCountry ? "\n- `country`: the country whose food nomenclature the description uses." : ""}
-- \`baseTerm\`: the class the food is in, with its \`name\`, its \`scope\` note, and \`implied\`, the descriptors every food in the class has.
-- \`lookingFor\`: the raw commodity, as the description words it.
-- \`terms\`: candidate terms, each with a \`code\`, a \`name\` and its \`parent\`.
-
-For each commodity \`lookingFor\` names, pick the most specific term it falls under.
-Leave out a term when every food in \`baseTerm\` has it.
-
-${ORIGIN_PICK_REPLY}
-`;
+  return originPickPrompt("raw commodity", withCountry);
 }
 
 export type FacetWalkAccept = (header: string, code: string) => boolean;
@@ -148,8 +131,6 @@ export type FacetWalkFood = {
   food?: string;
   baseTerm: string;
   baseScope: string;
-  /** Descriptors every food in the base term has, as `<facet>: <term>`. */
-  implied?: string[];
 };
 
 export type FacetWalkOptions = {
@@ -341,24 +322,20 @@ async function askSelect(
       user: JSON.stringify(
         {
           food: options.food.input,
-          baseTerm: {
-            name: options.food.baseTerm,
-            scope: options.food.baseScope,
-            implied: options.food.implied ?? [],
-          },
           ...countryField(options),
           lookingFor: phrase,
-          terms: terms.map(({ code, name, parent }) => ({
+          terms: terms.map(({ code, name, parent, note }) => ({
             code,
             name,
             ...(parent !== undefined ? { parent } : {}),
+            scope: genusScope(note),
           })),
         },
         null,
         2
       ),
     });
-    const rows = pickOriginMatches(picked.content, allowed, true);
+    const rows = pickOriginMatches(picked.content, allowed, false);
     return {
       codes: rows.map((row) => row.code),
       model: picked.model,

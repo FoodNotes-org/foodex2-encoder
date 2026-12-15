@@ -15,7 +15,7 @@ import {
   systemSourceCommodityPick,
   walkableDimensions,
 } from "../src/encode/facet-walk.js";
-import { facetDimensions, impliedLabels, stripAttributePhrases } from "../src/encode/residuals.js";
+import { facetDimensions, stripAttributePhrases } from "../src/encode/residuals.js";
 
 const cat = Catalogue.load();
 
@@ -56,30 +56,21 @@ describe("FACET_WALK_SKIP_HEADERS", () => {
 });
 
 describe("origin picks", () => {
-  it("asks for the most specific ingredient term, leaving out what the class implies", () => {
+  it("asks one question: the most specific term the ingredient falls under", () => {
     const prompt = systemIngredientPick(false);
-    assert.match(prompt, /For each ingredient `lookingFor` names, pick the most specific term it falls under\./);
-    assert.match(prompt, /Leave out a term when every food in `baseTerm` has it\./);
-    assert.match(prompt, /`implied`, the descriptors every food in the class has/);
-    assert.match(prompt, /\{"terms":\[\{"code":"<code>","match":"exact\|broad"\}, \.\.\.\]\}/);
+    assert.match(prompt, /Task: pick the most specific catalogue term that the ingredient `lookingFor` falls under\./);
+    assert.match(prompt, /its `parent`, and its `scope` note/);
+    assert.match(prompt, /\{"code":"<code>"\|null,"match":"exact\|broad"\}/);
+    assert.doesNotMatch(prompt, /baseTerm|Leave out|For each/);
     assert.doesNotMatch(prompt, /`country`/);
     assert.match(systemIngredientPick(true), /`country`/);
   });
 
-  it("asks the same of the raw commodity the food is made from", () => {
+  it("asks the same of the raw commodity", () => {
     const prompt = systemSourceCommodityPick(true);
-    assert.match(prompt, /names the raw commodity the food is made from/);
-    assert.match(prompt, /For each commodity `lookingFor` names, pick the most specific term it falls under\./);
-    assert.match(prompt, /Leave out a term when every food in `baseTerm` has it\./);
+    assert.match(prompt, /Task: pick the most specific catalogue term that the raw commodity `lookingFor` falls under\./);
+    assert.doesNotMatch(prompt, /baseTerm|Leave out|For each/);
     assert.match(prompt, /`country`/);
-    assert.doesNotMatch(prompt, /remainder|denote/);
-  });
-
-  it("names the base term's implied descriptors by facet and term", () => {
-    const labels = impliedLabels(cat, "A00AV");
-    assert.ok(labels.length > 0);
-    for (const label of labels) assert.match(label, /^[^:]+: \S/);
-    assert.ok(labels.some((label) => /Cakes/.test(label)));
   });
 });
 

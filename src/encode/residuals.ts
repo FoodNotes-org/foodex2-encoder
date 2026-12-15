@@ -37,6 +37,7 @@
 
 import { searchTerms, type SearchCandidate } from "../search/lexical.js";
 import { pickAllowedCode, type OriginMatch } from "./answers.js";
+import { genusScope } from "./scope-note.js";
 import {
   openFacetDimensions,
   pickFacets,
@@ -329,12 +330,7 @@ export function parseDefiningContents(content: unknown): { candidates: DefiningC
   return { candidates, kept: candidates.filter((c) => c.defining && c.distinguishing && c.unstated) };
 }
 
-/** Scope note up to the repeated part-consumed instruction. */
-export function genusScope(note: string | null | undefined): string {
-  const text = note?.trim() ?? "";
-  const cut = text.search(/The part consumed\/analysed/i);
-  return (cut === -1 ? text : text.slice(0, cut)).trim();
-}
+export { genusScope };
 
 function stringList(raw: unknown): string[] {
   return Array.isArray(raw)
@@ -728,16 +724,7 @@ function walkFood(ctx: PlaceContext): FacetWalkFood {
     food: ctx.food,
     baseTerm: ctx.baseName,
     baseScope: ctx.cat.term(ctx.baseCode)?.scopeNote?.trim() ?? "",
-    implied: impliedLabels(ctx.cat, ctx.baseCode),
   };
-}
-
-/** The base term's implied descriptors, as `<facet>: <term>`. */
-export function impliedLabels(cat: Catalogue, baseCode: string): string[] {
-  return cat.impliedFacets(baseCode).map((key) => {
-    const [header, code] = key.split(".") as [string, string];
-    return `${cat.facetCategory(header)?.label ?? header}: ${cat.term(code)?.name ?? code}`;
-  });
 }
 
 /** Longest phrases first so a compound attribute is cut before a word inside it. */
