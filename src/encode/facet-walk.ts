@@ -95,27 +95,18 @@ ${reply}
 /** How the picked term relates to the food in an origin walk. */
 export type OriginPickRole = "source" | "made_from" | "ingredient";
 
-const ORIGIN_TASK: Record<OriginPickRole, string> = {
+const ORIGIN_TASK: Record<Exclude<OriginPickRole, "ingredient">, string> = {
   source:
     "which term, if any, is the plant or animal `food` comes from, that `lookingFor` states and that `baseTerm` does not already denote",
   made_from:
     "which term, if any, is what `food` is made from, that `lookingFor` states and that `baseTerm` does not already denote",
-  ingredient:
-    "which term, if any, stands for a defining ingredient of `food` that `lookingFor` names and that `baseTerm` does not already denote",
 };
 
-const ORIGIN_TASK_MANY: Record<OriginPickRole, string> = {
+const ORIGIN_TASK_MANY: Record<Exclude<OriginPickRole, "ingredient">, string> = {
   source:
     "which terms, if any, does `lookingFor` name as the plant or animal `food` comes from, that `baseTerm` does not already denote",
   made_from:
     "which terms, if any, does `lookingFor` name as what `food` is made from, that `baseTerm` does not already denote",
-  ingredient:
-    "which terms, if any, each stand for a defining ingredient of `food` that `lookingFor` names and that `baseTerm` does not already denote",
-};
-
-const ORIGIN_DEFINITION: Partial<Record<OriginPickRole, string>> = {
-  ingredient:
-    "An ingredient is the thing put into or onto `food`, not a food that has had it put in or on. ",
 };
 
 const ORIGIN_MATCH_LINES = `- exact: this term names what \`lookingFor\` names, even if it also covers other things.
@@ -138,6 +129,7 @@ ${ORIGIN_MATCH_LINES}`;
  * A single facet names one.
  */
 export function systemOriginPick(role: OriginPickRole, withCountry = false, many = false): string {
+  if (role === "ingredient") return systemIngredientPick(withCountry);
   const task = many ? ORIGIN_TASK_MANY[role] : ORIGIN_TASK[role];
   const detail = many
     ? `The remainder of a parent is the sibling that is the part of the parent the other siblings do not cover. A sibling other than the remainder counts only when \`lookingFor\` names it, and not when it adds a detail \`lookingFor\` does not name. The remainder counts only when \`lookingFor\` names a kind the listed siblings do not cover — not when they specialise that kind by adding a detail \`lookingFor\` does not name.
@@ -158,9 +150,28 @@ ${detail}Given:
 - \`lookingFor\`: what we are trying to identify; it may be worded loosely.
 ${termsLine}
 ${countryParagraph(withCountry, "food")}
-${ORIGIN_DEFINITION[role] ?? ""}A term counts only when it states a detail \`lookingFor\` names and \`baseTerm\` does not already denote. \`baseTerm\` denotes a detail when its name or scope fixes it, including under another name. A narrower kind counts only when the detail it adds is one \`baseTerm\` does not denote.
+A term counts only when it states a detail \`lookingFor\` names and \`baseTerm\` does not already denote. \`baseTerm\` denotes a detail when its name or scope fixes it, including under another name. A narrower kind counts only when the detail it adds is one \`baseTerm\` does not denote.
 
 ${reply}
+`;
+}
+
+/** Ingredient pick. The ingredient list is repeatable, so the reply lists terms. */
+export function systemIngredientPick(withCountry = false): string {
+  return `You are an expert in food classification.
+
+Task: the description of a food names an ingredient. Pick the catalogue terms that name that ingredient, to record it on the food.
+
+Given:
+- \`food\`: the food description.${withCountry ? "\n- `country`: the country whose food nomenclature the description uses." : ""}
+- \`baseTerm\`: the class the food is in, with its \`name\`, its \`scope\` note, and \`implied\`, the descriptors every food in the class has.
+- \`lookingFor\`: the ingredient, as the description words it.
+- \`terms\`: candidate terms, each with a \`code\`, a \`name\` and its \`parent\`.
+
+Pick each term that what \`lookingFor\` names falls under.
+Leave out a term when every food in \`baseTerm\` has it.
+
+${originPickReply(true)}
 `;
 }
 
@@ -208,6 +219,8 @@ export type FacetWalkFood = {
   food?: string;
   baseTerm: string;
   baseScope: string;
+  /** Descriptors every food in the base term has, as `<facet>: <term>`. */
+  implied?: string[];
 };
 
 export type FacetWalkOptions = {
@@ -390,6 +403,8 @@ async function askSelect(
 }> {
   const allowed = new Set(terms.map((c) => c.code));
   if (options.originRole !== undefined && options.food !== undefined) {
+    const ingredient = options.originRole === "ingredient";
+    const listed = many || ingredient;
     const picked = await chatJson({
       model: options.model,
       system:
@@ -399,20 +414,24 @@ async function askSelect(
       user: JSON.stringify(
         {
           food: options.food.input,
-          baseTerm: { name: options.food.baseTerm, scope: options.food.baseScope },
+          baseTerm: {
+            name: options.food.baseTerm,
+            scope: options.food.baseScope,
+            ...(ingredient ? { implied: options.food.implied ?? [] } : {}),
+          },
           ...countryField(options),
           lookingFor: phrase,
           terms: terms.map(({ code, name, parent }) => ({
             code,
             name,
-            ...(many && parent !== undefined ? { parent } : {}),
+            ...(listed && parent !== undefined ? { parent } : {}),
           })),
         },
         null,
         2
       ),
     });
-    const rows = pickOriginMatches(picked.content, allowed, many);
+    const rows = pickOriginMatches(picked.content, allowed, listed);
     return {
       codes: rows.map((row) => row.code),
       model: picked.model,

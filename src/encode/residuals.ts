@@ -374,14 +374,16 @@ export function parseFoodName(content: unknown, description: string): string | n
 function systemFortification(withCountry: boolean): string {
   return `You are an expert in food classification.
 
-Does this food description state that the food is fortified, enriched, or supplemented — including a nutrient or substance added for that purpose?
+Task: say what \`text\` says the food is fortified with.
 
-If no: return null.
-If yes but no fortifying agent is named: return "bare".
-If yes and one or more agents are named: list each agent as a short phrase (the nutrient or substance only).
-${countryBlock(withCountry)}
+Given:
+- \`text\`: words that describe a food.${withCountry ? "\n- `country`: the country whose food nomenclature the text uses." : ""}
+
 Reply with JSON only:
-{"fortification":null|"bare"|{"agents":["<phrase>",...]}}
+{"fortification":null|"bare"|{"agents":["<agent>",...]}}
+- null: \`text\` does not say the food is fortified.
+- "bare": \`text\` says the food is fortified, but not with what.
+- agents: each thing the food is fortified with, worded as in \`text\`.
 `;
 }
 
@@ -393,15 +395,15 @@ Reply with JSON only:
 function systemNumericContent(withCountry: boolean): string {
   return `You are an expert in food classification.
 
-Does this food description state a fat percentage and/or an alcohol-by-volume percentage?
+Task: say what fat percentage and what alcohol percentage \`text\` gives as a number for the food.
 
-If a fat percentage is stated, set fatPercent to that number (ranges → midpoint).
-If an alcohol-by-volume percentage is stated (including ABV or "% volume" on drinks), set alcoholPercent similarly.
-If only a soft claim is present with no number (low fat, alcohol free, …), leave that field null.
-If neither percentage is stated, both fields are null.
-${countryBlock(withCountry)}
+Given:
+- \`text\`: words that describe a food.${withCountry ? "\n- `country`: the country whose food nomenclature the text uses." : ""}
+
 Reply with JSON only:
 {"fatPercent":<number>|null,"alcoholPercent":<number>|null}
+- fatPercent: the fat percentage \`text\` gives; for a range, its midpoint; null when it gives none.
+- alcoholPercent: the alcohol percentage by volume \`text\` gives; for a range, its midpoint; null when it gives none.
 `;
 }
 
@@ -728,7 +730,16 @@ function walkFood(ctx: PlaceContext): FacetWalkFood {
     food: ctx.food,
     baseTerm: ctx.baseName,
     baseScope: ctx.cat.term(ctx.baseCode)?.scopeNote?.trim() ?? "",
+    implied: impliedLabels(ctx.cat, ctx.baseCode),
   };
+}
+
+/** The base term's implied descriptors, as `<facet>: <term>`. */
+export function impliedLabels(cat: Catalogue, baseCode: string): string[] {
+  return cat.impliedFacets(baseCode).map((key) => {
+    const [header, code] = key.split(".") as [string, string];
+    return `${cat.facetCategory(header)?.label ?? header}: ${cat.term(code)?.name ?? code}`;
+  });
 }
 
 /** Longest phrases first so a compound attribute is cut before a word inside it. */
@@ -1153,9 +1164,8 @@ async function askFortification(
     system: systemFortification(ctx.country !== null),
     user: JSON.stringify(
       {
-        input: foodDescription,
+        text: foodDescription,
         ...(ctx.country !== null ? { country: ctx.country } : {}),
-        baseTerm: { code: ctx.baseCode, name: ctx.baseName },
       },
       null,
       2
@@ -1247,9 +1257,8 @@ async function askNumericContent(
     system: systemNumericContent(ctx.country !== null),
     user: JSON.stringify(
       {
-        input: foodDescription,
+        text: foodDescription,
         ...(ctx.country !== null ? { country: ctx.country } : {}),
-        baseTerm: { code: ctx.baseCode, name: ctx.baseName },
       },
       null,
       2
