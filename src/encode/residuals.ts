@@ -3626,46 +3626,34 @@ function keepFacetCandidate(
   into.push(facet);
 }
 
-/**
- * What `phrase` says is put into or onto the food, by name. The plant, animal,
- * or commodity the food comes from is not put in or on, so it is not listed.
- */
-export function systemAddedIngredient(withCountry: boolean): string {
+function ingredientListPrompt(task: string, withCountry: boolean): string {
   return `You are an expert in food classification.
 
-Task: list what \`phrase\` says is put into or onto the food. Each name is looked up as an ingredient in a food catalogue.
+Task: ${task}, to look each up in a food catalogue.
 
 Given:
-- \`description\`: the food.
-- \`baseTerm\`: the food group already chosen, with its \`name\`.
+- \`description\`: the food description.${withCountry ? "\n- `country`: the country whose food nomenclature the description uses." : ""}
 - \`phrase\`: words from the description.
-${countryParagraph(withCountry, "description")}
-List only things \`phrase\` names; do not infer one from a process. Name each thing itself, not the food that results from putting it in or on. The plant, animal, or commodity the food comes from is not put into or onto it.
 
-Reply with JSON only, with each name in English, or an empty list if \`phrase\` names nothing put into or onto the food:
+Reply with JSON only, naming each ingredient in English, or an empty list if \`phrase\` names none:
 {"added":["<name>",...]}
 `;
 }
 
+/** The ingredients `phrase` names. */
+export function systemAddedIngredient(withCountry: boolean): string {
+  return ingredientListPrompt("list the ingredients of the food that `phrase` names", withCountry);
+}
+
 /**
  * On a raw commodity or its derivative, an ingredient is only a minor one
- * (EFSA guidance 2015, p. 23), so a cooking medium such as water drops out.
+ * (EFSA guidance 2015, 3.1.9), so a covering liquid such as water drops out.
  */
 export function systemMinorIngredient(withCountry: boolean): string {
-  return `You are an expert in food classification.
-
-Task: list what \`phrase\` says is added to the food as a minor ingredient. Each name is looked up as an ingredient in a food catalogue.
-
-Given:
-- \`description\`: the food.
-- \`baseTerm\`: the food group already chosen, with its \`name\`. It is a raw commodity or a product made from one.
-- \`phrase\`: words from the description.
-${countryParagraph(withCountry, "description")}
-A minor ingredient is added in a small proportion, mostly for flavouring or decoration. List only things \`phrase\` names; do not infer one from a process. Name each thing itself, not the food that results from putting it in or on. The plant, animal, or commodity the food comes from is not added.
-
-Reply with JSON only, with each name in English, or an empty list if \`phrase\` names no minor ingredient:
-{"added":["<name>",...]}
-`;
+  return ingredientListPrompt(
+    "list the ingredients `phrase` says are added to the food in a very small proportion",
+    withCountry
+  );
 }
 
 /** Raw commodities (r) and derivatives (d) take minor ingredients only. */
@@ -3703,7 +3691,6 @@ async function askAddedIngredient(
       {
         description: ctx.input,
         ...(withCountry ? { country: ctx.country } : {}),
-        baseTerm: { name: ctx.baseName },
         phrase,
       },
       null,

@@ -125,17 +125,18 @@ describe("parseAddedNames", () => {
     assert.deepEqual(parseAddedNames(null), []);
   });
 
-  it("asks for the things put in or on by name, not inferred from a process", () => {
+  it("asks for the ingredients the phrase names", () => {
     const prompt = systemAddedIngredient(true);
-    assert.match(prompt, /do not infer one from a process/);
-    assert.match(prompt, /not the food that results from putting it in or on/);
-    assert.match(prompt, /The plant, animal, or commodity the food comes from is not put into or onto it\./);
+    assert.match(prompt, /list the ingredients of the food that `phrase` names/);
+    assert.match(prompt, /`country`/);
+    assert.doesNotMatch(prompt, /baseTerm/);
     assert.match(prompt, /\{"added":\["<name>",\.\.\.\]\}/);
   });
 
   it("asks for minor ingredients only on a raw commodity or derivative", () => {
     const minor = systemMinorIngredient(false);
-    assert.match(minor, /mostly for flavouring or decoration/);
+    assert.match(minor, /added to the food in a very small proportion/);
+    assert.doesNotMatch(minor, /`country`/);
     assert.equal(addedIngredientSystem("r", false), minor);
     assert.equal(addedIngredientSystem("d", false), minor);
     assert.equal(addedIngredientSystem("s", false), systemAddedIngredient(false));
