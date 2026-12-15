@@ -36,17 +36,15 @@
  */
 
 import { searchTerms, type SearchCandidate } from "../search/lexical.js";
-import { pickAllowedCode, pickOriginMatches, type OriginMatch } from "./answers.js";
+import { pickAllowedCode, type OriginMatch } from "./answers.js";
 import {
   openFacetDimensions,
   pickFacets,
   hierarchyDescriptorsHeldBack,
   resolveFacetWalk,
   selectStatedFacet,
-  systemOriginPick,
   type FacetPickExtra,
   type FacetWalkFood,
-  type OriginPickRole,
 } from "./facet-walk.js";
 import {
   dishFacetInfo,
@@ -2025,54 +2023,10 @@ async function modelPickClosedDescriptor(
   header: string,
   candidates: LexHit[],
   model: string,
-  origin?: { role: OriginPickRole; food: string; baseTerm: { name: string; scope: string } },
   country: string | null = null
 ): Promise<{ codes: string[]; model: string; detail: Record<string, unknown> }> {
   const allowed = new Set(candidates.map((c) => c.code));
   const withCountry = country !== null;
-  const many = origin !== undefined && facetCardinality(header)?.flag === "repeatable";
-  if (origin !== undefined) {
-    const picked = await chatJson({
-      model,
-      system: systemOriginPick(origin.role, withCountry, many),
-      user: JSON.stringify(
-        {
-          food: origin.food,
-          baseTerm: origin.baseTerm,
-          ...(withCountry ? { country } : {}),
-          lookingFor: phrase,
-          terms: candidates.map((c) => {
-            const hierarchy = cat.facetCategory(header)?.hierarchyCode;
-            const parentCode = hierarchy === undefined ? null : cat.parent(c.code, hierarchy);
-            const parent =
-              parentCode === null ? undefined : (cat.term(parentCode)?.name ?? parentCode);
-            return {
-              code: c.code,
-              name: cat.term(c.code)?.name ?? c.name,
-              ...(many && parent !== undefined ? { parent } : {}),
-            };
-          }),
-        },
-        null,
-        2
-      ),
-    });
-    const rows = pickOriginMatches(picked.content, allowed, many);
-    const codes = rows.map((row) => row.code);
-    return {
-      codes,
-      model: picked.model,
-      detail: {
-        phrase,
-        header,
-        via: "closed_model_pick",
-        originRole: origin.role,
-        candidates: candidates.map((c) => ({ code: c.code, name: c.name })),
-        picked: many ? codes : (codes[0] ?? null),
-        matches: Object.fromEntries(rows.map((row) => [row.code, row.match])),
-      },
-    };
-  }
   const payload = {
     phrase,
     candidates: candidates.map((c) => {
@@ -2164,8 +2118,6 @@ async function resolveClosedFacetPhrase(
     seedHits?: LexHit[];
     rejectUnderImplied?: boolean;
     termTypes?: ReadonlySet<string> | null;
-    /** Origin walks: the model pick asks this role's question about the food. */
-    origin?: { role: OriginPickRole; food: string; baseTerm: { name: string; scope: string } };
     /** English country name, when the caller passed one. */
     country?: string | null;
   } = {}
@@ -2210,7 +2162,6 @@ async function resolveClosedFacetPhrase(
       header,
       pickPool,
       options.model,
-      options.origin,
       options.country ?? null
     );
     const facets = facetsForCodes(cat, header, picked.codes, pickPool);

@@ -12,7 +12,6 @@ import {
   nearestFacetSeeds,
   systemIngredientPick,
   systemLeaf,
-  systemOriginPick,
   systemSourceCommodityPick,
   walkableDimensions,
 } from "../src/encode/facet-walk.js";
@@ -56,28 +55,10 @@ describe("FACET_WALK_SKIP_HEADERS", () => {
   });
 });
 
-describe("systemOriginPick", () => {
-  it("keeps a term only when the chosen class does not already denote it", () => {
-    const prompt = systemOriginPick("source", true, false);
-    assert.match(prompt, /that `baseTerm` does not already denote/);
-    assert.match(prompt, /with its `name` and its `scope`/);
-    assert.match(prompt, /including under another name/);
-    assert.match(prompt, /\{"code":"<code>"\|null,"match":"exact\|broad"\|null\}/);
-    assert.match(prompt, /- broad: `lookingFor` names a specific kind within this term that the term does not name\./);
-  });
-
-  it("asks the same of every term when the list allows several", () => {
-    const prompt = systemOriginPick("source", false, true);
-    assert.match(prompt, /which terms, if any, does `lookingFor` name as the plant or animal/);
-    assert.match(prompt, /remainder counts only when `lookingFor` names a kind the listed siblings do not cover/);
-    assert.match(prompt, /\{"terms":\[\{"code":"<code>","match":"exact\|broad"\}, \.\.\.\]\}/);
-    assert.doesNotMatch(prompt, /fresh denotes the raw commodity/);
-  });
-
-  it("gives the ingredient role its own pick, with the class's implied descriptors", () => {
-    const prompt = systemOriginPick("ingredient", false, false);
-    assert.equal(prompt, systemIngredientPick(false));
-    assert.match(prompt, /Pick each term that what `lookingFor` names falls under\./);
+describe("origin picks", () => {
+  it("asks for the most specific ingredient term, leaving out what the class implies", () => {
+    const prompt = systemIngredientPick(false);
+    assert.match(prompt, /For each ingredient `lookingFor` names, pick the most specific term it falls under\./);
     assert.match(prompt, /Leave out a term when every food in `baseTerm` has it\./);
     assert.match(prompt, /`implied`, the descriptors every food in the class has/);
     assert.match(prompt, /\{"terms":\[\{"code":"<code>","match":"exact\|broad"\}, \.\.\.\]\}/);
@@ -85,23 +66,20 @@ describe("systemOriginPick", () => {
     assert.match(systemIngredientPick(true), /`country`/);
   });
 
+  it("asks the same of the raw commodity the food is made from", () => {
+    const prompt = systemSourceCommodityPick(true);
+    assert.match(prompt, /names the raw commodity the food is made from/);
+    assert.match(prompt, /For each commodity `lookingFor` names, pick the most specific term it falls under\./);
+    assert.match(prompt, /Leave out a term when every food in `baseTerm` has it\./);
+    assert.match(prompt, /`country`/);
+    assert.doesNotMatch(prompt, /remainder|denote/);
+  });
+
   it("names the base term's implied descriptors by facet and term", () => {
     const labels = impliedLabels(cat, "A00AV");
     assert.ok(labels.length > 0);
     for (const label of labels) assert.match(label, /^[^:]+: \S/);
     assert.ok(labels.some((label) => /Cakes/.test(label)));
-  });
-});
-
-describe("systemSourceCommodityPick", () => {
-  it("asks for the raw commodity, and treats fresh as that commodity", () => {
-    const prompt = systemSourceCommodityPick(true, true);
-    assert.match(prompt, /raw commodities `food` is made from/);
-    assert.match(prompt, /fresh denotes the raw commodity, not a further detail/);
-    assert.match(prompt, /remainder counts only when `lookingFor` states a kind the listed siblings do not cover/);
-    assert.match(prompt, /European Union|food nomenclature/);
-    assert.match(prompt, /\{"terms":\[\{"code":"<code>","match":"exact\|broad"\}, \.\.\.\]\}/);
-    assert.doesNotMatch(prompt, /narrowest remainder/);
   });
 });
 

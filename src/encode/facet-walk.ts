@@ -93,68 +93,13 @@ ${reply}
 }
 
 /** How the picked term relates to the food in an origin walk. */
-export type OriginPickRole = "source" | "made_from" | "ingredient";
-
-const ORIGIN_TASK: Record<Exclude<OriginPickRole, "ingredient">, string> = {
-  source:
-    "which term, if any, is the plant or animal `food` comes from, that `lookingFor` states and that `baseTerm` does not already denote",
-  made_from:
-    "which term, if any, is what `food` is made from, that `lookingFor` states and that `baseTerm` does not already denote",
-};
-
-const ORIGIN_TASK_MANY: Record<Exclude<OriginPickRole, "ingredient">, string> = {
-  source:
-    "which terms, if any, does `lookingFor` name as the plant or animal `food` comes from, that `baseTerm` does not already denote",
-  made_from:
-    "which terms, if any, does `lookingFor` name as what `food` is made from, that `baseTerm` does not already denote",
-};
-
-const ORIGIN_MATCH_LINES = `- exact: this term names what \`lookingFor\` names, even if it also covers other things.
-- broad: \`lookingFor\` names a specific kind within this term that the term does not name.`;
+export type OriginPickRole = "made_from" | "ingredient";
 
 /** Reply for the origin picks: each picked term with how it matches `lookingFor`. */
-function originPickReply(many: boolean): string {
-  return many
-    ? `Reply with JSON only, listing those terms, each with its code and how it matches \`lookingFor\`, or an empty list if there are none:
+const ORIGIN_PICK_REPLY = `Reply with JSON only, listing those terms, each with its code and how it matches \`lookingFor\`, or an empty list if there are none:
 {"terms":[{"code":"<code>","match":"exact|broad"}, ...]}
-${ORIGIN_MATCH_LINES}`
-    : `Reply with JSON only, with the code of that term and how it matches \`lookingFor\`, or null if none of them is:
-{"code":"<code>"|null,"match":"exact|broad"|null}
-${ORIGIN_MATCH_LINES}`;
-}
-
-/**
- * Final pick for origin walks.
- * A repeatable facet (`many`) may name every term the phrase states.
- * A single facet names one.
- */
-export function systemOriginPick(role: OriginPickRole, withCountry = false, many = false): string {
-  if (role === "ingredient") return systemIngredientPick(withCountry);
-  const task = many ? ORIGIN_TASK_MANY[role] : ORIGIN_TASK[role];
-  const detail = many
-    ? `The remainder of a parent is the sibling that is the part of the parent the other siblings do not cover. A sibling other than the remainder counts only when \`lookingFor\` names it, and not when it adds a detail \`lookingFor\` does not name. The remainder counts only when \`lookingFor\` names a kind the listed siblings do not cover — not when they specialise that kind by adding a detail \`lookingFor\` does not name.
-
-`
-    : "";
-  const termsLine = many
-    ? "- `terms`: candidate terms, each with a `code`, a `name`, and its `parent`."
-    : "- `terms`: candidate terms, each with a `code` and a `name`.";
-  const reply = originPickReply(many);
-  return `You are an expert in food classification.
-
-Task: ${task}?
-
-${detail}Given:
-- \`food\`: the food as described.
-- \`baseTerm\`: the class already chosen for this food, with its \`name\` and its \`scope\`.
-- \`lookingFor\`: what we are trying to identify; it may be worded loosely.
-${termsLine}
-${countryParagraph(withCountry, "food")}
-A term counts only when it states a detail \`lookingFor\` names and \`baseTerm\` does not already denote. \`baseTerm\` denotes a detail when its name or scope fixes it, including under another name. A narrower kind counts only when the detail it adds is one \`baseTerm\` does not denote.
-
-${reply}
-`;
-}
+- exact: this term names what \`lookingFor\` names, even if it also covers other things.
+- broad: \`lookingFor\` names a specific kind within this term that the term does not name.`;
 
 /** Ingredient pick. The ingredient list is repeatable, so the reply lists terms. */
 export function systemIngredientPick(withCountry = false): string {
@@ -168,45 +113,29 @@ Given:
 - \`lookingFor\`: the ingredient, as the description words it.
 - \`terms\`: candidate terms, each with a \`code\`, a \`name\` and its \`parent\`.
 
-Pick each term that what \`lookingFor\` names falls under.
+For each ingredient \`lookingFor\` names, pick the most specific term it falls under.
 Leave out a term when every food in \`baseTerm\` has it.
 
-${originPickReply(true)}
+${ORIGIN_PICK_REPLY}
 `;
 }
 
-/**
- * Source-commodities pick. Its own question: the raw commodity the food is made
- * from. Fresh in a raw-commodity name is that commodity.
- */
-export function systemSourceCommodityPick(withCountry = false, many = false): string {
-  const task = many
-    ? "which terms, if any, are the raw commodities `food` is made from, that `lookingFor` states and that `baseTerm` does not already denote"
-    : "which term, if any, is the raw commodity `food` is made from, that `lookingFor` states and that `baseTerm` does not already denote";
-  const termsLine = many
-    ? "- `terms`: candidate raw commodities, each with a `code`, a `name`, and its `parent`."
-    : "- `terms`: candidate raw commodities, each with a `code` and a `name`.";
-  const reply = originPickReply(many);
-  const remainder = many
-    ? `The remainder of a parent is the sibling that is the part of the parent the other siblings do not cover. A sibling other than the remainder counts when it is the raw commodity \`lookingFor\` states. In a raw-commodity name, fresh denotes the raw commodity, not a further detail. The remainder counts only when \`lookingFor\` states a kind the listed siblings do not cover — not when they specialise that kind by adding a detail \`lookingFor\` does not name.
-
-`
-    : `In a raw-commodity name, fresh denotes the raw commodity, not a further detail.
-
-`;
+/** Source-commodities pick: the raw commodity the food is made from. */
+export function systemSourceCommodityPick(withCountry = false): string {
   return `You are an expert in food classification.
 
-Task: ${task}?
+Task: the description of a food names the raw commodity the food is made from. Pick the catalogue terms that name that commodity, to record it on the food.
 
-${remainder}Given:
-- \`food\`: the food as described.
-- \`baseTerm\`: the class already chosen for this food, with its \`name\` and its \`scope\`.
-- \`lookingFor\`: the raw commodity to identify; it may be worded loosely.
-${termsLine}
-${countryParagraph(withCountry, "food")}
-A term counts when it is the raw commodity \`lookingFor\` states and \`baseTerm\` does not already denote. \`baseTerm\` denotes a detail when its name or scope fixes it, including under another name.
+Given:
+- \`food\`: the food description.${withCountry ? "\n- `country`: the country whose food nomenclature the description uses." : ""}
+- \`baseTerm\`: the class the food is in, with its \`name\`, its \`scope\` note, and \`implied\`, the descriptors every food in the class has.
+- \`lookingFor\`: the raw commodity, as the description words it.
+- \`terms\`: candidate terms, each with a \`code\`, a \`name\` and its \`parent\`.
 
-${reply}
+For each commodity \`lookingFor\` names, pick the most specific term it falls under.
+Leave out a term when every food in \`baseTerm\` has it.
+
+${ORIGIN_PICK_REPLY}
 `;
 }
 
@@ -403,35 +332,33 @@ async function askSelect(
 }> {
   const allowed = new Set(terms.map((c) => c.code));
   if (options.originRole !== undefined && options.food !== undefined) {
-    const ingredient = options.originRole === "ingredient";
-    const listed = many || ingredient;
     const picked = await chatJson({
       model: options.model,
       system:
         options.originRole === "made_from"
-          ? systemSourceCommodityPick(hasCountry(options), many)
-          : systemOriginPick(options.originRole, hasCountry(options), many),
+          ? systemSourceCommodityPick(hasCountry(options))
+          : systemIngredientPick(hasCountry(options)),
       user: JSON.stringify(
         {
           food: options.food.input,
           baseTerm: {
             name: options.food.baseTerm,
             scope: options.food.baseScope,
-            ...(ingredient ? { implied: options.food.implied ?? [] } : {}),
+            implied: options.food.implied ?? [],
           },
           ...countryField(options),
           lookingFor: phrase,
           terms: terms.map(({ code, name, parent }) => ({
             code,
             name,
-            ...(listed && parent !== undefined ? { parent } : {}),
+            ...(parent !== undefined ? { parent } : {}),
           })),
         },
         null,
         2
       ),
     });
-    const rows = pickOriginMatches(picked.content, allowed, listed);
+    const rows = pickOriginMatches(picked.content, allowed, true);
     return {
       codes: rows.map((row) => row.code),
       model: picked.model,
