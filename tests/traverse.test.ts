@@ -10,10 +10,38 @@ import { classifySystemPrompt } from "../src/encode/classify-ladder.js";
 import { entailedProperties } from "../src/encode/entailed-properties.js";
 import {
   embeddingHitWalkSeed,
+  mergeTraversalPools,
   parseDescriptionKind,
   parseRoute,
   resolveEmbeddingWalkSeeds,
 } from "../src/encode/traverse.js";
+import type { TraverseCollectResult } from "../src/encode/types.js";
+
+describe("mergeTraversalPools", () => {
+  const pool = (candidates: TraverseCollectResult["candidates"]) =>
+    ({ candidates, walks: [], steps: [] }) as unknown as TraverseCollectResult;
+
+  it("keeps every term from both searches, each with its most informative judgement", () => {
+    const merged = mergeTraversalPools([
+      pool([
+        { code: "A034R", name: "Chocolate coated confectionery", match: "broad" },
+        { code: "A01PS", name: "Candied fruits", match: "related" },
+      ]),
+      pool([
+        { code: "A01PS", name: "Candied fruits", match: "exact" },
+        { code: "A01QE", name: "Citrus fruit peel", match: "broad" },
+      ]),
+    ]);
+    assert.deepEqual(
+      merged.candidates.map((c) => [c.code, c.match]),
+      [
+        ["A034R", "broad"],
+        ["A01PS", "exact"],
+        ["A01QE", "broad"],
+      ]
+    );
+  });
+});
 
 describe("parseRoute", () => {
   it("reads descriptionKind", () => {

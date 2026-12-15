@@ -29,7 +29,7 @@ import {
 import { chatJson, defaultModel, LlmError } from "../llm.js";
 import { vectorIndexAvailable, vectorSearchBase } from "../search/vector.js";
 import { parseClassifications } from "./answers.js";
-import { nameStatedFacets } from "./base-compare.js";
+import { nameStatedFacets, type NamedFacets } from "./base-compare.js";
 import { renderEmbeddingQuery, type EmbeddingQuery } from "./embed-query.js";
 import {
   LADDER_LABELS,
@@ -58,6 +58,8 @@ export interface TraverseOptions {
   embeddingSeedLimit?: number;
   /** English name of the country the description comes from. */
   country?: string | null;
+  /** Processes and parts already named from the full description; named here when absent. */
+  named?: NamedFacets;
 }
 
 type CandidateMatch = BaseTermCandidate["match"];
@@ -436,6 +438,21 @@ function toCandidateRefs(cat: Catalogue, raw: RawCandidate[]): BaseTermCandidate
   return [...byCode.values()];
 }
 
+/** One pool from walks over different texts of the same description. */
+export function mergeTraversalPools(
+  collections: readonly TraverseCollectResult[]
+): Pick<TraverseCollectResult, "candidates" | "walks" | "steps"> {
+  const cat = Catalogue.load();
+  return {
+    candidates: toCandidateRefs(
+      cat,
+      collections.flatMap((collection) => collection.candidates)
+    ),
+    walks: collections.flatMap((collection) => collection.walks),
+    steps: collections.flatMap((collection) => collection.steps),
+  };
+}
+
 interface WalkOptions {
   walk: WalkKind;
   seeds: string[];
@@ -707,7 +724,9 @@ export async function collectTraversalCandidates(
   const seedLimit = options.embeddingSeedLimit ?? DEFAULT_EMBEDDING_SEED_LIMIT;
   const searchEmbeddings = seedLimit > 0 && vectorIndexAvailable();
   const compareAs = input;
-  const namedPromise = nameStatedFacets(input, country, model);
+  const namedPromise = options.named !== undefined
+    ? Promise.resolve(options.named)
+    : nameStatedFacets(input, country, model);
   const wholeSystem = routeWalkSystem(country !== null);
   const rendered = searchEmbeddings
     ? await renderEmbeddingQuery(compareAs, country, model)

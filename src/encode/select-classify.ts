@@ -16,12 +16,7 @@ import {
   itemGiven,
 } from "./classify-ladder.js";
 import { entailedProperties } from "./entailed-properties.js";
-import type {
-  AuditEntry,
-  BaseTermCandidate,
-  CandidateFit,
-  DescriptionKind,
-} from "./types.js";
+import type { AuditEntry, BaseTermCandidate, CandidateFit } from "./types.js";
 
 /** Shared classify ladder (classify-ladder.ts), asked over the whole recall pool. */
 function systemSelectClassify(withCountry: boolean): string {
@@ -80,10 +75,7 @@ export async function assessSelectClassify(
   pool: BaseTermCandidate[],
   options: {
     model?: string;
-    descriptionKind?: DescriptionKind | null;
     country?: string | null;
-    treatments?: readonly string[];
-    parts?: readonly string[];
   } = {}
 ): Promise<AssessSelectClassifyResult> {
   const audit: AuditEntry[] = [];
@@ -92,16 +84,10 @@ export async function assessSelectClassify(
     return { byCode: new Map(), audit };
   }
 
-  const descriptionKind = options.descriptionKind ?? null;
   const country = options.country ?? null;
-  const treatments = options.treatments ?? [];
-  const parts = options.parts ?? [];
   const payload = {
     item: food,
-    ...(treatments.length > 0 ? { treatments } : {}),
-    ...(parts.length > 0 ? { parts } : {}),
     ...(country !== null ? { country } : {}),
-    ...(descriptionKind !== null ? { descriptionKind } : {}),
     terms: pool.map((c) => classifyCandidatePayload(c)),
   };
 
@@ -120,7 +106,6 @@ export async function assessSelectClassify(
     detail: {
       model,
       food,
-      ...(descriptionKind !== null ? { descriptionKind } : {}),
       candidateCount: pool.length,
       classifications: pool.map((c) => ({
         code: c.code,
@@ -134,16 +119,13 @@ export async function assessSelectClassify(
 }
 
 export function systemProductKind(withCountry: boolean): string {
-  return `You are an expert in food classification.
+  return `You are an expert in food classification for dietary exposure assessment.
 
-Task: choose the term that best describes this food. None of these terms contains another.
+Your task is to choose which of \`terms\` names most closely what type of food \`item\` is, by its nature rather than by what it was obtained from.
 
 Given:
 ${itemGiven(withCountry)}
-- \`processes\`, if included: processes the description states. Each has a \`name\` and a \`rule\`. The rule says when that process creates a new food, and for which foods. For any other food the process stays a process of that food.
-- \`terms\`: the catalogue terms to choose from. ${TERM_FIELDS_GIVEN} ${TERM_NOTE_GIVEN}
-
-Apply a process rule only when this food is one of the foods the rule names.
+- \`terms\`: catalogue terms, each a type of food that \`item\` is. None contains another. ${TERM_FIELDS_GIVEN} ${TERM_NOTE_GIVEN}
 
 Reply with JSON only:
 {"code":"<code>"}
@@ -162,7 +144,6 @@ export async function pickProductKind(
   options: {
     model?: string;
     country?: string | null;
-    processes?: readonly { name: string; rule: string }[];
   } = {}
 ): Promise<PickProductKindResult> {
   const audit: AuditEntry[] = [];
@@ -176,11 +157,9 @@ export async function pickProductKind(
   const allowed = new Set(terms.map((c) => c.code));
   const cat = Catalogue.load();
   const country = options.country ?? null;
-  const processes = options.processes ?? [];
   const payload = {
     item: food,
     ...(country !== null ? { country } : {}),
-    ...(processes.length > 0 ? { processes } : {}),
     terms: terms.map((c) => {
       const note = classifyScopeNote(cat, c.code);
       return { ...candidatePayload(c), ...(note !== undefined ? { note } : {}) };

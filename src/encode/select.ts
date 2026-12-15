@@ -90,12 +90,6 @@ export interface SelectOptions {
   model?: string;
   /** English name of the country the description comes from. */
   country?: string | null;
-  /** Words taken out of the input, each stating a treatment applied to it. */
-  treatments?: readonly string[];
-  /** Words taken out of the input, each stating parts it includes or leaves out. */
-  parts?: readonly string[];
-  /** Conditional table rule for each process the description states. */
-  processes?: readonly { name: string; rule: string }[];
 }
 
 export interface SelectResult {

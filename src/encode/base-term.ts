@@ -10,15 +10,16 @@ import { Catalogue } from "../catalogue.js";
 import { resolveCountry } from "../country.js";
 import { searchTerms } from "../search/lexical.js";
 import { sameContentTokenSet } from "../search/content-match.js";
-import { LlmError } from "../llm.js";
+import { defaultModel, LlmError } from "../llm.js";
 import { formatFoodEx2Code } from "./foodex2-code.js";
 import { evaluateLexicalAccept } from "./lexical-accept.js";
-import { processTableFact, type NamedFacets } from "./base-compare.js";
+import { nameStatedFacets, type NamedFacets } from "./base-compare.js";
+import { withoutProcesses } from "./nature.js";
 import type { DescriptionKind } from "./types.js";
 import { phrasesLeft, splitDescription } from "./phrases.js";
 import { assignResiduals, isDishKind } from "./residuals.js";
 import { isCompositeFood, scoreTraversalCandidates } from "./select.js";
-import { collectTraversalCandidates } from "./traverse.js";
+import { collectTraversalCandidates, mergeTraversalPools } from "./traverse.js";
 import type { AuditEntry, BaseTermRef, EncodeOk, EncodeResult } from "./types.js";
 
 /**
@@ -250,23 +251,42 @@ export async function encodeBaseTerm(
   }
 
   try {
-    const collected = await collectTraversalCandidates(input, {
-      model: options.model,
-      country,
-      ...(options.embeddingSeedLimit !== undefined
-        ? { embeddingSeedLimit: options.embeddingSeedLimit }
-        : {}),
-    });
-    audit.push(...collected.audit);
-
+    const named = await nameStatedFacets(input, country, options.model?.trim() || defaultModel());
+    const plain = withoutProcesses(input, named.processes);
+    const texts = plain.text === input ? [input] : [input, plain.text];
+    const collections = await Promise.all(
+      texts.map((text) =>
+        collectTraversalCandidates(text, {
+          model: options.model,
+          country,
+          named,
+          ...(options.embeddingSeedLimit !== undefined
+            ? { embeddingSeedLimit: options.embeddingSeedLimit }
+            : {}),
+        })
+      )
+    );
+    for (const collection of collections) audit.push(...collection.audit);
+    const collected = mergeTraversalPools(collections);
     const candidates = collected.candidates;
+    const foundBy = (index: number) => new Set(collections[index]!.candidates.map((c) => c.code));
+    const onlyIn = (index: number, other: number) =>
+      [...foundBy(index)].filter((code) => !foundBy(other).has(code));
     audit.push({
       step: "candidate_pool",
       detail: {
         traversalCount: candidates.length,
+        ...(collections.length > 1
+          ? {
+              plainText: plain.text,
+              removed: plain.removed,
+              ...(plain.unworded.length > 0 ? { unworded: plain.unworded } : {}),
+              fullOnly: onlyIn(0, 1),
+              plainOnly: onlyIn(1, 0),
+            }
+          : {}),
       },
     });
-
     if (candidates.length === 0) {
       return {
         status: "rejected",
@@ -276,17 +296,11 @@ export async function encodeBaseTerm(
       };
     }
 
-    const processes = (collected.named?.processes ?? []).flatMap((process) => {
-      const fact = processTableFact(Catalogue.load(), process.code);
-      return fact === null ? [] : [fact];
-    });
     const selection = await scoreTraversalCandidates(input, candidates, {
       model: options.model,
       country,
-      processes,
     });
     audit.push(...selection.audit);
-
     const { pick, pickKind } = selection;
 
     if (pick === null) {
@@ -307,7 +321,7 @@ export async function encodeBaseTerm(
       walks: collected.walks,
       steps: collected.steps,
     });
-    return withFacets(input, base, options, country, split, selection.minorFoods, collected.named);
+    return withFacets(input, base, options, country, split, selection.minorFoods, named);
   } catch (err: unknown) {
     return rejectFromError(err, audit);
   }

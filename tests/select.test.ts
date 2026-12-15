@@ -279,8 +279,8 @@ describe("product-kind prompt", () => {
     assert.equal(match.includes(itemGiven(true)), true);
     assert.equal(kind.includes(TERM_NOTE_GIVEN), true);
     assert.equal(match.includes(TERM_NOTE_GIVEN), true);
-    assert.equal(kind.includes("best describes this food"), true);
-    assert.equal(kind.includes("Apply a process rule only when this food is one of the foods the rule names."), true);
+    assert.equal(kind.includes("what type of food `item` is, by its nature rather than by what it was obtained from"), true);
+    assert.equal(kind.includes("processes"), false);
   });
 });
 
