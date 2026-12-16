@@ -7,6 +7,7 @@ import {
 } from "../src/encode/source-walk.js";
 import {
   addedIngredientSystem,
+  madeFromAfterNoIngredient,
   parseAddedNames,
   systemAddedIngredient,
   systemMinorIngredient,
@@ -127,7 +128,8 @@ describe("parseAddedNames", () => {
 
   it("asks for the ingredients the phrase names", () => {
     const prompt = systemAddedIngredient(true);
-    assert.match(prompt, /list the ingredients of the food that `phrase` names/);
+    assert.match(prompt, /list the ingredients that `phrase` names explicitly/);
+    assert.doesNotMatch(prompt, /of the food that/);
     assert.match(prompt, /`country`/);
     assert.doesNotMatch(prompt, /baseTerm/);
     assert.match(prompt, /\{"added":\["<name>",\.\.\.\]\}/);
@@ -142,5 +144,13 @@ describe("parseAddedNames", () => {
     assert.equal(addedIngredientSystem("s", false), systemAddedIngredient(false));
     assert.equal(addedIngredientSystem("c", false), systemAddedIngredient(false));
     assert.equal(addedIngredientSystem(null, false), systemAddedIngredient(false));
+  });
+
+  it("looks up made-from after an empty answer only off composites", () => {
+    assert.equal(madeFromAfterNoIngredient("s"), false);
+    assert.equal(madeFromAfterNoIngredient("c"), false);
+    assert.equal(madeFromAfterNoIngredient("r"), true);
+    assert.equal(madeFromAfterNoIngredient("d"), true);
+    assert.equal(madeFromAfterNoIngredient(null), true);
   });
 });

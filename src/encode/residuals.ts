@@ -3578,9 +3578,12 @@ Reply with JSON only, naming each ingredient in English, or an empty list if \`p
 `;
 }
 
-/** The ingredients `phrase` names. */
+/**
+ * The ingredients `phrase` names. What a food's name implies without stating
+ * it is the defining-contents step's job, so a dish name is not its recipe.
+ */
 export function systemAddedIngredient(withCountry: boolean): string {
-  return ingredientListPrompt("list the ingredients of the food that `phrase` names", withCountry);
+  return ingredientListPrompt("list the ingredients that `phrase` names explicitly", withCountry);
 }
 
 /**
@@ -3599,6 +3602,15 @@ export function addedIngredientSystem(baseTermType: string | null, withCountry: 
   return baseTermType === "r" || baseTermType === "d"
     ? systemMinorIngredient(withCountry)
     : systemAddedIngredient(withCountry);
+}
+
+/**
+ * Whether a phrase that names no ingredient is still looked up as what the food
+ * is made from. On a composite (s, c) that lookup searches the ingredient facet
+ * again, so it would overrule the empty answer.
+ */
+export function madeFromAfterNoIngredient(baseTermType: string | null): boolean {
+  return baseTermType !== "s" && baseTermType !== "c";
 }
 
 /** The non-empty names in the reply, without repeats; anything else is no name. */
@@ -3700,7 +3712,7 @@ async function collectSlotCandidates(
   }
   if (addition.names.length > 0) {
     for (const facet of added) keepFacetCandidate(ctx, facet, candidates);
-  } else {
+  } else if (madeFromAfterNoIngredient(ctx.baseTermType)) {
     const origin = await placeOrigin(ctx, phrase, "made_from", false, attempts, false);
     for (const facet of origin.facets) keepFacetCandidate(ctx, facet, candidates);
   }
