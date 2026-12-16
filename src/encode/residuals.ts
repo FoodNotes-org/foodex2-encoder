@@ -290,7 +290,7 @@ Task: list candidates, which are ingredients and processes of the described food
 Tests:
 1. Defining: every food called by that name has the candidate.
 2. Distinguishing: a \`genus\` is not expected to have the candidate.
-3. Unstated: \`description\` does not state the candidate explicitly.
+3. Unstated: \`description\` does not state the candidate, either by name or as part of a process it names.
 
 Reply with JSON only:
 {"candidates":[{"phrase":"<phrase>","kind":"ingredient"|"process","reasoning":"<how the candidate fares on each test>","defining":true|false,"distinguishing":true|false,"unstated":true|false},...]}`;

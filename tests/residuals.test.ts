@@ -36,6 +36,7 @@ import {
   parseGapOmitted,
   parseGapProperties,
   systemAttributeSlots,
+  systemDefiningContents,
   phraseCoveredByFortification,
   dropFortificationRestatements,
   isRemainderName,
@@ -1094,6 +1095,15 @@ describe("definition gate", () => {
     assert.match(prompt, /says anything about the food that `baseTerm` does not already say/);
     assert.match(prompt, /\{"adds":true\|false\}/);
     assert.doesNotMatch(prompt, /`description`/);
+  });
+});
+
+describe("systemDefiningContents", () => {
+  it("counts what a named process carries as stated", () => {
+    assert.match(
+      systemDefiningContents(),
+      /Unstated: `description` does not state the candidate, either by name or as part of a process it names\./
+    );
   });
 });
 
