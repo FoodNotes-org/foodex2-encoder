@@ -145,30 +145,25 @@ Reply with JSON only:
 `;
 }
 
-/** The fewest differentiae that, with the genus, still denote the same foods. */
-export function systemShortestDefinition(): string {
-  return `You are an expert in food classification.
+/** Whether a chosen descriptor says more than the base term already does. */
+export function systemDescriptorAdds(): string {
+  return `You are an expert in food classification for dietary exposure assessment.
 
-${DEFINITION_CONTEXT}
-
-Goal: the shortest definition that denotes the same foods.
+Your task is to decide whether \`descriptor\` says anything about the food that \`baseTerm\` does not already say.
 
 Given:
-- \`genus\`: the class, with its \`name\`, its \`scope\` note, and \`implied\`, the descriptors it carries by definition, each with its \`scope\` note.
-- \`differentiae\`: descriptors, each with a \`code\`, a \`name\` preceded by its facet, and its \`scope\` note.
+- \`baseTerm\`: the catalogue class the food has been placed in, with its \`name\`, its \`note\`, and \`implied\`: the descriptors it carries by definition.
+- \`descriptor\`: a catalogue descriptor chosen for this food, with its \`name\`, for some a \`note\`, and its \`list\`: the list's \`name\` and \`role\`.
 
-Your task: return the smallest set of these differentiae that, with the genus, denotes exactly the foods that the genus with all of them denotes.
-
-Reply with JSON only, keeping all codes when none can go:
-{"keep":["<code>",...]}
+Reply with JSON only:
+{"adds":true|false}
 `;
 }
 
-/** Offered codes the reply keeps; null when the reply has no `keep` list. */
-export function parseKeptCodes(content: unknown, offered: ReadonlySet<string>): string[] | null {
-  const keep = body(content).keep;
-  if (!Array.isArray(keep)) return null;
-  return [...new Set(stringList(keep).filter((code) => offered.has(code)))];
+/** The answer to the adds question; null when it is not a boolean. */
+export function parseAdds(content: unknown): boolean | null {
+  const value = body(content).adds;
+  return typeof value === "boolean" ? value : null;
 }
 
 /** For each descriptor already chosen, the words of the description that state it. */

@@ -13,10 +13,10 @@ import {
   bareFortifiedFacet,
   buildClosedPickPool,
   cleanupFacets,
-  definitionGatePayload,
+  baseTermPayload,
+  descriptorPayload,
   dropBroaderInFacet,
   dropIncludedDescriptors,
-  treatmentWithNewState,
   decideF26,
   facetDimensionCodeForTerm,
   facetDimensions,
@@ -63,7 +63,7 @@ import {
   wordsWithin,
   type FortificationClaim,
 } from "../src/encode/residuals.js";
-import { parseKeptCodes, systemShortestDefinition } from "../src/encode/dish-route.js";
+import { parseAdds, systemDescriptorAdds } from "../src/encode/dish-route.js";
 import type { FacetDescriptorRef } from "../src/encode/types.js";
 
 const cat = Catalogue.load();
@@ -1049,34 +1049,20 @@ describe("definition gate", () => {
     { header: "F26", code: "A07XE", name: "Other" },
   ];
 
-  it("offers every descriptor but generic-term by term code, named with its facet", () => {
-    const gate = definitionGatePayload(cat, "A02NG", "Yoghurt, cow milk, plain", nectar);
-    const payload = gate?.payload;
-    assert.deepEqual(
-      payload?.differentiae.map((item) => item.code),
-      ["F04.A0EXH", "F09.A0EXH", "A077L", "A0F6C", "A07SE"]
-    );
-    assert.equal(gate?.keys.get("A077L"), "F10.A077L");
-    assert.equal(gate?.keys.get("F09.A0EXH"), "F09.A0EXH");
-    assert.equal(payload?.differentiae[1]?.name, "Fortification-agent: Calcium");
-    assert.equal(payload?.genus.name, "Yoghurt, cow milk, plain");
-    assert.match(payload?.genus.scope ?? "", /plain yoghurt/);
+  it("shows the base term with its full note and what it implies", () => {
+    const base = baseTermPayload(cat, "A02CF", "Coalfish");
+    assert.equal(base.name, "Coalfish");
+    assert.match(base.note, /part consumed\/analysed is not specified/);
+    const fishMeat = base.implied.find((item) => item.name === "Part-nature: Fish meat (as part-nature)");
+    assert.match(fishMeat?.note ?? "", /entire cleaned fish/);
   });
 
-  it("shows the genus with its full scope note and what it implies", () => {
-    const gate = definitionGatePayload(cat, "A02CF", "Coalfish", [
-      { header: "F20", code: "A07QM", name: "W/o bone" },
-      { header: "F20", code: "A07QP", name: "W/o entrails" },
-    ]);
-    assert.match(gate?.payload.genus.scope ?? "", /part consumed\/analysed is not specified/);
-    const fishMeat = gate?.payload.genus.implied.find(
-      (item) => item.name === "Part-nature: Fish meat (as part-nature)"
-    );
-    assert.match(fishMeat?.scope ?? "", /entire cleaned fish/);
-  });
-
-  it("is not asked with fewer than two descriptors", () => {
-    assert.equal(definitionGatePayload(cat, "A02NG", "Yoghurt", nectar.slice(4)), null);
+  it("shows a descriptor with its note and its list's role", () => {
+    const descriptor = descriptorPayload(cat, { header: "F09", code: "A0EXH", name: "Calcium" });
+    assert.equal(descriptor.name, "Calcium");
+    assert.equal(descriptor.list.name, "Fortification-agent");
+    assert.ok(descriptor.list.role.length > 0);
+    assert.ok(!descriptor.list.role.includes(". "));
   });
 
   it("drops only offered descriptors, and never generic-term", () => {
@@ -1096,27 +1082,17 @@ describe("definition gate", () => {
     );
   });
 
-  it("keeps a physical-division treatment together with a physical state", () => {
-    const slicing = { header: "F28", code: "A07KV", name: "Slicing" };
-    const slices = { header: "F03", code: "A06JA", name: "Slices, steaks or other flat cuts" };
-    const frying = { header: "F28", code: "A07GR", name: "Frying" };
-    assert.deepEqual(treatmentWithNewState(cat, [frying, slicing, slices]), ["F28.A07KV", "F03.A06JA"]);
-    assert.deepEqual(treatmentWithNewState(cat, [frying, slices]), []);
-    assert.deepEqual(treatmentWithNewState(cat, [slicing, frying]), []);
+  it("reads the adds answer, and null when it is not a boolean", () => {
+    assert.equal(parseAdds({ adds: true }), true);
+    assert.equal(parseAdds({ adds: false }), false);
+    assert.equal(parseAdds({ adds: "no" }), null);
+    assert.equal(parseAdds(null), null);
   });
 
-  it("reads the kept codes that were offered, and null without a keep list", () => {
-    const offered = new Set(["F10.A077K", "F10.A0CQD"]);
-    assert.deepEqual(parseKeptCodes({ keep: ["F10.A0CQD", "F28.A07MM", "F10.A0CQD"] }, offered), ["F10.A0CQD"]);
-    assert.deepEqual(parseKeptCodes({ keep: [] }, offered), []);
-    assert.equal(parseKeptCodes({ codes: ["F10.A0CQD"] }, offered), null);
-    assert.equal(parseKeptCodes(null, offered), null);
-  });
-
-  it("asks for the smallest set that denotes the same foods", () => {
-    const prompt = systemShortestDefinition();
-    assert.match(prompt, /denotes exactly the foods that the genus with all of them denotes/);
-    assert.match(prompt, /\{"keep":\["<code>",\.\.\.\]\}/);
+  it("asks whether the descriptor says anything the base term does not", () => {
+    const prompt = systemDescriptorAdds();
+    assert.match(prompt, /says anything about the food that `baseTerm` does not already say/);
+    assert.match(prompt, /\{"adds":true\|false\}/);
     assert.doesNotMatch(prompt, /`description`/);
   });
 });

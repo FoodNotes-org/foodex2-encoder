@@ -58,13 +58,13 @@ import {
   systemDefaultDifferentia,
   parseDescriptorWords,
   parseDishIngredients,
-  parseKeptCodes,
+  parseAdds,
   parseOfferedCodes,
   systemDescriptorWords,
   systemDishRecall,
   systemDishSelection,
   systemDishIngredients,
-  systemShortestDefinition,
+  systemDescriptorAdds,
 } from "./dish-route.js";
 import {
   dropNumericRestatements,
@@ -111,9 +111,6 @@ const RAW_INTENDED_USE = new Map([
 const F21 = "F21";
 const F09 = "F09";
 const F10 = "F10";
-const F03 = "F03";
-/** Process group "Physical division / dimension reduction": slicing, dicing, mincing, grinding… */
-const PHYSICAL_DIVISION = "A07KS";
 /** Qualitative-info leaf: fortifying agents have been added, none named. */
 const F10_FORTIFIED = "A0F6C";
 /** Processes that say foods were combined: Mixing, Blending. */
@@ -2398,47 +2395,37 @@ function recordedKey(facet: { header: string; code: string }): string {
   return `${facet.header}.${facet.code}`;
 }
 
-export interface DefinitionGatePayload {
-  genus: { name: string; scope: string; implied: Array<{ name: string; scope: string }> };
-  differentiae: Array<{ code: string; name: string; scope: string }>;
+export interface BaseTermPayload {
+  name: string;
+  note: string;
+  implied: Array<{ name: string; note?: string }>;
 }
 
-/**
- * The definition the gate judges: the base term and every recorded descriptor
- * but Generic-term, which says how far the base covers the food. Null when
- * fewer than two descriptors are left, as nothing can then overlap.
- * Each descriptor goes by its term code; the facet prefix is added only when
- * one term sits in two facets, as the prefixes made the replies less stable.
- * `keys` maps each code shown back to the recorded descriptor.
- */
-export function definitionGatePayload(
-  cat: Catalogue,
-  baseCode: string,
-  baseName: string,
-  facets: readonly FacetDescriptorRef[]
-): { payload: DefinitionGatePayload; keys: Map<string, string> } | null {
-  const offered = facets.filter((facet) => facet.header !== F26);
-  if (offered.length < 2) return null;
-  const keys = new Map<string, string>();
-  const differentiae = offered.map((facet) => {
-    const shared = offered.some((other) => other !== facet && other.code === facet.code);
-    const code = shared ? recordedKey(facet) : facet.code;
-    keys.set(code, recordedKey(facet));
-    return {
-      code,
-      name: `${cat.facetCategory(facet.header)?.label ?? facet.header}: ${facet.name}`,
-      scope: genusScope(cat.term(facet.code)?.scopeNote),
-    };
-  });
+/** The base term as the adds question sees it: name, note and implied descriptors. */
+export function baseTermPayload(cat: Catalogue, baseCode: string, baseName: string): BaseTermPayload {
   const implied = cat.impliedFacets(baseCode).map((key) => {
     const [header, code] = key.split(".");
+    const note = (cat.term(code!)?.scopeNote ?? "").trim();
     return {
       name: `${cat.facetCategory(header!)?.label ?? header}: ${cat.term(code!)?.name ?? code}`,
-      scope: (cat.term(code!)?.scopeNote ?? "").trim(),
+      ...(note ? { note } : {}),
     };
   });
-  const scope = (cat.term(baseCode)?.scopeNote ?? "").trim();
-  return { payload: { genus: { name: baseName, scope, implied }, differentiae }, keys };
+  return { name: baseName, note: (cat.term(baseCode)?.scopeNote ?? "").trim(), implied };
+}
+
+/** A chosen descriptor as the adds question sees it, with its list's role. */
+export function descriptorPayload(
+  cat: Catalogue,
+  facet: FacetDescriptorRef
+): { name: string; note?: string; list: { name: string; role: string } } {
+  const note = cat.term(facet.code)?.scopeNote?.trim();
+  const category = cat.facetCategory(facet.header);
+  return {
+    name: facet.name,
+    ...(note ? { note } : {}),
+    list: { name: category?.label ?? facet.header, role: firstSentence(category?.scopeNote) },
+  };
 }
 
 /**
@@ -2461,54 +2448,41 @@ export function dropIncludedDescriptors(
 }
 
 /**
- * A physical-division treatment and a physical state, when both are present.
- * EFSA guidance 5.9 asks for the treatment and the new physical state it made,
- * so neither one states the other.
+ * Drop each descriptor that says nothing the base term does not already say.
+ * Redundancy between descriptors of one facet is cleanup's job; descriptors of
+ * different facets each answer their own question, so neither is asked about
+ * the other. Generic-term is never asked, and a descriptor kept beside a more
+ * precise source stays whatever the reply says.
  */
-export function treatmentWithNewState(
-  cat: Catalogue,
-  facets: readonly FacetDescriptorRef[]
-): string[] {
-  const hierarchy = cat.facetCategory(F28)?.hierarchyCode;
-  if (hierarchy === undefined) return [];
-  const treatments = facets.filter(
-    (facet) => facet.header === F28 && cat.isAncestor(PHYSICAL_DIVISION, facet.code, hierarchy)
-  );
-  const states = facets.filter((facet) => facet.header === F03);
-  if (treatments.length === 0 || states.length === 0) return [];
-  return [...treatments, ...states].map(recordedKey);
-}
-
-/**
- * Drop each descriptor the rest of the code already states. A descriptor kept
- * beside a more precise source stays whatever the reply says.
- */
-async function askShortestDefinition(
+async function askDescriptorsAdd(
   ctx: PlaceContext,
   facets: FacetDescriptorRef[]
 ): Promise<{ facets: FacetDescriptorRef[]; detail: Record<string, unknown> } | null> {
-  const gate = definitionGatePayload(ctx.cat, ctx.baseCode, ctx.baseName, facets);
-  if (gate === null) return null;
-  const asked = await chatJson({
-    model: ctx.model,
-    system: systemShortestDefinition(),
-    user: JSON.stringify(gate.payload, null, 2),
-  });
-  const kept = parseKeptCodes(asked.content, new Set(gate.keys.keys()));
-  if (kept === null) return { facets, detail: { model: asked.model, keep: null } };
-  const keep = new Set(kept.map((code) => gate.keys.get(code)!));
-  for (const key of treatmentWithNewState(ctx.cat, facets)) keep.add(key);
+  const offered = facets.filter((facet) => facet.header !== F26 && !ctx.protectedFacets.has(recordedKey(facet)));
+  if (offered.length === 0) return null;
+  const baseTerm = baseTermPayload(ctx.cat, ctx.baseCode, ctx.baseName);
+  const asked = await Promise.all(
+    offered.map(async (facet) => {
+      const reply = await chatJson({
+        model: ctx.model,
+        system: systemDescriptorAdds(),
+        user: JSON.stringify({ baseTerm, descriptor: descriptorPayload(ctx.cat, facet) }, null, 2),
+      });
+      return { key: recordedKey(facet), model: reply.model, adds: parseAdds(reply.content) };
+    })
+  );
   const applied = dropIncludedDescriptors(
     facets,
-    [...gate.keys.values()].filter((key) => !keep.has(key) && !ctx.protectedFacets.has(key))
+    asked.filter((a) => a.adds === false).map((a) => a.key)
   );
   for (const facet of applied.dropped) ctx.seenCodes.delete(recordedKey(facet));
   ctx.facets = applied.facets;
   return {
     facets: applied.facets,
     detail: {
-      model: asked.model,
-      keep: [...keep],
+      model: asked[0]!.model,
+      asked: asked.map(({ key, adds }) => ({ key, adds })),
+      keep: applied.facets.filter((facet) => facet.header !== F26).map(recordedKey),
       drop: applied.dropped.map((facet) => ({ header: facet.header, code: facet.code, name: facet.name })),
     },
   };
@@ -3456,7 +3430,7 @@ async function finishResiduals(
     });
   }
 
-  const gated = await askShortestDefinition(ctx, cleaned.facets);
+  const gated = await askDescriptorsAdd(ctx, cleaned.facets);
   if (gated !== null) {
     audit.push({ step: "residuals_definition_gate", detail: gated.detail });
   }
