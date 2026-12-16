@@ -11,7 +11,6 @@
  */
 
 import { Catalogue } from "../catalogue.js";
-import { countryParagraph } from "../country.js";
 import { chatJson } from "../llm.js";
 import { facetCardinality } from "../rules/index.js";
 import { vectorIndexAvailable, vectorSearchFacets } from "../search/vector.js";
@@ -364,28 +363,43 @@ async function askSelect(
 }
 
 /**
- * Across facets: which of the candidate terms are true of the phrase.
- * A list marked single contributes at most one term.
+ * Across facets: which of the candidate terms the phrase states, each in the
+ * role of its list. What the food's name only implies is not stated.
  */
-function systemStatedFacets(withCountry: boolean): string {
-  return `You are an expert in food classification.
+export function systemStatedFacets(withCountry: boolean): string {
+  return `You are an expert in food classification for dietary exposure assessment.
 
-Your given inputs:
-- \`description\`: the food being coded.
-- \`phrase\`: one thing that description says about that food.
-- \`terms\`: catalogue terms that may be true of the phrase. Each has a \`code\`, a \`name\`, the \`list\` it belongs to and, for some, a \`note\`. \`single\` is true when that list can contribute only one term.
-${countryParagraph(withCountry, "description")}
-Your task is to decide which terms, if any, are true of the phrase. From a list with \`single\` true, include at most one term.
+Your task is to decide which of \`terms\` \`phrase\` states about the food that \`description\` describes, each in the role its list gives it.
+Read \`phrase\` in the sense it has in \`description\`.
 
-Reply with JSON only, listing the codes of those terms, or an empty list if there are none:
+Given:
+- \`description\`: the food being coded.${withCountry ? "\n- `country`: the country whose food nomenclature the description uses." : ""}
+- \`baseTerm\`: the catalogue class the food has been placed in, with its \`name\` and \`note\`.
+- \`phrase\`: words from \`description\`.
+- \`terms\`: catalogue terms found for \`phrase\`. Each has a \`code\`, a \`name\`, for some a \`note\`, and its \`list\`: the list's \`name\` and \`role\`, the catalogue's description of what the list records. \`single\` true means the list contributes at most one term.
+
+Reply with JSON only, listing the codes of the terms \`phrase\` states, or an empty list if it states none:
 {"codes":["<code>",...]}
 `;
 }
 
+export type StatedFacetTerm = {
+  code: string;
+  name: string;
+  note?: string;
+  list: { name: string; role: string };
+  single: boolean;
+};
+
 export async function selectStatedFacet(
   phrase: string,
-  terms: Array<{ code: string; name: string; list: string; note?: string; single?: boolean }>,
-  options: { model: string; description: string; country?: string | null }
+  terms: StatedFacetTerm[],
+  options: {
+    model: string;
+    description: string;
+    country?: string | null;
+    baseTerm: { name: string; note: string };
+  }
 ): Promise<{ codes: string[]; model: string }> {
   const allowed = new Set(terms.map((t) => t.code));
   const country = options.country ?? null;
@@ -397,6 +411,7 @@ export async function selectStatedFacet(
       {
         description: options.description,
         ...(withCountry ? { country } : {}),
+        baseTerm: options.baseTerm,
         phrase,
         terms,
       },

@@ -5,8 +5,11 @@ import {
   chooseSourceLevel,
   systemSourceMatch,
 } from "../src/encode/source-walk.js";
+import { Catalogue } from "../src/catalogue.js";
+import { systemStatedFacets } from "../src/encode/facet-walk.js";
 import {
   addedIngredientSystem,
+  facetSelectTerms,
   madeFromAfterNoIngredient,
   parseAddedNames,
   systemAddedIngredient,
@@ -144,6 +147,25 @@ describe("parseAddedNames", () => {
     assert.equal(addedIngredientSystem("s", false), systemAddedIngredient(false));
     assert.equal(addedIngredientSystem("c", false), systemAddedIngredient(false));
     assert.equal(addedIngredientSystem(null, false), systemAddedIngredient(false));
+  });
+
+  it("asks which terms the phrase states, in each list's role", () => {
+    const prompt = systemStatedFacets(true);
+    assert.match(prompt, /which of `terms` `phrase` states about the food/);
+    assert.match(prompt, /in the role its list gives it/);
+    assert.match(prompt, /in the sense it has in `description`/);
+    assert.match(prompt, /`baseTerm`/);
+    assert.match(prompt, /`country`/);
+    assert.doesNotMatch(systemStatedFacets(false), /`country`/);
+  });
+
+  it("gives each candidate its list's role", () => {
+    const cat = Catalogue.load();
+    const [term] = facetSelectTerms(cat, [{ header: "F06", code: "A06XJ", name: "In vegetable oil" }]);
+    assert.equal(term!.code, "F06.A06XJ");
+    assert.equal(term!.list.name, cat.facetCategory("F06")?.label);
+    assert.ok(term!.list.role.length > 0);
+    assert.ok(cat.facetCategory("F06")!.scopeNote!.replace(/\s+/g, " ").trim().startsWith(term!.list.role));
   });
 
   it("looks up made-from after an empty answer only off composites", () => {

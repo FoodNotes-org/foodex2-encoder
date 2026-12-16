@@ -44,6 +44,7 @@ import {
   hierarchyDescriptorsHeldBack,
   resolveFacetWalk,
   selectStatedFacet,
+  type StatedFacetTerm,
   type FacetPickExtra,
   type FacetWalkFood,
 } from "./facet-walk.js";
@@ -3484,21 +3485,23 @@ function impliedNamed(cat: Catalogue, baseCode: string): Array<{ key: string; na
   });
 }
 
-function facetSelectTerms(
-  cat: Catalogue,
-  facets: FacetDescriptorRef[]
-): Array<{ code: string; name: string; list: string; note?: string; single: boolean }> {
+export function facetSelectTerms(cat: Catalogue, facets: FacetDescriptorRef[]): StatedFacetTerm[] {
   return facets.map((facet) => {
     const note = cat.term(facet.code)?.scopeNote?.trim();
-    const list = cat.facetCategory(facet.header)?.label ?? facet.header;
+    const category = cat.facetCategory(facet.header);
     return {
       code: `${facet.header}.${facet.code}`,
       name: facet.name,
-      list,
-      single: facetCardinality(facet.header)?.flag !== "repeatable",
       ...(note ? { note } : {}),
+      list: { name: category?.label ?? facet.header, role: firstSentence(category?.scopeNote) },
+      single: facetCardinality(facet.header)?.flag !== "repeatable",
     };
   });
+}
+
+/** A facet category's role: the first sentence of its scope note. */
+function firstSentence(text: string | null | undefined): string {
+  return (text ?? "").replace(/\s+/g, " ").trim().split(/(?<=\.)\s/)[0] ?? "";
 }
 
 /**
@@ -3829,26 +3832,17 @@ async function placeAttributeSlot(
       ? { phrase, placed: "freeText", ...unplaced, candidates: listed, attempts }
       : { phrase, placed: "none", ...unplaced, candidates: listed, attempts };
   }
-  const onlyHeader = candidates[0]!.header;
-  const oneRepeatableList =
-    candidates.every((facet) => facet.header === onlyHeader) &&
-    facetCardinality(onlyHeader)?.flag === "repeatable";
-  let model: string | undefined;
-  let chosen: FacetDescriptorRef[];
-  if (!oneRepeatableList && candidates.length > 1) {
-    const picked = await selectStatedFacet(phrase, facetSelectTerms(ctx.cat, candidates), {
-      model: ctx.model,
-      description: ctx.input,
-      country: ctx.country,
-    });
-    model = picked.model;
-    chosen = limitFacetSelection(picked.codes, candidates);
-    if (chosen.length === 0) {
-      const unplaced = unplacedAttribute(ctx, phrase);
-      return { phrase, placed: "none", ...unplaced, pick: picked.codes, candidates: listed, attempts, model };
-    }
-  } else {
-    chosen = candidates;
+  const picked = await selectStatedFacet(phrase, facetSelectTerms(ctx.cat, candidates), {
+    model: ctx.model,
+    description: ctx.input,
+    country: ctx.country,
+    baseTerm: { name: ctx.baseName, note: ctx.cat.term(ctx.baseCode)?.scopeNote?.trim() ?? "" },
+  });
+  const model: string | undefined = picked.model;
+  let chosen = limitFacetSelection(picked.codes, candidates);
+  if (chosen.length === 0) {
+    const unplaced = unplacedAttribute(ctx, phrase);
+    return { phrase, placed: "none", ...unplaced, pick: picked.codes, candidates: listed, attempts, model };
   }
   const choice = orChoiceFacets(ctx, phrase);
   if (choice !== null) {
