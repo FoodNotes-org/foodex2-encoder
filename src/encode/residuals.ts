@@ -1027,11 +1027,11 @@ function acceptClosedDescriptor(
 }
 
 /** True when code is a proper descendant of an implied descriptor of the same header. */
-function narrowerThanImplied(
+export function narrowerThanImplied(
   cat: Catalogue,
   header: string,
   code: string,
-  implied: Set<string>
+  implied: ReadonlySet<string> | readonly string[]
 ): boolean {
   return impliedRelation(catalogueLookup(cat), header, code, [...implied]) === "narrower";
 }
@@ -2458,8 +2458,33 @@ async function askDescriptorsAdd(
   ctx: PlaceContext,
   facets: FacetDescriptorRef[]
 ): Promise<{ facets: FacetDescriptorRef[]; detail: Record<string, unknown> } | null> {
-  const offered = facets.filter((facet) => facet.header !== F26 && !ctx.protectedFacets.has(recordedKey(facet)));
-  if (offered.length === 0) return null;
+  const eligible = facets.filter(
+    (facet) => facet.header !== F26 && !ctx.protectedFacets.has(recordedKey(facet))
+  );
+  // Narrower than an implied descriptor already adds detail; the gate must not drop it.
+  const heldBack: FacetDescriptorRef[] = [];
+  const offered: FacetDescriptorRef[] = [];
+  for (const facet of eligible) {
+    if (narrowerThanImplied(ctx.cat, facet.header, facet.code, ctx.implied)) heldBack.push(facet);
+    else offered.push(facet);
+  }
+  if (offered.length === 0) {
+    if (heldBack.length === 0) return null;
+    return {
+      facets,
+      detail: {
+        asked: [],
+        heldBack: heldBack.map((facet) => ({
+          header: facet.header,
+          code: facet.code,
+          name: facet.name,
+          reason: "narrower_than_implied",
+        })),
+        keep: facets.filter((facet) => facet.header !== F26).map(recordedKey),
+        drop: [],
+      },
+    };
+  }
   const baseTerm = baseTermPayload(ctx.cat, ctx.baseCode, ctx.baseName);
   const asked = await Promise.all(
     offered.map(async (facet) => {
@@ -2482,6 +2507,16 @@ async function askDescriptorsAdd(
     detail: {
       model: asked[0]!.model,
       asked: asked.map(({ key, adds }) => ({ key, adds })),
+      ...(heldBack.length > 0
+        ? {
+            heldBack: heldBack.map((facet) => ({
+              header: facet.header,
+              code: facet.code,
+              name: facet.name,
+              reason: "narrower_than_implied",
+            })),
+          }
+        : {}),
       keep: applied.facets.filter((facet) => facet.header !== F26).map(recordedKey),
       drop: applied.dropped.map((facet) => ({ header: facet.header, code: facet.code, name: facet.name })),
     },

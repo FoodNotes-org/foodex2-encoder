@@ -17,6 +17,7 @@ import {
   descriptorPayload,
   dropBroaderInFacet,
   dropIncludedDescriptors,
+  narrowerThanImplied,
   decideF26,
   facetDimensionCodeForTerm,
   facetDimensions,
@@ -1095,6 +1096,13 @@ describe("definition gate", () => {
     assert.match(prompt, /says anything about the food that `baseTerm` does not already say/);
     assert.match(prompt, /\{"adds":true\|false\}/);
     assert.doesNotMatch(prompt, /`description`/);
+  });
+
+  it("treats Candying as narrower than Candied fruits' implied preserving with sugars", () => {
+    const implied = new Set(cat.impliedFacets("A01PS"));
+    assert.equal(narrowerThanImplied(cat, "F28", "A07JR", implied), true);
+    assert.equal(narrowerThanImplied(cat, "F28", "A07JQ", implied), false);
+    assert.equal(narrowerThanImplied(cat, "F28", "A07HP", implied), false);
   });
 });
 
