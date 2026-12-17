@@ -5,6 +5,7 @@ import { catalogueLookup } from "../src/rules/catalogue-lookup.js";
 import { REPORTING_HIERARCHY } from "../src/rules/check.js";
 import {
   FACET_ONLY_ROWS,
+  isTable22Process,
   judgeTreatment,
   NEW_FOOD_TREATMENTS,
   TREATMENT_PRIORITY,
@@ -97,6 +98,12 @@ for (const [treatment, food, kind, label] of CASES) {
     assert.equal(judgeTreatment(lookup, treatment, food).kind, kind);
   });
 }
+
+test("isTable22Process: chocolate coating yes, candying no", () => {
+  assert.equal(isTable22Process(lookup, "A07HP"), true);
+  assert.equal(isTable22Process(lookup, "A07JR"), false);
+  assert.equal(isTable22Process(lookup, "A07JQ"), false);
+});
 
 test("Table 6: canned outranks smoked, salted outranks dried; brining is 'in brine'", () => {
   const rank = (code: string) => treatmentPriority(lookup, code);

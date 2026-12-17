@@ -2,21 +2,23 @@
  * For a foodstuff: name the processes the description states, from the whole
  * catalogue process list. A stated process that is in guidance Tables 4 and 5
  * (rules/efsa-processes.yaml) is then judged on whether, for this food, it makes
- * a different kind of food; that process stays in the description. Every other
- * stated process is taken out of the description the base is matched against
- * and passed on as a treatment, unless a catalogue group that already implies
- * it is this food. The model names the words that state each process, and code
- * cuts them out. Separately, the parts the description says the food includes
- * or leaves out (with skin, drained) are named from the catalogue part list,
- * cut out the same way, and passed on as parts. The original description is
- * what the facets are read from. A dish or a mix is not handled here.
+ * a different kind of food; that process stays in the description. A Table 22
+ * process is always taken out and passed on as a treatment. Any other stated
+ * process is taken out the same way, unless a catalogue group that already
+ * implies it is this food. The model names the words that state each process,
+ * and code cuts them out. Separately, the parts the description says the food
+ * includes or leaves out (with skin, drained) are named from the catalogue
+ * part list, cut out the same way, and passed on as parts. The original
+ * description is what the facets are read from. A dish or a mix is not handled
+ * here.
  */
 
 import { Catalogue, DEFAULT_HIERARCHY, isInExposureTree } from "../catalogue.js";
+import { catalogueLookup } from "../rules/catalogue-lookup.js";
 import { isHierarchyTerm } from "../rules/check.js";
 import { countryParagraph } from "../country.js";
 import { chatJson } from "../llm.js";
-import { NEW_FOOD_TREATMENTS } from "../rules/processes.js";
+import { isTable22Process, NEW_FOOD_TREATMENTS } from "../rules/processes.js";
 
 const PROCESS_HIERARCHY = "process";
 const PART_HIERARCHY = "partcon";
@@ -377,13 +379,17 @@ async function chooseProcessGroup(
   };
 }
 
-/** Treatments to take out of the description. A treatment the chosen group already covers stays. */
+/**
+ * Treatments to take out of the description. A treatment the chosen group
+ * already covers stays, except Table 22 treatments, which always come out.
+ */
 export function processesToSetAside(
   stated: readonly StatedProcess[],
-  covered: readonly string[]
+  covered: readonly string[],
+  table22: ReadonlySet<string> = new Set()
 ): StatedProcess[] {
   const keep = new Set(covered);
-  return stated.filter((process) => !keep.has(process.code));
+  return stated.filter((process) => table22.has(process.code) || !keep.has(process.code));
 }
 
 /** Part phrases to cut, once each. A phrase that overlaps words stating a kept process stays. */
@@ -591,7 +597,11 @@ async function resolveTreatments(
     groupModel = otherChoice.model ?? groupModel;
   }
 
-  const aside = processesToSetAside(others, processGroup?.processes ?? []);
+  const lookup = catalogueLookup(cat);
+  const table22 = new Set(
+    others.filter((process) => isTable22Process(lookup, process.code)).map((process) => process.code)
+  );
+  const aside = processesToSetAside(others, processGroup?.processes ?? [], table22);
 
   return {
     aside,

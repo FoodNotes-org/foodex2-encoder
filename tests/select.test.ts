@@ -289,6 +289,17 @@ describe("product-kind prompt", () => {
     assert.equal(classifySystemPrompt({ answerKey: "fit", withCountry: true }).includes(words), true);
   });
 
+  it("does not bring process-table rules into the final pick or the rating prompt", () => {
+    const kind = systemProductKind(true);
+    const match = classifySystemPrompt({ answerKey: "fit", withCountry: true });
+    for (const prompt of [kind, match]) {
+      assert.equal(prompt.includes("Tables 4"), false);
+      assert.equal(prompt.includes("Table 22"), false);
+      assert.equal(prompt.includes("process rule"), false);
+      assert.equal(/\brule\b/.test(prompt) && prompt.includes("creates a new food"), false);
+    }
+  });
+
   it("gives a group its members and leaves them out for a term without children", () => {
     const cat = Catalogue.load();
     const spreads = productKindPayload(cat, { code: "A04MN", name: "Fruit / vegetable spreads and similar" } as BaseTermCandidate);

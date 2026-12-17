@@ -18,6 +18,7 @@ import {
   termsImplyingProcess,
   type StatedProcess,
 } from "../src/encode/base-compare.js";
+import { withoutProcesses } from "../src/encode/nature.js";
 
 const cat = Catalogue.load();
 const allowed = processCodes(cat);
@@ -71,6 +72,7 @@ describe("newFoodCandidates", () => {
 describe("processesToSetAside", () => {
   const freezing: StatedProcess = { code: "A07KQ", phrase: "frozen" };
   const pasteurisation: StatedProcess = { code: "A07HV", phrase: "pasteurized" };
+  const coating: StatedProcess = { code: "A07HP", phrase: "chocolate-coated" };
 
   it("takes out a table 22 treatment the chosen group does not cover", () => {
     assert.deepEqual(processesToSetAside([freezing, pasteurisation], []), [
@@ -81,6 +83,13 @@ describe("processesToSetAside", () => {
 
   it("keeps a treatment the chosen group already covers", () => {
     assert.deepEqual(processesToSetAside([freezing, pasteurisation], ["A07KQ"]), [pasteurisation]);
+  });
+
+  it("still takes out a Table 22 treatment when the chosen group covers it", () => {
+    assert.deepEqual(
+      processesToSetAside([coating, freezing], ["A07HP", "A07KQ"], new Set(["A07HP"])),
+      [coating]
+    );
   });
 });
 
@@ -208,5 +217,80 @@ describe("groups offered for a treatment", () => {
   it("never offers a term that is not reportable (Potato boiled)", () => {
     const codes = termsImplyingProcess(cat, "A07GL").map((group) => group.code);
     assert.equal(codes.includes("A011P"), false);
+  });
+});
+
+/**
+ * Stage contracts for "search text from process tables" (plan 17 Dec).
+ * Given named processes, the strip that builds compareAs is deterministic.
+ * The Tables 4/5 "does it make a new food for this food" step may still call
+ * a model; these tests take that verdict as an input.
+ */
+describe("search text from process tables", () => {
+  const description = "candied citrus peel, chocolate-coated";
+  const candying: StatedProcess = { code: "A07JR", phrase: "candied" };
+  const coating: StatedProcess = { code: "A07HP", phrase: "chocolate-coated" };
+  const stated = [candying, coating];
+
+  it("treats candying as a Tables 4/5 candidate and coating as not", () => {
+    const candidates = newFoodCandidates(cat, stated).map((c) => c.code);
+    assert.deepEqual(candidates, ["A07JR"]);
+  });
+
+  it("builds compareAs by keeping a nature process and setting Table 22 coating aside", () => {
+    const nature = [candying];
+    const others = stated.filter((p) => !nature.some((n) => n.code === p.code));
+    const aside = processesToSetAside(others, [], new Set(["A07HP"]));
+    assert.deepEqual(
+      aside.map((p) => p.code),
+      ["A07HP"]
+    );
+    const phrases = aside.flatMap((p) => (p.phrase === null ? [] : [p.phrase]));
+    assert.deepEqual(removePhrases(description, phrases), {
+      text: "candied citrus peel",
+      removed: ["chocolate-coated"],
+    });
+  });
+
+  it("sets coating aside even when a chocolate-coated group already covers it", () => {
+    const others = [coating];
+    const aside = processesToSetAside(others, ["A07HP"], new Set(["A07HP"]));
+    assert.deepEqual(
+      aside.map((p) => p.code),
+      ["A07HP"]
+    );
+    assert.deepEqual(removePhrases(description, ["chocolate-coated"]), {
+      text: "candied citrus peel",
+      removed: ["chocolate-coated"],
+    });
+  });
+
+  it("keeps the named-process list complete when only the search text changes", () => {
+    const nature = [candying];
+    const others = [coating];
+    const aside = processesToSetAside(others, []);
+    const named = [...nature, ...others];
+    assert.deepEqual(
+      named.map((p) => p.code),
+      ["A07JR", "A07HP"]
+    );
+    assert.equal(
+      named.some((p) => p.code === "A07HP"),
+      true,
+      "coating stays available for residuals"
+    );
+    assert.equal(
+      aside.some((p) => p.code === "A07HP"),
+      true,
+      "coating is set aside from the search text"
+    );
+  });
+
+  it("stripping every process (the old plain text) loses the candying words", () => {
+    assert.deepEqual(withoutProcesses(description, stated), {
+      text: "citrus peel",
+      removed: ["candied", "chocolate-coated"],
+      unworded: [],
+    });
   });
 });

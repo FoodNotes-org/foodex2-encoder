@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { describe, it } from "node:test";
 import { encodeBaseTerm, MAX_ENCODE_INPUT_CHARS } from "../src/encode/base-term.js";
 import { toUserEncodeResult } from "../src/encode/user-result.js";
@@ -55,5 +56,13 @@ describe("encodeBaseTerm input bounds", () => {
     } else {
       assert.equal(result.status, "ok");
     }
+  });
+
+  it("walks one compareAs text, not a full-plus-plain dual search", () => {
+    const source = fs.readFileSync(new URL("../src/encode/base-term.ts", import.meta.url), "utf8");
+    assert.match(source, /resolveBaseCompare/);
+    assert.doesNotMatch(source, /withoutProcesses/);
+    assert.doesNotMatch(source, /mergeTraversalPools/);
+    assert.doesNotMatch(source, /fullOnly|plainOnly/);
   });
 });

@@ -50,6 +50,11 @@ export const TREATMENT_PRIORITY: readonly PriorityRow[] = TABLES.priority;
 const NEW_FOOD_BY_CODE = new Map(NEW_FOOD_TREATMENTS.map((row) => [row.code, row]));
 const FACET_ONLY_CODES = new Set(FACET_ONLY_ROWS.flatMap((row) => row.codes));
 
+/** True when the treatment, or a parent of it, is listed in guidance Table 22. */
+export function isTable22Process(lookup: TermLookup, treatment: string): boolean {
+  return processChain(lookup, treatment).some((code) => FACET_ONLY_CODES.has(code));
+}
+
 export type TreatmentVerdict =
   /** Tables 4/5 row whose foods include this one. */
   | { kind: "new_food"; row: string; source: "validator" | "ours" }
