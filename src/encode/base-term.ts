@@ -15,7 +15,7 @@ import { formatFoodEx2Code } from "./foodex2-code.js";
 import { evaluateLexicalAccept } from "./lexical-accept.js";
 import { resolveBaseCompare, type NamedFacets } from "./base-compare.js";
 import type { DescriptionKind } from "./types.js";
-import { phrasesLeft, splitDescription } from "./phrases.js";
+import { splitDescription } from "./phrases.js";
 import { assignResiduals, isDishKind } from "./residuals.js";
 import { isCompositeFood, scoreTraversalCandidates } from "./select.js";
 import { collectTraversalCandidates } from "./traverse.js";
@@ -63,9 +63,8 @@ export interface EncodeBaseTermOptions {
   /** False uses the legacy residual path. Default is attribute slots. */
   facetSlots?: boolean;
   /**
-   * Read the description once: split it into phrases, and take descriptors
-   * only from what each phrase states beyond the base term. Not for dishes.
-   * Default true, except on the legacy residual path.
+   * Read the description once: split it into phrases for facet assignment.
+   * Not for dishes. Default true, except on the legacy residual path.
    */
   phrases?: boolean;
   /** Dishes too are read as phrases, with their name's defining contents added. Under test. */
@@ -78,22 +77,22 @@ interface Split {
   country: string;
 }
 
-/** What each phrase states beyond the base term, as attribute slots; null on the old route. */
+/**
+ * Attribute slots from the split description; null on the old route.
+ * Every phrase is recalled; implied facets and the adds gate select for precision.
+ */
 async function leftoverSlots(
-  input: string,
   base: Omit<EncodeOk, "facets" | "freeText" | "code">,
   split: Split | null,
-  model: string | undefined,
   oneRoute: boolean
 ): Promise<string[] | null> {
   if (split === null || (!oneRoute && isDishKind(base.descriptionKind ?? null))) return null;
   const { model: splitModel, phrases } = await split.result;
-  const left = await phrasesLeft(input, split.country, base.baseTerm.code, phrases, model);
   base.audit.push({
     step: "phrases",
-    detail: { splitModel, leftModel: left.model, phrases: left.phrases },
+    detail: { splitModel, phrases: phrases.map((phrase) => ({ phrase, left: true })) },
   });
-  return left.phrases.filter((entry) => entry.left).map((entry) => entry.phrase);
+  return [...phrases];
 }
 
 async function withFacets(
@@ -115,7 +114,7 @@ async function withFacets(
   }
 
   try {
-    const slots = await leftoverSlots(input, base, split, options.model, options.oneRoute === true);
+    const slots = await leftoverSlots(base, split, options.oneRoute === true);
     const assigned = await assignResiduals(input, base.baseTerm, {
       model: options.model,
       fit: base.fit ?? null,
@@ -126,7 +125,7 @@ async function withFacets(
       ...(options.facetSlots === false ? { facetSlots: false } : {}),
       ...(slots !== null ? { attributeSlots: slots } : {}),
       ...(options.oneRoute === true ? { oneRoute: true } : {}),
-      ...(slots === null && named !== undefined && named !== null ? { named } : {}),
+      ...(named !== undefined && named !== null ? { named } : {}),
     });
     base.audit.push(...assigned.audit);
     if (assigned.status === "rejected") {

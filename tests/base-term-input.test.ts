@@ -65,4 +65,11 @@ describe("encodeBaseTerm input bounds", () => {
     assert.doesNotMatch(source, /mergeTraversalPools/);
     assert.doesNotMatch(source, /fullOnly|plainOnly/);
   });
+
+  it("sends every split phrase to facet assignment; does not filter by genus", () => {
+    const source = fs.readFileSync(new URL("../src/encode/base-term.ts", import.meta.url), "utf8");
+    assert.doesNotMatch(source, /phrasesLeft/);
+    assert.match(source, /Every phrase is recalled/);
+    assert.match(source, /\.\.\.\(named !== undefined && named !== null \? \{ named \} : \{\}\)/);
+  });
 });
