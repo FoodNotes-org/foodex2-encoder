@@ -22,7 +22,7 @@ import {
   shelfCandidates,
   sameNatureMayApply,
 } from "../src/encode/select.js";
-import { otherSiblingFields, systemProductKind } from "../src/encode/select-classify.js";
+import { otherSiblingFields, productKindPayload, systemProductKind } from "../src/encode/select-classify.js";
 import { TERM_NOTE_GIVEN, classifySystemPrompt, itemGiven } from "../src/encode/classify-ladder.js";
 import type { BaseTermCandidate, CandidateFit } from "../src/encode/types.js";
 import { descriptionKindForPick } from "../src/encode/base-term.js";
@@ -281,6 +281,21 @@ describe("product-kind prompt", () => {
     assert.equal(match.includes(TERM_NOTE_GIVEN), true);
     assert.equal(kind.includes("what type of food `item` is, by its nature rather than by what it was obtained from"), true);
     assert.equal(kind.includes("processes"), false);
+  });
+
+  it("describes directSubcategories in the same words as the matching prompt", () => {
+    const words = "`directSubcategories`, if included, are the names of its direct subclasses.";
+    assert.equal(systemProductKind(true).includes(words), true);
+    assert.equal(classifySystemPrompt({ answerKey: "fit", withCountry: true }).includes(words), true);
+  });
+
+  it("gives a group its members and leaves them out for a term without children", () => {
+    const cat = Catalogue.load();
+    const spreads = productKindPayload(cat, { code: "A04MN", name: "Fruit / vegetable spreads and similar" } as BaseTermCandidate);
+    assert.equal(spreads.directSubcategories?.includes("Jam of fruit / vegetables"), true);
+    assert.equal(spreads.directSubcategories?.includes("Marmalade"), true);
+    const generic = productKindPayload(cat, { code: "A025J", name: "Cooked sausages (generic)" } as BaseTermCandidate);
+    assert.equal("directSubcategories" in generic, false);
   });
 });
 

@@ -125,11 +125,31 @@ Your task is to choose which of \`terms\` names most closely what type of food \
 
 Given:
 ${itemGiven(withCountry)}
-- \`terms\`: catalogue terms, each a type of food that \`item\` is. None contains another. ${TERM_FIELDS_GIVEN} ${TERM_NOTE_GIVEN}
+- \`terms\`: catalogue terms, each a type of food that \`item\` is. None contains another. ${TERM_FIELDS_GIVEN} \`directSubcategories\`, if included, are the names of its direct subclasses. ${TERM_NOTE_GIVEN}
 
 Reply with JSON only:
 {"code":"<code>"}
 `;
+}
+
+/** Names of a term's direct subclasses, without deprecated terms. */
+export function directSubcategories(cat: Catalogue, code: string): string[] {
+  return cat
+    .children(code, DEFAULT_HIERARCHY)
+    .filter((child) => !cat.isDeprecated(child))
+    .map((child) => cat.term(child)?.name)
+    .filter((name): name is string => name != null && name.trim() !== "");
+}
+
+/** One term as the final pick sees it: code, name, direct subclasses and note. */
+export function productKindPayload(cat: Catalogue, candidate: BaseTermCandidate) {
+  const subcategories = directSubcategories(cat, candidate.code);
+  const note = classifyScopeNote(cat, candidate.code);
+  return {
+    ...candidatePayload(candidate),
+    ...(subcategories.length > 0 ? { directSubcategories: subcategories } : {}),
+    ...(note !== undefined ? { note } : {}),
+  };
 }
 
 export interface PickProductKindResult {
@@ -160,10 +180,7 @@ export async function pickProductKind(
   const payload = {
     item: food,
     ...(country !== null ? { country } : {}),
-    terms: terms.map((c) => {
-      const note = classifyScopeNote(cat, c.code);
-      return { ...candidatePayload(c), ...(note !== undefined ? { note } : {}) };
-    }),
+    terms: terms.map((c) => productKindPayload(cat, c)),
   };
 
   const { content, model } = await chatJson({
