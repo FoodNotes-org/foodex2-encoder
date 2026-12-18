@@ -38,6 +38,7 @@ import {
   parseGapProperties,
   systemAttributeSlots,
   systemDefiningContents,
+  definingLists,
   phraseCoveredByFortification,
   dropFortificationRestatements,
   isRemainderName,
@@ -527,15 +528,18 @@ describe("parseDifferentiae", () => {
 describe("parseDefiningContents", () => {
   it("keeps only candidates that pass all three tests", () => {
     const pass = { defining: true, distinguishing: true, unstated: true };
-    const { candidates, kept } = parseDefiningContents({
-      candidates: [
-        { phrase: " Chili peppers ", kind: "ingredient", reasoning: " Chorizo is seasoned with them. ", ...pass },
-        { phrase: "Garlic", kind: "ingredient", reasoning: "", ...pass, defining: false },
-        { phrase: "Pan-frying", kind: "process", ...pass, unstated: false },
-        { phrase: "Pork", kind: "source", ...pass },
-        { phrase: "", kind: "ingredient", ...pass },
-      ],
-    });
+    const { candidates, kept } = parseDefiningContents(
+      {
+        candidates: [
+          { phrase: " Chili peppers ", list: "Ingredient", reasoning: " Chorizo is seasoned with them. ", ...pass },
+          { phrase: "Garlic", list: "Ingredient", reasoning: "", ...pass, defining: false },
+          { phrase: "Pan-frying", list: "Process", ...pass, unstated: false },
+          { phrase: "Bone-in", list: "Part-nature", ...pass },
+          { phrase: "", list: "Ingredient", ...pass },
+        ],
+      },
+      cat
+    );
     assert.deepEqual(
       candidates.map((c) => c.phrase),
       ["Chili peppers", "Garlic", "Pan-frying"]
@@ -544,7 +548,7 @@ describe("parseDefiningContents", () => {
       { phrase: "Chili peppers", kind: "ingredient", reasoning: "Chorizo is seasoned with them.", ...pass },
     ]);
     assert.equal("reasoning" in candidates[1]!, false);
-    assert.deepEqual(parseDefiningContents(null), { candidates: [], kept: [] });
+    assert.deepEqual(parseDefiningContents(null, cat), { candidates: [], kept: [] });
   });
 });
 
@@ -1112,6 +1116,22 @@ describe("systemDefiningContents", () => {
       systemDefiningContents(),
       /Unstated: `description` does not state the candidate, either by name or as part of a process it names\./
     );
+  });
+
+  it("tests a name by the qualifier a food without the candidate would need", () => {
+    assert.match(
+      systemDefiningContents(),
+      /Defining: a food without the candidate could not be called by that name without a qualifier\./
+    );
+  });
+
+  it("offers the ingredient and process lists with their roles", () => {
+    const lists = definingLists(cat);
+    assert.deepEqual(
+      lists.map((list) => list.name),
+      ["Ingredient", "Process"]
+    );
+    assert.ok(lists.every((list) => list.role.startsWith("This facet")));
   });
 });
 

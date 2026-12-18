@@ -271,9 +271,24 @@ Reply with JSON only:
 `;
 }
 
+/** The facets a name's defining contents may fill, and the property kind each places as. */
+const DEFINING_LISTS: ReadonlyArray<{ header: string; kind: "ingredient" | "process" }> = [
+  { header: "F04", kind: "ingredient" },
+  { header: "F28", kind: "process" },
+];
+
+/** Each list the defining-contents step offers, with its role: the first sentence of the facet's note. */
+export function definingLists(cat: Catalogue): Array<{ name: string; role: string }> {
+  return DEFINING_LISTS.map(({ header }) => {
+    const category = cat.facetCategory(header);
+    return { name: category?.label ?? header, role: firstSentence(category?.scopeNote) };
+  });
+}
+
 /**
- * Candidate ingredients and processes of the named food, each judged on three
- * tests. Code keeps those that pass all three (see parseDefiningContents).
+ * Candidate contents of the named food that the ingredient or process list
+ * records, each judged on three tests. Code keeps those that pass all three
+ * (see parseDefiningContents).
  */
 export function systemDefiningContents(): string {
   return `You are an expert in food classification.
@@ -283,17 +298,18 @@ Context: a food description from \`country\` is being expressed as a definition 
 Given:
 - \`description\`: the food description: the name of a food, possibly with what was done to it or added to it.
 - \`country\`: the country whose food nomenclature the description uses.
+- \`lists\`: the two catalogue lists a candidate can belong to, each with its \`name\` and its \`role\`.
 - \`genus\`: the class the food has been placed in, with its \`name\`, its \`scope\` note, and \`implied\`, the descriptors every food in the class has.
 
-Task: list candidates, which are ingredients and processes of the described food, and judge each candidate against the three tests below. Use your knowledge of what the food is.
+Task: list candidates, which are characteristics of the described food that one of \`lists\` records, and judge each candidate against the three tests below. Use your knowledge of what the food is.
 
 Tests:
-1. Defining: every food called by that name has the candidate.
+1. Defining: a food without the candidate could not be called by that name without a qualifier.
 2. Distinguishing: a \`genus\` is not expected to have the candidate.
 3. Unstated: \`description\` does not state the candidate, either by name or as part of a process it names.
 
 Reply with JSON only:
-{"candidates":[{"phrase":"<phrase>","kind":"ingredient"|"process","reasoning":"<how the candidate fares on each test>","defining":true|false,"distinguishing":true|false,"unstated":true|false},...]}`;
+{"candidates":[{"phrase":"<phrase>","list":"<list name>","reasoning":"<how the candidate fares on each test>","defining":true|false,"distinguishing":true|false,"unstated":true|false},...]}`;
 }
 
 export interface DefiningCandidate {
@@ -305,8 +321,14 @@ export interface DefiningCandidate {
   unstated: boolean;
 }
 
-/** Every well-formed candidate, and those that pass all three tests. */
-export function parseDefiningContents(content: unknown): { candidates: DefiningCandidate[]; kept: DefiningCandidate[] } {
+/** Every well-formed candidate, and those that pass all three tests. A candidate on no offered list is dropped. */
+export function parseDefiningContents(
+  content: unknown,
+  cat: Catalogue
+): { candidates: DefiningCandidate[]; kept: DefiningCandidate[] } {
+  const kindOf = new Map(
+    DEFINING_LISTS.map(({ header, kind }) => [(cat.facetCategory(header)?.label ?? header).toLowerCase(), kind])
+  );
   const body = content !== null && typeof content === "object" ? (content as Record<string, unknown>) : {};
   const raw = Array.isArray(body.candidates) ? body.candidates : [];
   const candidates: DefiningCandidate[] = [];
@@ -314,11 +336,12 @@ export function parseDefiningContents(content: unknown): { candidates: DefiningC
     if (entry === null || typeof entry !== "object") continue;
     const c = entry as Record<string, unknown>;
     const phrase = typeof c.phrase === "string" ? c.phrase.trim() : "";
-    if (phrase === "" || (c.kind !== "ingredient" && c.kind !== "process")) continue;
+    const kind = typeof c.list === "string" ? kindOf.get(c.list.trim().toLowerCase()) : undefined;
+    if (phrase === "" || kind === undefined) continue;
     const reasoning = typeof c.reasoning === "string" ? c.reasoning.trim() : "";
     candidates.push({
       phrase,
-      kind: c.kind,
+      kind,
       ...(reasoning !== "" ? { reasoning } : {}),
       defining: c.defining === true,
       distinguishing: c.distinguishing === true,
@@ -4366,6 +4389,7 @@ async function askDefiningContents(
       {
         description,
         ...(ctx.country !== null ? { country: ctx.country } : {}),
+        lists: definingLists(ctx.cat),
         genus: {
           name: ctx.baseName,
           scope: genusScope(ctx.cat.term(ctx.baseCode)?.scopeNote),
@@ -4376,7 +4400,7 @@ async function askDefiningContents(
       2
     ),
   });
-  const { candidates, kept } = parseDefiningContents(asked.content);
+  const { candidates, kept } = parseDefiningContents(asked.content, ctx.cat);
   audit.push({ step: "residuals_defining", detail: { model: asked.model, description, candidates } });
   return kept.map(({ phrase, kind }): GapProperty => ({ phrase, kind }));
 }
