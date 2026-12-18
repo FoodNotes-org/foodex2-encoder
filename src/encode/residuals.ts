@@ -3074,10 +3074,14 @@ async function placeFacetsPass(
   const food = walkFood(ctx);
   const attempts: Record<string, unknown>[] = [];
   const rejectUnderImplied = onMiss === "drop";
-  const walkAccept = (header: string, code: string): boolean =>
-    acceptClosedDescriptor(ctx.cat, header, code, ctx.implied, {
-      rejectUnderImplied,
-    }) === "keep";
+  // Implied descriptors stay on offer, so a property the base term already says
+  // can be matched to them and dropped rather than to a neighbouring descriptor.
+  const walkAccept = (header: string, code: string): boolean => {
+    const verdict = acceptClosedDescriptor(ctx.cat, header, code, ctx.implied, { rejectUnderImplied });
+    return verdict === "keep" || verdict === "restate";
+  };
+  const restatesImplied = (facet: FacetDescriptorRef): boolean =>
+    acceptClosedDescriptor(ctx.cat, facet.header, facet.code, ctx.implied) === "restate";
   const pass: FacetsPass = {
     property,
     onMiss,
@@ -3131,6 +3135,7 @@ async function placeFacetsPass(
     });
     attempts.push(picked.detail);
     let droppedRaw = false;
+    const implied: FacetDescriptorRef[] = [];
     for (const code of picked.codes) {
       if (code === "made_from" || code === "added") {
         if (isCategoryMember(ctx.descriptionKind, code)) pass.member = true;
@@ -3150,6 +3155,10 @@ async function placeFacetsPass(
           droppedRaw = true;
           continue;
         }
+        if (restatesImplied(facet)) {
+          implied.push(facet);
+          continue;
+        }
         if (addFacet(ctx, facet)) pass.placed.push(facet);
       }
     }
@@ -3157,7 +3166,11 @@ async function placeFacetsPass(
       attempts.push({ via: "origin_skipped", reason: "role_facet", originKinds: pass.originKinds });
       pass.originKinds = [];
     }
-    if (droppedRaw && pass.placed.length === 0 && pass.originKinds.length === 0 && !pass.member) {
+    const unplaced = pass.placed.length === 0 && pass.originKinds.length === 0 && !pass.member;
+    if (implied.length > 0 && unplaced) {
+      return settle({ phrase, kind, placed: "dropped", reason: "already_implied", implied, attempts });
+    }
+    if (droppedRaw && unplaced) {
       return settle({ phrase, kind, placed: "none", reason: "raw_on_rpc", attempts });
     }
     return pass;
@@ -3176,7 +3189,10 @@ async function placeFacetsPass(
       country: ctx.country,
     });
     attempts.push(process.detail);
-    const recordedProcess = process.facets.filter((facet) => addFacet(ctx, facet));
+    const impliedProcess = process.facets.filter(restatesImplied);
+    const recordedProcess = process.facets
+      .filter((facet) => !restatesImplied(facet))
+      .filter((facet) => addFacet(ctx, facet));
     if (recordedProcess.length > 0) {
       return settle({
         phrase,
@@ -3186,6 +3202,9 @@ async function placeFacetsPass(
         ...(recordedProcess.length > 1 ? { facets: recordedProcess } : {}),
         attempts,
       });
+    }
+    if (impliedProcess.length > 0) {
+      return settle({ phrase, kind, placed: "dropped", reason: "already_implied", implied: impliedProcess, attempts });
     }
     if (process.facets.some((facet) => rawNoHeatOnRawCommodity(ctx.baseTermType, facet))) {
       return settle({ phrase, kind, placed: "none", reason: "raw_on_rpc", attempts });
@@ -3206,7 +3225,10 @@ async function placeFacetsPass(
       country: ctx.country,
     });
     attempts.push(walked.detail);
-    const recorded = walked.facets.filter((facet) => addFacet(ctx, facet));
+    const impliedOther = walked.facets.filter(restatesImplied);
+    const recorded = walked.facets
+      .filter((facet) => !restatesImplied(facet))
+      .filter((facet) => addFacet(ctx, facet));
     if (recorded.length > 0) {
       return settle({
         phrase,
@@ -3217,6 +3239,9 @@ async function placeFacetsPass(
         ...(recorded.length > 1 ? { facets: recorded } : {}),
         attempts,
       });
+    }
+    if (impliedOther.length > 0) {
+      return settle({ phrase, kind, placed: "dropped", reason: "already_implied", implied: impliedOther, attempts });
     }
     if (walked.facets.some((facet) => rawNoHeatOnRawCommodity(ctx.baseTermType, facet))) {
       return settle({ phrase, kind, placed: "none", reason: "raw_on_rpc", attempts });
