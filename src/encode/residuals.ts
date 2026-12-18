@@ -301,7 +301,7 @@ Given:
 - \`lists\`: the two catalogue lists a candidate can belong to, each with its \`name\` and its \`role\`.
 - \`genus\`: the class the food has been placed in, with its \`name\`, its \`scope\` note, and \`implied\`, the descriptors every food in the class has.
 
-Task: list candidates, which are characteristics of the described food that one of \`lists\` records, and judge each candidate against the three tests below. Use your knowledge of what the food is.
+Task: list candidates, each a single characteristic of the described food and not a disjunction, that one of \`lists\` records, and judge each candidate against the three tests below. Use your knowledge of what the food is.
 
 Tests:
 1. Defining: a food without the candidate could not be called by that name without a qualifier.

@@ -1125,6 +1125,10 @@ describe("systemDefiningContents", () => {
     );
   });
 
+  it("asks for one characteristic per candidate, never a disjunction", () => {
+    assert.match(systemDefiningContents(), /each a single characteristic of the described food and not a disjunction/);
+  });
+
   it("offers the ingredient and process lists with their roles", () => {
     const lists = definingLists(cat);
     assert.deepEqual(
