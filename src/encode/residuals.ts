@@ -287,7 +287,7 @@ export function definingLists(cat: Catalogue): Array<{ name: string; role: strin
 
 /**
  * Candidate contents of the named food that the ingredient or process list
- * records, each judged on three tests. Code keeps those that pass all three
+ * records, each judged on four tests. Code keeps those that pass all four
  * (see parseDefiningContents).
  */
 export function systemDefiningContents(): string {
@@ -301,15 +301,16 @@ Given:
 - \`lists\`: the two catalogue lists a candidate can belong to, each with its \`name\` and its \`role\`.
 - \`genus\`: the class the food has been placed in, with its \`name\`, its \`scope\` note, and \`implied\`, the descriptors every food in the class has.
 
-Task: list candidates, each a single characteristic of the described food and not a disjunction, that one of \`lists\` records, and judge each candidate against the three tests below. Use your knowledge of what the food is.
+Task: list candidate differentiae of the described food that one of \`lists\` records, and judge each candidate against the four tests below. Use your knowledge of what the food is.
 
 Tests:
 1. Defining: a food without the candidate could not be called by that name without a qualifier.
 2. Distinguishing: a \`genus\` is not expected to have the candidate.
 3. Unstated: \`description\` does not state the candidate, either by name or as part of a process it names.
+4. Single: the candidate names one differentia, without alternatives.
 
 Reply with JSON only:
-{"candidates":[{"phrase":"<phrase>","list":"<list name>","reasoning":"<how the candidate fares on each test>","defining":true|false,"distinguishing":true|false,"unstated":true|false},...]}`;
+{"candidates":[{"phrase":"<phrase>","list":"<list name>","reasoning":"<how the candidate fares on each test>","defining":true|false,"distinguishing":true|false,"unstated":true|false,"single":true|false},...]}`;
 }
 
 export interface DefiningCandidate {
@@ -319,9 +320,10 @@ export interface DefiningCandidate {
   defining: boolean;
   distinguishing: boolean;
   unstated: boolean;
+  single: boolean;
 }
 
-/** Every well-formed candidate, and those that pass all three tests. A candidate on no offered list is dropped. */
+/** Every well-formed candidate, and those that pass all four tests. A candidate on no offered list is dropped. */
 export function parseDefiningContents(
   content: unknown,
   cat: Catalogue
@@ -346,9 +348,13 @@ export function parseDefiningContents(
       defining: c.defining === true,
       distinguishing: c.distinguishing === true,
       unstated: c.unstated === true,
+      single: c.single === true,
     });
   }
-  return { candidates, kept: candidates.filter((c) => c.defining && c.distinguishing && c.unstated) };
+  return {
+    candidates,
+    kept: candidates.filter((c) => c.defining && c.distinguishing && c.unstated && c.single),
+  };
 }
 
 export { genusScope };

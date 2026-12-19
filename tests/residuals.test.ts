@@ -526,14 +526,15 @@ describe("parseDifferentiae", () => {
 });
 
 describe("parseDefiningContents", () => {
-  it("keeps only candidates that pass all three tests", () => {
-    const pass = { defining: true, distinguishing: true, unstated: true };
+  it("keeps only candidates that pass all four tests", () => {
+    const pass = { defining: true, distinguishing: true, unstated: true, single: true };
     const { candidates, kept } = parseDefiningContents(
       {
         candidates: [
           { phrase: " Chili peppers ", list: "Ingredient", reasoning: " Chorizo is seasoned with them. ", ...pass },
           { phrase: "Garlic", list: "Ingredient", reasoning: "", ...pass, defining: false },
           { phrase: "Pan-frying", list: "Process", ...pass, unstated: false },
+          { phrase: "Smoking or drying", list: "Process", ...pass, single: false },
           { phrase: "Bone-in", list: "Part-nature", ...pass },
           { phrase: "", list: "Ingredient", ...pass },
         ],
@@ -542,7 +543,7 @@ describe("parseDefiningContents", () => {
     );
     assert.deepEqual(
       candidates.map((c) => c.phrase),
-      ["Chili peppers", "Garlic", "Pan-frying"]
+      ["Chili peppers", "Garlic", "Pan-frying", "Smoking or drying"]
     );
     assert.deepEqual(kept, [
       { phrase: "Chili peppers", kind: "ingredient", reasoning: "Chorizo is seasoned with them.", ...pass },
@@ -1125,8 +1126,9 @@ describe("systemDefiningContents", () => {
     );
   });
 
-  it("asks for one characteristic per candidate, never a disjunction", () => {
-    assert.match(systemDefiningContents(), /each a single characteristic of the described food and not a disjunction/);
+  it("lists candidate differentiae and tests each for alternatives", () => {
+    assert.match(systemDefiningContents(), /list candidate differentiae of the described food/);
+    assert.match(systemDefiningContents(), /4\. Single: the candidate names one differentia, without alternatives\./);
   });
 
   it("offers the ingredient and process lists with their roles", () => {
