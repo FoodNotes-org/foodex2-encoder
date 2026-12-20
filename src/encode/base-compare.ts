@@ -409,6 +409,8 @@ export function partPhrasesToRemove(
 }
 
 const WORD_CHAR = /[\p{L}\p{N}]/u;
+/** Words joined by a slash ("joint/slices") are one word: a phrase is not cut out of them. */
+const JOINED_WORD_CHAR = /[\p{L}\p{N}/]/u;
 
 function findPhraseSpan(text: string, phrase: string): number {
   const lowerText = text.toLowerCase();
@@ -420,9 +422,9 @@ function findPhraseSpan(text: string, phrase: string): number {
   while (from <= lowerText.length - lowerPhrase.length) {
     const at = lowerText.indexOf(lowerPhrase, from);
     if (at < 0) return -1;
-    const beforeOk = !checkStart || at === 0 || !WORD_CHAR.test(lowerText[at - 1]!);
+    const beforeOk = !checkStart || at === 0 || !JOINED_WORD_CHAR.test(lowerText[at - 1]!);
     const end = at + lowerPhrase.length;
-    const afterOk = !checkEnd || end === lowerText.length || !WORD_CHAR.test(lowerText[end]!);
+    const afterOk = !checkEnd || end === lowerText.length || !JOINED_WORD_CHAR.test(lowerText[end]!);
     if (beforeOk && afterOk) return at;
     from = at + 1;
   }

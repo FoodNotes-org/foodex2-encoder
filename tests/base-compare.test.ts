@@ -130,6 +130,17 @@ describe("removePhrases", () => {
       removed: ["halfvol"],
     });
   });
+
+  it("does not cut a phrase out of words joined by a slash", () => {
+    assert.deepEqual(removePhrases("Pork, belly joint/slices, grilled", ["slices", "grilled"]), {
+      text: "Pork, belly joint/slices",
+      removed: ["grilled"],
+    });
+    assert.deepEqual(removePhrases("Pork, belly joint/slices, grilled", ["joint/slices"]), {
+      text: "Pork, belly, grilled",
+      removed: ["joint/slices"],
+    });
+  });
 });
 
 describe("parseStatedProcesses", () => {
