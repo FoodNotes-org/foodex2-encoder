@@ -233,6 +233,21 @@ export function sameNatureMayApply(
   return !shelves.some((shelf) => byCode.get(shelf.code) === "exact" && !isCompositeFood(cat, shelf.code));
 }
 
+/**
+ * When every shelf is broad, composite shelves give way to the others: EFSA
+ * proposes a non-composite group as standard for minor ingredients and
+ * same-nature mixtures (guidance 2015, p. 41). An exact shelf keeps them all.
+ */
+export function foodShelvesOverComposite<T extends { code: string }>(
+  cat: Catalogue,
+  shelves: readonly T[],
+  byCode: ReadonlyMap<string, CandidateFit>
+): T[] {
+  if (shelves.some((shelf) => byCode.get(shelf.code) !== "broad")) return [...shelves];
+  const foods = shelves.filter((shelf) => !isCompositeFood(cat, shelf.code));
+  return foods.length > 0 ? foods : [...shelves];
+}
+
 export function systemMinorAddition(): string {
   return `You are an expert in food classification for dietary exposure assessment.
 
@@ -489,7 +504,7 @@ export async function scoreTraversalCandidates(
   let shortlistCodes = new Set<string>();
   let shortlist: BaseTermCandidate[] = [];
   let maxScore = 0;
-  let parentPickVia: "model" | "tie_break" | "narrowest" | "same_nature" | null = null;
+  let parentPickVia: "model" | "tie_break" | "narrowest" | "same_nature" | "over_composite" | null = null;
   let shelfPool: BaseTermCandidate[] | null = null;
   let minorFoods: string[] | undefined;
   let winningFit: SelectFit = (byCode.get(shelves[0]!.code) ?? "broad") as SelectFit;
@@ -571,20 +586,33 @@ export async function scoreTraversalCandidates(
     take(shelves[0]!, null);
   } else {
     shelfPool = shelves;
-    const kindPick = await pickProductKind(input, shelves, options);
-    audit.push(...kindPick.audit);
+    const kindShelves = foodShelvesOverComposite(cat, shelves, byCode);
+    if (kindShelves.length < shelves.length) {
+      audit.push({
+        step: "select_over_composite",
+        detail: {
+          kept: kindShelves.map((c) => c.code),
+          dropped: shelves.filter((c) => !kindShelves.includes(c)).map((c) => c.code),
+        },
+      });
+    }
+    const kindPick =
+      kindShelves.length === 1 ? null : await pickProductKind(input, kindShelves, options);
+    if (kindPick !== null) audit.push(...kindPick.audit);
     const chosen =
-      kindPick.code !== null ? shelves.find((c) => c.code === kindPick.code) ?? null : null;
+      kindPick === null
+        ? kindShelves[0]!
+        : kindPick.code !== null
+          ? kindShelves.find((c) => c.code === kindPick.code) ?? null
+          : null;
     if (chosen !== null) {
-      take(chosen, "model");
+      take(chosen, kindPick === null ? "over_composite" : "model");
     } else {
-      const ranked = [...shelves].sort((a, b) => {
+      const kindCodes = new Set(kindShelves.map((c) => c.code));
+      const ranked = [...kindShelves].sort((a, b) => {
         const delta = (scores.get(b.code)?.score ?? 0) - (scores.get(a.code)?.score ?? 0);
         if (delta !== 0) return delta;
-        return compareTieBreak(
-          tieBreakRank(cat, a, new Set(shelves.map((c) => c.code))).rank,
-          tieBreakRank(cat, b, new Set(shelves.map((c) => c.code))).rank
-        );
+        return compareTieBreak(tieBreakRank(cat, a, kindCodes).rank, tieBreakRank(cat, b, kindCodes).rank);
       });
       const top = ranked[0]!;
       shortlistCodes = new Set(

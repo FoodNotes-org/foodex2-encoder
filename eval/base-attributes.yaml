@@ -511,13 +511,16 @@ cases:
     source: new
     families: F7
     rules: BT-15
-    base: A034R
+    base: A034R, A014F
     forbid_base: A014D
     facets: none
     note: >-
       No stated treatment makes a new food, and Chocolate coated confectionery carries the
       coating, so it is the specific group Table 10 refers to ("when a specific food group is
       not present"). Almonds are the ingredient: A034R#F04.A014D (BT-15, Jorn, 2026-11-26).
+      Almonds sweet with the chocolate as a minor ingredient is defensible too: the
+      description gives no amount of chocolate (rulebook D-2; EFSA 2015 p. 41 proposes the
+      non-composite group for minor ingredients). Accepted 2026-12-21.
 
   # --- F5: words that look like a treatment but are not one ---
   - id: usda-bulgur

@@ -21,6 +21,7 @@ import {
   narrowestTerms,
   shelfCandidates,
   sameNatureMayApply,
+  foodShelvesOverComposite,
 } from "../src/encode/select.js";
 import { otherSiblingFields, productKindPayload, systemProductKind } from "../src/encode/select-classify.js";
 import { TERM_NOTE_GIVEN, classifySystemPrompt, itemGiven } from "../src/encode/classify-ladder.js";
@@ -250,6 +251,58 @@ describe("sameNatureMayApply", () => {
   it("lets the group stand when every shelf is broad", () => {
     const byCode = new Map<string, CandidateFit>([["A03DB", "broad"]]);
     assert.equal(sameNatureMayApply(cat, [{ code: "A03DB" }], byCode), true);
+  });
+});
+
+describe("foodShelvesOverComposite", () => {
+  const cat = Catalogue.load();
+  const kept = (fits: Array<[string, CandidateFit]>) =>
+    foodShelvesOverComposite(
+      cat,
+      fits.map(([code]) => ({ code })),
+      new Map(fits)
+    ).map((c) => c.code);
+
+  it("keeps the vegetable group over salads when every shelf is broad", () => {
+    assert.deepEqual(
+      kept([
+        ["A042C", "broad"],
+        ["A042D", "broad"],
+        ["A00KR", "broad"],
+      ]),
+      ["A00KR"]
+    );
+  });
+
+  it("keeps candied fruits over chocolate coated confectionery when both are broad", () => {
+    assert.deepEqual(
+      kept([
+        ["A034R", "broad"],
+        ["A01PS", "broad"],
+      ]),
+      ["A01PS"]
+    );
+  });
+
+  it("keeps every shelf when a composite fits exactly", () => {
+    assert.deepEqual(
+      kept([
+        ["A046D", "broad"],
+        ["A045Z", "exact"],
+        ["A00ZJ", "broad"],
+      ]),
+      ["A046D", "A045Z", "A00ZJ"]
+    );
+  });
+
+  it("keeps the composites when no other shelf is broad", () => {
+    assert.deepEqual(
+      kept([
+        ["A042C", "broad"],
+        ["A042D", "broad"],
+      ]),
+      ["A042C", "A042D"]
+    );
   });
 });
 

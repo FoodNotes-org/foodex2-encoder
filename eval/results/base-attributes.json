@@ -1,19 +1,21 @@
 {
   "_provenance": {
     "generated_by": "scripts/base-attributes-eval.ts",
-    "generated_at": "2026-12-20T16:46:39.732Z",
+    "generated_at": "2026-12-21T12:36:47.798Z",
     "model": "openai/gpt-6.1-sol",
     "mtx_version": "17.1",
-    "git_commit": "6401c80",
-    "uncommitted_src": [],
+    "git_commit": "29c898e",
+    "uncommitted_src": [
+      "src/encode/select.ts"
+    ],
     "runs": 3,
     "full": false
   },
   "summary": {
     "overall": {
-      "basePass": 140,
+      "basePass": 141,
       "baseRuns": 150,
-      "stableCases": 45,
+      "stableCases": 47,
       "cases": 50,
       "treatPass": 0,
       "treatRuns": 0,
@@ -36,9 +38,9 @@
         "facetsExtra": 0
       },
       "F2": {
-        "basePass": 44,
+        "basePass": 45,
         "baseRuns": 45,
-        "stableCases": 14,
+        "stableCases": 15,
         "cases": 15,
         "treatPass": 0,
         "treatRuns": 0,
@@ -48,9 +50,9 @@
         "facetsExtra": 0
       },
       "F3": {
-        "basePass": 29,
+        "basePass": 30,
         "baseRuns": 36,
-        "stableCases": 8,
+        "stableCases": 10,
         "cases": 12,
         "treatPass": 0,
         "treatRuns": 0,
@@ -96,9 +98,9 @@
         "facetsExtra": 0
       },
       "F7": {
-        "basePass": 14,
+        "basePass": 15,
         "baseRuns": 18,
-        "stableCases": 4,
+        "stableCases": 5,
         "cases": 6,
         "treatPass": 0,
         "treatRuns": 0,
@@ -120,7 +122,7 @@
         "facetsExtra": 0
       },
       "F9": {
-        "basePass": 13,
+        "basePass": 12,
         "baseRuns": 15,
         "stableCases": 4,
         "cases": 5,
@@ -132,7 +134,7 @@
         "facetsExtra": 0
       }
     },
-    "total_cost_usd": 8.887
+    "total_cost_usd": 9.5173
   },
   "cases": [
     {
@@ -167,8 +169,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 42314,
-          "cost_usd": 0.038269700000000004
+          "ms": 58736,
+          "cost_usd": 0.0659145
         },
         {
           "pick": "A04LL",
@@ -190,8 +192,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 38539,
-          "cost_usd": 0.05283979999999999
+          "ms": 48252,
+          "cost_usd": 0.09980770000000003
         },
         {
           "pick": "A04LL",
@@ -213,8 +215,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 38215,
-          "cost_usd": 0.0974278
+          "ms": 67843,
+          "cost_usd": 0.05925890000000002
         }
       ]
     },
@@ -250,8 +252,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 27114,
-          "cost_usd": 0.0215848
+          "ms": 35727,
+          "cost_usd": 0.0504612
         },
         {
           "pick": "A0EYS",
@@ -273,8 +275,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 25572,
-          "cost_usd": 0.040096
+          "ms": 36905,
+          "cost_usd": 0.08499399999999997
         },
         {
           "pick": "A0EYS",
@@ -296,8 +298,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 23853,
-          "cost_usd": 0.0573888
+          "ms": 36392,
+          "cost_usd": 0.05059360000000001
         }
       ]
     },
@@ -329,45 +331,45 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 38,
-          "cost_usd": 0
-        },
-        {
-          "pick": "A02KF",
-          "pick_name": "Smoked salmon",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [],
-          "process_group": null,
-          "compare_as": null,
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 37,
-          "cost_usd": 0
-        },
-        {
-          "pick": "A02KF",
-          "pick_name": "Smoked salmon",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [],
-          "process_group": null,
-          "compare_as": null,
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
           "ms": 36,
+          "cost_usd": 0
+        },
+        {
+          "pick": "A02KF",
+          "pick_name": "Smoked salmon",
+          "status": "ok",
+          "reason": null,
+          "route": null,
+          "nature": [],
+          "stated": [],
+          "process_group": null,
+          "compare_as": null,
+          "base_pass": true,
+          "treatments_pass": null,
+          "new_food_missing": [],
+          "wrongly_new_food": [],
+          "form_lost": [],
+          "facet_seen": [],
+          "ms": 35,
+          "cost_usd": 0
+        },
+        {
+          "pick": "A02KF",
+          "pick_name": "Smoked salmon",
+          "status": "ok",
+          "reason": null,
+          "route": null,
+          "nature": [],
+          "stated": [],
+          "process_group": null,
+          "compare_as": null,
+          "base_pass": true,
+          "treatments_pass": null,
+          "new_food_missing": [],
+          "wrongly_new_food": [],
+          "form_lost": [],
+          "facet_seen": [],
+          "ms": 34,
           "cost_usd": 0
         }
       ]
@@ -404,8 +406,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 31030,
-          "cost_usd": 0.0653979
+          "ms": 41322,
+          "cost_usd": 0.06707619999999999
         },
         {
           "pick": "A04MP",
@@ -427,8 +429,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 35960,
-          "cost_usd": 0.0238571
+          "ms": 52868,
+          "cost_usd": 0.056767799999999986
         },
         {
           "pick": "A04MP",
@@ -450,8 +452,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 34433,
-          "cost_usd": 0.0459019
+          "ms": 39522,
+          "cost_usd": 0.09347379999999998
         }
       ]
     },
@@ -484,8 +486,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 44687,
-          "cost_usd": 0.07621040000000001
+          "ms": 64732,
+          "cost_usd": 0.09277039999999999
         },
         {
           "pick": "A0BY1",
@@ -503,8 +505,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 39331,
-          "cost_usd": 0.0383343
+          "ms": 44415,
+          "cost_usd": 0.0635492
         },
         {
           "pick": "A0BY1",
@@ -522,8 +524,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 34599,
-          "cost_usd": 0.0644359
+          "ms": 44050,
+          "cost_usd": 0.1142961
         }
       ]
     },
@@ -555,8 +557,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 37641,
-          "cost_usd": 0.0738235
+          "ms": 74930,
+          "cost_usd": 0.042204599999999995
         },
         {
           "pick": "A003F",
@@ -574,8 +576,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 42423,
-          "cost_usd": 0.0357818
+          "ms": 40184,
+          "cost_usd": 0.0638415
         },
         {
           "pick": "A003F",
@@ -593,8 +595,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 36572,
-          "cost_usd": 0.0486694
+          "ms": 48047,
+          "cost_usd": 0.0305351
         }
       ]
     },
@@ -626,8 +628,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 22641,
-          "cost_usd": 0.059416699999999996
+          "ms": 30792,
+          "cost_usd": 0.0773314
         },
         {
           "pick": "A04KT",
@@ -645,8 +647,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 24479,
-          "cost_usd": 0.040522999999999997
+          "ms": 27942,
+          "cost_usd": 0.023049500000000004
         },
         {
           "pick": "A04KT",
@@ -664,8 +666,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 25194,
-          "cost_usd": 0.0188915
+          "ms": 31604,
+          "cost_usd": 0.0187615
         }
       ]
     },
@@ -702,8 +704,8 @@
           "facet_seen": [
             "A07LK"
           ],
-          "ms": 25052,
-          "cost_usd": 0.07959630000000001
+          "ms": 40301,
+          "cost_usd": 0.0745354
         },
         {
           "pick": "A04KT",
@@ -725,8 +727,8 @@
           "facet_seen": [
             "A07LK"
           ],
-          "ms": 25497,
-          "cost_usd": 0.021817399999999997
+          "ms": 41498,
+          "cost_usd": 0.022537399999999996
         },
         {
           "pick": "A04KT",
@@ -748,8 +750,8 @@
           "facet_seen": [
             "A07LK"
           ],
-          "ms": 28308,
-          "cost_usd": 0.023486700000000003
+          "ms": 35637,
+          "cost_usd": 0.033283900000000005
         }
       ]
     },
@@ -785,8 +787,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 25720,
-          "cost_usd": 0.0463021
+          "ms": 29448,
+          "cost_usd": 0.0522189
         },
         {
           "pick": "A01MH",
@@ -808,8 +810,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 15351,
-          "cost_usd": 0.019170299999999998
+          "ms": 25750,
+          "cost_usd": 0.0239541
         },
         {
           "pick": "A01MH",
@@ -831,8 +833,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 19143,
-          "cost_usd": 0.020340499999999997
+          "ms": 28749,
+          "cost_usd": 0.015264499999999999
         }
       ]
     },
@@ -864,8 +866,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 37217,
-          "cost_usd": 0.080697
+          "ms": 46465,
+          "cost_usd": 0.030222199999999998
         },
         {
           "pick": "A003F",
@@ -883,8 +885,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 35966,
-          "cost_usd": 0.023789399999999995
+          "ms": 43028,
+          "cost_usd": 0.0829154
         },
         {
           "pick": "A003F",
@@ -895,15 +897,15 @@
           "nature": [],
           "stated": [],
           "process_group": null,
-          "compare_as": "Meel rijst-",
+          "compare_as": "Meel rijst- volkoren",
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 32357,
-          "cost_usd": 0.065647
+          "ms": 44810,
+          "cost_usd": 0.026604199999999998
         }
       ]
     },
@@ -926,12 +928,12 @@
           "reason": null,
           "route": null,
           "nature": [
-            "A07GV"
+            "A07GR"
           ],
           "stated": [
-            "A07GV"
+            "A07GR"
           ],
-          "process_group": null,
+          "process_group": "A0BYV",
           "compare_as": "Potato chips, fried in commercial oil, from takeaway fish and chip shops",
           "base_pass": true,
           "treatments_pass": null,
@@ -939,8 +941,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 36899,
-          "cost_usd": 0.0656216
+          "ms": 49923,
+          "cost_usd": 0.0643808
         },
         {
           "pick": "A0BYV",
@@ -962,8 +964,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 38841,
-          "cost_usd": 0.03720760000000001
+          "ms": 43271,
+          "cost_usd": 0.0390539
         },
         {
           "pick": "A0BYV",
@@ -985,8 +987,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 44301,
-          "cost_usd": 0.0478943
+          "ms": 48842,
+          "cost_usd": 0.044336299999999995
         }
       ]
     },
@@ -1014,8 +1016,7 @@
           ],
           "stated": [
             "A0BYP",
-            "A07HD",
-            "A07MB"
+            "A07HD"
           ],
           "process_group": null,
           "compare_as": "Beans, butter, canned",
@@ -1027,8 +1028,8 @@
           "facet_seen": [
             "A07HD"
           ],
-          "ms": 38631,
-          "cost_usd": 0.0323075
+          "ms": 57369,
+          "cost_usd": 0.056435099999999995
         },
         {
           "pick": "A01AZ",
@@ -1053,8 +1054,8 @@
           "facet_seen": [
             "A07HD"
           ],
-          "ms": 39310,
-          "cost_usd": 0.026648699999999997
+          "ms": 51281,
+          "cost_usd": 0.0232007
         },
         {
           "pick": "A01AZ",
@@ -1079,8 +1080,8 @@
           "facet_seen": [
             "A07HD"
           ],
-          "ms": 35097,
-          "cost_usd": 0.0849078
+          "ms": 39918,
+          "cost_usd": 0.0509611
         }
       ]
     },
@@ -1116,8 +1117,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 34264,
-          "cost_usd": 0.08901619999999998
+          "ms": 33518,
+          "cost_usd": 0.0890109
         },
         {
           "pick": "A01NY",
@@ -1139,8 +1140,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 29619,
-          "cost_usd": 0.0488538
+          "ms": 36940,
+          "cost_usd": 0.0502494
         },
         {
           "pick": "A01NY",
@@ -1162,8 +1163,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 29670,
-          "cost_usd": 0.027674200000000003
+          "ms": 35312,
+          "cost_usd": 0.029024200000000003
         }
       ]
     },
@@ -1199,8 +1200,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 25459,
-          "cost_usd": 0.04611639999999999
+          "ms": 32762,
+          "cost_usd": 0.05375440000000001
         },
         {
           "pick": "A0BZ5",
@@ -1222,8 +1223,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 24175,
-          "cost_usd": 0.0467844
+          "ms": 39930,
+          "cost_usd": 0.059789800000000004
         },
         {
           "pick": "A0BZ5",
@@ -1245,8 +1246,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 26021,
-          "cost_usd": 0.021896400000000003
+          "ms": 31042,
+          "cost_usd": 0.0216864
         }
       ]
     },
@@ -1269,6 +1270,7 @@
           "reason": null,
           "route": null,
           "nature": [
+            "A0F2N",
             "A0BYP"
           ],
           "stated": [
@@ -1276,15 +1278,15 @@
             "A0BYP"
           ],
           "process_group": null,
-          "compare_as": "tuna, canned",
+          "compare_as": "tuna in brine, canned",
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 31170,
-          "cost_usd": 0.023767100000000003
+          "ms": 40084,
+          "cost_usd": 0.08343840000000002
         },
         {
           "pick": "A0FBT",
@@ -1307,8 +1309,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 28678,
-          "cost_usd": 0.0701915
+          "ms": 43867,
+          "cost_usd": 0.0287743
         },
         {
           "pick": "A0FBT",
@@ -1331,8 +1333,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 28918,
-          "cost_usd": 0.0235171
+          "ms": 40352,
+          "cost_usd": 0.0689615
         }
       ]
     },
@@ -1368,8 +1370,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 22182,
-          "cost_usd": 0.06605150000000001
+          "ms": 52024,
+          "cost_usd": 0.0776856
         },
         {
           "pick": "A0FBZ",
@@ -1391,8 +1393,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 23660,
-          "cost_usd": 0.0219207
+          "ms": 31360,
+          "cost_usd": 0.0470467
         },
         {
           "pick": "A0FBZ",
@@ -1414,8 +1416,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 24942,
-          "cost_usd": 0.0225207
+          "ms": 44177,
+          "cost_usd": 0.038154200000000006
         }
       ]
     },
@@ -1451,8 +1453,8 @@
           "facet_seen": [
             "A07KQ"
           ],
-          "ms": 17783,
-          "cost_usd": 0.040544
+          "ms": 28199,
+          "cost_usd": 0.040234400000000003
         },
         {
           "pick": "A0FCQ",
@@ -1474,8 +1476,8 @@
           "facet_seen": [
             "A07KQ"
           ],
-          "ms": 18088,
-          "cost_usd": 0.014701599999999999
+          "ms": 21500,
+          "cost_usd": 0.0141716
         },
         {
           "pick": "A0FCQ",
@@ -1497,8 +1499,8 @@
           "facet_seen": [
             "A07KQ"
           ],
-          "ms": 17531,
-          "cost_usd": 0.014231599999999999
+          "ms": 21032,
+          "cost_usd": 0.013891599999999999
         }
       ]
     },
@@ -1534,8 +1536,8 @@
           "facet_seen": [
             "A07KQ"
           ],
-          "ms": 29424,
-          "cost_usd": 0.09903149999999998
+          "ms": 40323,
+          "cost_usd": 0.048533900000000005
         },
         {
           "pick": "A02EG",
@@ -1557,8 +1559,8 @@
           "facet_seen": [
             "A07KQ"
           ],
-          "ms": 32668,
-          "cost_usd": 0.034685099999999996
+          "ms": 31346,
+          "cost_usd": 0.0186831
         },
         {
           "pick": "A02EG",
@@ -1580,8 +1582,8 @@
           "facet_seen": [
             "A07KQ"
           ],
-          "ms": 32088,
-          "cost_usd": 0.0339751
+          "ms": 63207,
+          "cost_usd": 0.06787510000000002
         }
       ]
     },
@@ -1617,8 +1619,8 @@
           "facet_seen": [
             "A07KQ"
           ],
-          "ms": 20713,
-          "cost_usd": 0.059084
+          "ms": 56702,
+          "cost_usd": 0.08120870000000001
         },
         {
           "pick": "A07Y0",
@@ -1640,8 +1642,8 @@
           "facet_seen": [
             "A07KQ"
           ],
-          "ms": 20441,
-          "cost_usd": 0.014110399999999999
+          "ms": 33668,
+          "cost_usd": 0.0243628
         },
         {
           "pick": "A07Y0",
@@ -1663,8 +1665,8 @@
           "facet_seen": [
             "A07KQ"
           ],
-          "ms": 34734,
-          "cost_usd": 0.0642351
+          "ms": 54862,
+          "cost_usd": 0.0529267
         }
       ]
     },
@@ -1689,29 +1691,6 @@
           "route": null,
           "nature": [],
           "stated": [
-            "A07KP"
-          ],
-          "process_group": null,
-          "compare_as": "Orange juice, no pulp, not fortified, not from concentrate",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07KP"
-          ],
-          "ms": 39831,
-          "cost_usd": 0.10389309999999999
-        },
-        {
-          "pick": "A03AM",
-          "pick_name": "Juice, orange",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
             "A07MB",
             "A07KP"
           ],
@@ -1725,8 +1704,8 @@
           "facet_seen": [
             "A07KP"
           ],
-          "ms": 39829,
-          "cost_usd": 0.1050994
+          "ms": 51454,
+          "cost_usd": 0.10659339999999999
         },
         {
           "pick": "A03AM",
@@ -1748,8 +1727,31 @@
           "facet_seen": [
             "A07KP"
           ],
-          "ms": 37995,
-          "cost_usd": 0.0488979
+          "ms": 57331,
+          "cost_usd": 0.0925799
+        },
+        {
+          "pick": "A03AM",
+          "pick_name": "Juice, orange",
+          "status": "ok",
+          "reason": null,
+          "route": null,
+          "nature": [],
+          "stated": [
+            "A07KP"
+          ],
+          "process_group": null,
+          "compare_as": "Orange juice, no pulp, not fortified, not from concentrate",
+          "base_pass": true,
+          "treatments_pass": null,
+          "new_food_missing": [],
+          "wrongly_new_food": [],
+          "form_lost": [],
+          "facet_seen": [
+            "A07KP"
+          ],
+          "ms": 53991,
+          "cost_usd": 0.035682700000000005
         }
       ]
     },
@@ -1786,8 +1788,8 @@
           "facet_seen": [
             "A07KP"
           ],
-          "ms": 35037,
-          "cost_usd": 0.1827025
+          "ms": 63191,
+          "cost_usd": 0.19153219999999999
         },
         {
           "pick": "A03AL",
@@ -1809,8 +1811,8 @@
           "facet_seen": [
             "A07KP"
           ],
-          "ms": 37885,
-          "cost_usd": 0.0726993
+          "ms": 58086,
+          "cost_usd": 0.0636378
         },
         {
           "pick": "A03AL",
@@ -1832,8 +1834,8 @@
           "facet_seen": [
             "A07KP"
           ],
-          "ms": 35826,
-          "cost_usd": 0.0565381
+          "ms": 52747,
+          "cost_usd": 0.0856227
         }
       ]
     },
@@ -1870,8 +1872,8 @@
           "facet_seen": [
             "A0BYP"
           ],
-          "ms": 39841,
-          "cost_usd": 0.11698459999999998
+          "ms": 47341,
+          "cost_usd": 0.11593540000000001
         },
         {
           "pick": "A03AM",
@@ -1893,8 +1895,8 @@
           "facet_seen": [
             "A0BYP"
           ],
-          "ms": 39058,
-          "cost_usd": 0.0526618
+          "ms": 56004,
+          "cost_usd": 0.037778200000000005
         },
         {
           "pick": "A03AM",
@@ -1916,8 +1918,8 @@
           "facet_seen": [
             "A0BYP"
           ],
-          "ms": 41111,
-          "cost_usd": 0.0377982
+          "ms": 51499,
+          "cost_usd": 0.0373182
         }
       ]
     },
@@ -1935,8 +1937,8 @@
       ],
       "runs": [
         {
-          "pick": "A02BV",
-          "pick_name": "Cod",
+          "pick": "A02BX",
+          "pick_name": "Cod, atlantic",
           "status": "ok",
           "reason": null,
           "route": null,
@@ -1946,7 +1948,7 @@
           ],
           "process_group": null,
           "compare_as": "Kabeljauw",
-          "base_pass": false,
+          "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
@@ -1954,8 +1956,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 43231,
-          "cost_usd": 0.11030000000000002
+          "ms": 58651,
+          "cost_usd": 0.08889670000000002
         },
         {
           "pick": "A02BX",
@@ -1977,8 +1979,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 41193,
-          "cost_usd": 0.0671711
+          "ms": 59447,
+          "cost_usd": 0.0524391
         },
         {
           "pick": "A02BX",
@@ -2000,8 +2002,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 39979,
-          "cost_usd": 0.0446827
+          "ms": 51473,
+          "cost_usd": 0.0876483
         }
       ]
     },
@@ -2038,8 +2040,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 21841,
-          "cost_usd": 0.0596788
+          "ms": 24050,
+          "cost_usd": 0.059224399999999996
         },
         {
           "pick": "A00FV",
@@ -2061,8 +2063,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 22273,
-          "cost_usd": 0.017796799999999998
+          "ms": 30288,
+          "cost_usd": 0.0177168
         },
         {
           "pick": "A00FV",
@@ -2084,8 +2086,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 22430,
-          "cost_usd": 0.0173968
+          "ms": 30758,
+          "cost_usd": 0.017956800000000002
         }
       ]
     },
@@ -2122,8 +2124,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 26694,
-          "cost_usd": 0.057749600000000005
+          "ms": 43511,
+          "cost_usd": 0.19220239999999997
         },
         {
           "pick": "A00RY",
@@ -2145,8 +2147,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 27069,
-          "cost_usd": 0.15000159999999998
+          "ms": 48437,
+          "cost_usd": 0.06937199999999999
         },
         {
           "pick": "A00RY",
@@ -2168,8 +2170,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 28457,
-          "cost_usd": 0.04721199999999999
+          "ms": 43350,
+          "cost_usd": 0.063713
         }
       ]
     },
@@ -2209,8 +2211,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 39020,
-          "cost_usd": 0.0342134
+          "ms": 54492,
+          "cost_usd": 0.11136539999999999
         },
         {
           "pick": "A013C",
@@ -2235,8 +2237,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 38778,
-          "cost_usd": 0.11109179999999999
+          "ms": 58424,
+          "cost_usd": 0.0341154
         },
         {
           "pick": "A013C",
@@ -2261,8 +2263,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 34542,
-          "cost_usd": 0.0316754
+          "ms": 46843,
+          "cost_usd": 0.033843399999999996
         }
       ]
     },
@@ -2298,8 +2300,8 @@
           "facet_seen": [
             "A07GZ"
           ],
-          "ms": 51425,
-          "cost_usd": 0.13609
+          "ms": 71197,
+          "cost_usd": 0.0651453
         },
         {
           "pick": "A02CF",
@@ -2321,8 +2323,8 @@
           "facet_seen": [
             "A07GZ"
           ],
-          "ms": 51000,
-          "cost_usd": 0.10675889999999999
+          "ms": 61571,
+          "cost_usd": 0.12096359999999998
         },
         {
           "pick": "A02CF",
@@ -2344,8 +2346,8 @@
           "facet_seen": [
             "A07GZ"
           ],
-          "ms": 47209,
-          "cost_usd": 0.0663674
+          "ms": 52777,
+          "cost_usd": 0.11035280000000001
         }
       ]
     },
@@ -2383,8 +2385,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 27727,
-          "cost_usd": 0.027540099999999998
+          "ms": 49754,
+          "cost_usd": 0.0400553
         },
         {
           "pick": "A00ZT",
@@ -2406,8 +2408,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 26749,
-          "cost_usd": 0.046256900000000004
+          "ms": 52098,
+          "cost_usd": 0.0268117
         },
         {
           "pick": "A00ZT",
@@ -2429,8 +2431,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 24322,
-          "cost_usd": 0.022991699999999997
+          "ms": 39990,
+          "cost_usd": 0.0405717
         }
       ]
     },
@@ -2468,8 +2470,8 @@
           "facet_seen": [
             "A07LK"
           ],
-          "ms": 30459,
-          "cost_usd": 0.0318295
+          "ms": 41601,
+          "cost_usd": 0.0999339
         },
         {
           "pick": "A001D",
@@ -2491,8 +2493,8 @@
           "facet_seen": [
             "A07LK"
           ],
-          "ms": 33377,
-          "cost_usd": 0.1010983
+          "ms": 55210,
+          "cost_usd": 0.026803099999999996
         },
         {
           "pick": "A001D",
@@ -2514,8 +2516,8 @@
           "facet_seen": [
             "A07LK"
           ],
-          "ms": 35068,
-          "cost_usd": 0.027433100000000002
+          "ms": 44353,
+          "cost_usd": 0.0271231
         }
       ]
     },
@@ -2552,8 +2554,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 75237,
-          "cost_usd": 0.23698610000000003
+          "ms": 102986,
+          "cost_usd": 0.26783520000000005
         },
         {
           "pick": "A01RG",
@@ -2575,8 +2577,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 80648,
-          "cost_usd": 0.21599369999999993
+          "ms": 94233,
+          "cost_usd": 0.21536319999999998
         },
         {
           "pick": "A01RG",
@@ -2598,8 +2600,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 81677,
-          "cost_usd": 0.10615290000000002
+          "ms": 89571,
+          "cost_usd": 0.15565400000000001
         }
       ]
     },
@@ -2635,8 +2637,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 20027,
-          "cost_usd": 0.0379979
+          "ms": 35412,
+          "cost_usd": 0.03857390000000001
         },
         {
           "pick": "A032B",
@@ -2658,8 +2660,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 21649,
-          "cost_usd": 0.0277855
+          "ms": 30100,
+          "cost_usd": 0.0178583
         },
         {
           "pick": "A032B",
@@ -2681,8 +2683,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 21048,
-          "cost_usd": 0.0191483
+          "ms": 38658,
+          "cost_usd": 0.0180383
         }
       ]
     },
@@ -2720,8 +2722,8 @@
           "facet_seen": [
             "A07GS"
           ],
-          "ms": 36390,
-          "cost_usd": 0.1094629
+          "ms": 51497,
+          "cost_usd": 0.1067399
         },
         {
           "pick": "A024G",
@@ -2744,22 +2746,23 @@
           "facet_seen": [
             "A07GS"
           ],
-          "ms": 44869,
-          "cost_usd": 0.0477201
+          "ms": 61252,
+          "cost_usd": 0.037773
         },
         {
-          "pick": "A0EYP",
-          "pick_name": "Preserved or partly preserved sausages",
+          "pick": "A024G",
+          "pick_name": "Fresh raw sausages",
           "status": "ok",
           "reason": null,
           "route": null,
           "nature": [],
           "stated": [
+            "A07LA",
             "A07GS"
           ],
           "process_group": null,
-          "compare_as": "Sausage, pork, chorizo, link or ground, cooked",
-          "base_pass": false,
+          "compare_as": "Sausage, pork, chorizo, link or, cooked",
+          "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
@@ -2767,8 +2770,8 @@
           "facet_seen": [
             "A07GS"
           ],
-          "ms": 30617,
-          "cost_usd": 0.0916054
+          "ms": 55723,
+          "cost_usd": 0.048485
         }
       ]
     },
@@ -2804,8 +2807,8 @@
           "facet_seen": [
             "A07GR"
           ],
-          "ms": 35578,
-          "cost_usd": 0.0883982
+          "ms": 68330,
+          "cost_usd": 0.0342114
         },
         {
           "pick": "A00JR",
@@ -2827,8 +2830,8 @@
           "facet_seen": [
             "A07GR"
           ],
-          "ms": 36911,
-          "cost_usd": 0.0359862
+          "ms": 61444,
+          "cost_usd": 0.072949
         },
         {
           "pick": "A00JR",
@@ -2850,8 +2853,8 @@
           "facet_seen": [
             "A07GR"
           ],
-          "ms": 34741,
-          "cost_usd": 0.035246200000000005
+          "ms": 46641,
+          "cost_usd": 0.04981300000000001
         }
       ]
     },
@@ -2888,8 +2891,8 @@
           "facet_seen": [
             "A07GT"
           ],
-          "ms": 32332,
-          "cost_usd": 0.0760728
+          "ms": 38199,
+          "cost_usd": 0.027025100000000003
         },
         {
           "pick": "A01SP",
@@ -2912,8 +2915,8 @@
           "facet_seen": [
             "A07GT"
           ],
-          "ms": 29347,
-          "cost_usd": 0.036862900000000004
+          "ms": 32161,
+          "cost_usd": 0.06934090000000001
         },
         {
           "pick": "A01SP",
@@ -2936,8 +2939,8 @@
           "facet_seen": [
             "A07GT"
           ],
-          "ms": 31061,
-          "cost_usd": 0.026852
+          "ms": 42367,
+          "cost_usd": 0.0402842
         }
       ]
     },
@@ -2975,8 +2978,8 @@
           "facet_seen": [
             "A07GM"
           ],
-          "ms": 51367,
-          "cost_usd": 0.249709
+          "ms": 64413,
+          "cost_usd": 0.24885940000000004
         },
         {
           "pick": "A01RG",
@@ -2999,8 +3002,8 @@
           "facet_seen": [
             "A07GM"
           ],
-          "ms": 51518,
-          "cost_usd": 0.07986299999999999
+          "ms": 89081,
+          "cost_usd": 0.1850965
         },
         {
           "pick": "A01RG",
@@ -3023,8 +3026,8 @@
           "facet_seen": [
             "A07GM"
           ],
-          "ms": 51195,
-          "cost_usd": 0.10497300000000001
+          "ms": 100264,
+          "cost_usd": 0.1689406
         }
       ]
     },
@@ -3061,31 +3064,8 @@
           "facet_seen": [
             "A07GY"
           ],
-          "ms": 53827,
-          "cost_usd": 0.0819606
-        },
-        {
-          "pick": "A01SR",
-          "pick_name": "Duck fresh meat",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07GY"
-          ],
-          "process_group": null,
-          "compare_as": "Duck, meat",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07GY"
-          ],
-          "ms": 33451,
-          "cost_usd": 0.07892089999999999
+          "ms": 64312,
+          "cost_usd": 0.12867140000000005
         },
         {
           "pick": "A023X",
@@ -3107,8 +3087,31 @@
           "facet_seen": [
             "A07GY"
           ],
-          "ms": 55115,
-          "cost_usd": 0.0467874
+          "ms": 76804,
+          "cost_usd": 0.06225290000000001
+        },
+        {
+          "pick": "A023X",
+          "pick_name": "Cooked other poultry meat",
+          "status": "ok",
+          "reason": null,
+          "route": null,
+          "nature": [],
+          "stated": [
+            "A07GY"
+          ],
+          "process_group": null,
+          "compare_as": "Duck, meat",
+          "base_pass": false,
+          "treatments_pass": null,
+          "new_food_missing": [],
+          "wrongly_new_food": [],
+          "form_lost": [],
+          "facet_seen": [
+            "A07GY"
+          ],
+          "ms": 83197,
+          "cost_usd": 0.0509101
         }
       ]
     },
@@ -3131,17 +3134,19 @@
           "reason": null,
           "route": null,
           "nature": [],
-          "stated": [],
+          "stated": [
+            "A07MC"
+          ],
           "process_group": null,
-          "compare_as": "White sauce, sweet, made with skimmed milk, homemade",
+          "compare_as": "White sauce, sweet, made with milk, homemade",
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 32439,
-          "cost_usd": 0.06844299999999999
+          "ms": 74035,
+          "cost_usd": 0.0503377
         },
         {
           "pick": "A046F",
@@ -3161,8 +3166,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 41173,
-          "cost_usd": 0.0797685
+          "ms": 62001,
+          "cost_usd": 0.044202599999999995
         },
         {
           "pick": "A046F",
@@ -3182,8 +3187,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 48798,
-          "cost_usd": 0.0394214
+          "ms": 62898,
+          "cost_usd": 0.0518901
         }
       ]
     },
@@ -3213,7 +3218,7 @@
             "A07JV",
             "A0BYP"
           ],
-          "process_group": null,
+          "process_group": "A0EYS",
           "compare_as": "smoked sprats in a can",
           "base_pass": true,
           "treatments_pass": null,
@@ -3221,8 +3226,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 45610,
-          "cost_usd": 0.14514589999999997
+          "ms": 47294,
+          "cost_usd": 0.06153610000000001
         },
         {
           "pick": "A0FBY",
@@ -3246,8 +3251,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 33095,
-          "cost_usd": 0.0820129
+          "ms": 54108,
+          "cost_usd": 0.1681055
         },
         {
           "pick": "A0FBY",
@@ -3271,8 +3276,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 37008,
-          "cost_usd": 0.052008500000000006
+          "ms": 67682,
+          "cost_usd": 0.05164850000000001
         }
       ]
     },
@@ -3310,8 +3315,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 31737,
-          "cost_usd": 0.05963249999999999
+          "ms": 42855,
+          "cost_usd": 0.0863114
         },
         {
           "pick": "A0FBV",
@@ -3335,8 +3340,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 32118,
-          "cost_usd": 0.06613170000000002
+          "ms": 44702,
+          "cost_usd": 0.026093
         },
         {
           "pick": "A0FBV",
@@ -3360,8 +3365,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 37337,
-          "cost_usd": 0.0376366
+          "ms": 43251,
+          "cost_usd": 0.027542999999999998
         }
       ]
     },
@@ -3399,8 +3404,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 29768,
-          "cost_usd": 0.07686919999999998
+          "ms": 39696,
+          "cost_usd": 0.0338956
         },
         {
           "pick": "A0FCB",
@@ -3424,8 +3429,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 32044,
-          "cost_usd": 0.027785999999999998
+          "ms": 43257,
+          "cost_usd": 0.0803027
         },
         {
           "pick": "A0FCB",
@@ -3449,8 +3454,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 32890,
-          "cost_usd": 0.028255999999999996
+          "ms": 37384,
+          "cost_usd": 0.026795999999999993
         }
       ]
     },
@@ -3488,8 +3493,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 45814,
-          "cost_usd": 0.08888780000000002
+          "ms": 50204,
+          "cost_usd": 0.0756599
         },
         {
           "pick": "A01PS",
@@ -3512,8 +3517,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 54963,
-          "cost_usd": 0.0431671
+          "ms": 59881,
+          "cost_usd": 0.031442300000000006
         },
         {
           "pick": "A01PS",
@@ -3536,8 +3541,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 42409,
-          "cost_usd": 0.0336566
+          "ms": 45442,
+          "cost_usd": 0.0304496
         }
       ]
     },
@@ -3554,50 +3559,8 @@
       ],
       "runs": [
         {
-          "pick": null,
-          "pick_name": null,
-          "status": "rejected",
-          "reason": "no_selectable_candidate",
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07HP"
-          ],
-          "process_group": "A034R",
-          "compare_as": "almonds",
-          "base_pass": false,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 36543,
-          "cost_usd": 0.1652089
-        },
-        {
-          "pick": null,
-          "pick_name": null,
-          "status": "rejected",
-          "reason": "no_selectable_candidate",
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07HP"
-          ],
-          "process_group": "A034R",
-          "compare_as": "almonds",
-          "base_pass": false,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 38057,
-          "cost_usd": 0.05272690000000001
-        },
-        {
-          "pick": "A01AY",
-          "pick_name": "Processed legumes, nuts, oilseeds and spices",
+          "pick": "A014F",
+          "pick_name": "Almonds sweet",
           "status": "ok",
           "reason": null,
           "route": null,
@@ -3613,8 +3576,50 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 45524,
-          "cost_usd": 0.05541689999999999
+          "ms": 44838,
+          "cost_usd": 0.1374649
+        },
+        {
+          "pick": "A014F",
+          "pick_name": "Almonds sweet",
+          "status": "ok",
+          "reason": null,
+          "route": null,
+          "nature": [],
+          "stated": [
+            "A07HP"
+          ],
+          "process_group": "A034R",
+          "compare_as": "almonds",
+          "base_pass": false,
+          "treatments_pass": null,
+          "new_food_missing": [],
+          "wrongly_new_food": [],
+          "form_lost": [],
+          "facet_seen": [],
+          "ms": 41991,
+          "cost_usd": 0.1577984
+        },
+        {
+          "pick": "A014F",
+          "pick_name": "Almonds sweet",
+          "status": "ok",
+          "reason": null,
+          "route": null,
+          "nature": [],
+          "stated": [
+            "A07HP"
+          ],
+          "process_group": "A034R",
+          "compare_as": "almonds",
+          "base_pass": false,
+          "treatments_pass": null,
+          "new_food_missing": [],
+          "wrongly_new_food": [],
+          "form_lost": [],
+          "facet_seen": [],
+          "ms": 48021,
+          "cost_usd": 0.05367689999999999
         }
       ]
     },
@@ -3638,48 +3643,6 @@
           "route": null,
           "nature": [],
           "stated": [
-            "A07HS"
-          ],
-          "process_group": null,
-          "compare_as": "Bulgur, dry",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 40020,
-          "cost_usd": 0.1216495
-        },
-        {
-          "pick": "A004G",
-          "pick_name": "Bulgur",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07HS"
-          ],
-          "process_group": null,
-          "compare_as": "Bulgur, dry",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 37756,
-          "cost_usd": 0.0295652
-        },
-        {
-          "pick": "A004G",
-          "pick_name": "Bulgur",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
             "A07KG",
             "A07HS"
           ],
@@ -3691,8 +3654,50 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 39856,
-          "cost_usd": 0.0753495
+          "ms": 52316,
+          "cost_usd": 0.08002590000000001
+        },
+        {
+          "pick": "A004G",
+          "pick_name": "Bulgur",
+          "status": "ok",
+          "reason": null,
+          "route": null,
+          "nature": [],
+          "stated": [
+            "A07HS"
+          ],
+          "process_group": null,
+          "compare_as": "Bulgur, dry",
+          "base_pass": true,
+          "treatments_pass": null,
+          "new_food_missing": [],
+          "wrongly_new_food": [],
+          "form_lost": [],
+          "facet_seen": [],
+          "ms": 48624,
+          "cost_usd": 0.088328
+        },
+        {
+          "pick": "A004G",
+          "pick_name": "Bulgur",
+          "status": "ok",
+          "reason": null,
+          "route": null,
+          "nature": [],
+          "stated": [
+            "A07HS"
+          ],
+          "process_group": null,
+          "compare_as": "Bulgur, dry",
+          "base_pass": true,
+          "treatments_pass": null,
+          "new_food_missing": [],
+          "wrongly_new_food": [],
+          "form_lost": [],
+          "facet_seen": [],
+          "ms": 60212,
+          "cost_usd": 0.0247592
         }
       ]
     },
@@ -3728,8 +3733,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 43974,
-          "cost_usd": 0.11847440000000001
+          "ms": 53245,
+          "cost_usd": 0.1546449
         },
         {
           "pick": "A001Q",
@@ -3750,8 +3755,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 41649,
-          "cost_usd": 0.0777384
+          "ms": 49617,
+          "cost_usd": 0.0519945
         },
         {
           "pick": "A001Q",
@@ -3772,8 +3777,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 40640,
-          "cost_usd": 0.053074500000000004
+          "ms": 45694,
+          "cost_usd": 0.051374500000000003
         }
       ]
     },
@@ -3807,8 +3812,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 30669,
-          "cost_usd": 0.0627636
+          "ms": 43811,
+          "cost_usd": 0.07136909999999999
         },
         {
           "pick": "A001J",
@@ -3828,8 +3833,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 31354,
-          "cost_usd": 0.046820900000000006
+          "ms": 38635,
+          "cost_usd": 0.0646259
         },
         {
           "pick": "A001J",
@@ -3849,8 +3854,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 32724,
-          "cost_usd": 0.0602874
+          "ms": 40581,
+          "cost_usd": 0.0284119
         }
       ]
     },
@@ -3868,8 +3873,8 @@
       ],
       "runs": [
         {
-          "pick": "A0D9P",
-          "pick_name": "Durra grain",
+          "pick": "A001L",
+          "pick_name": "Sorghum grain",
           "status": "ok",
           "reason": null,
           "route": null,
@@ -3886,8 +3891,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 34716,
-          "cost_usd": 0.06016439999999999
+          "ms": 35350,
+          "cost_usd": 0.0762764
         },
         {
           "pick": "A001L",
@@ -3908,8 +3913,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 31345,
-          "cost_usd": 0.023424400000000005
+          "ms": 40500,
+          "cost_usd": 0.023824400000000003
         },
         {
           "pick": "A001L",
@@ -3930,8 +3935,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 31258,
-          "cost_usd": 0.0489976
+          "ms": 38936,
+          "cost_usd": 0.023224400000000003
         }
       ]
     },
@@ -3965,8 +3970,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 37270,
-          "cost_usd": 0.11697190000000002
+          "ms": 54764,
+          "cost_usd": 0.11004510000000002
         },
         {
           "pick": "A03AM",
@@ -3986,8 +3991,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 40743,
-          "cost_usd": 0.038256700000000005
+          "ms": 50890,
+          "cost_usd": 0.08406129999999999
         },
         {
           "pick": "A03AM",
@@ -4007,8 +4012,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 37971,
-          "cost_usd": 0.0380767
+          "ms": 53964,
+          "cost_usd": 0.04460809999999999
         }
       ]
     },
@@ -4050,8 +4055,8 @@
             "A07KQ",
             "A07HV"
           ],
-          "ms": 28641,
-          "cost_usd": 0.0416384
+          "ms": 47645,
+          "cost_usd": 0.0466952
         },
         {
           "pick": "A031R",
@@ -4076,8 +4081,8 @@
             "A07KQ",
             "A07HV"
           ],
-          "ms": 27108,
-          "cost_usd": 0.05313960000000001
+          "ms": 41833,
+          "cost_usd": 0.0450784
         },
         {
           "pick": "A031R",
@@ -4102,8 +4107,8 @@
             "A07KQ",
             "A07HV"
           ],
-          "ms": 29431,
-          "cost_usd": 0.027701200000000002
+          "ms": 32701,
+          "cost_usd": 0.0290129
         }
       ]
     },
@@ -4135,8 +4140,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 17716,
-          "cost_usd": 0.039757600000000004
+          "ms": 22192,
+          "cost_usd": 0.040967399999999994
         },
         {
           "pick": "A031G",
@@ -4154,8 +4159,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 21505,
-          "cost_usd": 0.020006999999999997
+          "ms": 24511,
+          "cost_usd": 0.026170000000000002
         },
         {
           "pick": "A031G",
@@ -4173,8 +4178,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 17309,
-          "cost_usd": 0.025814999999999998
+          "ms": 24896,
+          "cost_usd": 0.018777000000000002
         }
       ]
     },
@@ -4199,18 +4204,18 @@
           "route": null,
           "nature": [],
           "stated": [
-            "A07LE"
+            "A0CRK"
           ],
-          "process_group": null,
-          "compare_as": "whole egg",
+          "process_group": "A031R",
+          "compare_as": "whole egg, beaten",
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 26474,
-          "cost_usd": 0.040075799999999995
+          "ms": 37573,
+          "cost_usd": 0.0582459
         },
         {
           "pick": "A031R",
@@ -4230,8 +4235,8 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 25258,
-          "cost_usd": 0.053525399999999994
+          "ms": 35408,
+          "cost_usd": 0.0551854
         },
         {
           "pick": "A031R",
@@ -4241,18 +4246,18 @@
           "route": null,
           "nature": [],
           "stated": [
-            "A07LE"
+            "A0CRK"
           ],
-          "process_group": null,
-          "compare_as": "whole egg",
+          "process_group": "A031R",
+          "compare_as": "whole egg, beaten",
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 27654,
-          "cost_usd": 0.027211
+          "ms": 39847,
+          "cost_usd": 0.0228207
         }
       ]
     }
