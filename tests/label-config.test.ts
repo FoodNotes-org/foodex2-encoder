@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, it } from "node:test";
 import { labelPlacement } from "../src/encode/residuals.js";
-import { botUserAgent, configureLabelLookup, LABEL_ENV, labelConfigFrom } from "../src/label/config.js";
+import { botUserAgent, configureLabelLookup, LABEL_ENV, labelConfigFrom, lookupLogLine } from "../src/label/config.js";
 import type { LabelLookup } from "../src/label/lookup.js";
 import { productToken } from "../src/label/net.js";
 import { encodeTool } from "../src/tools.js";
@@ -86,6 +86,18 @@ const found: LabelLookup = {
   pages: [],
   ms: 1000,
 };
+
+describe("lookup log line", () => {
+  it("gives outcome, time, result counts and page hosts, but no query or page address", () => {
+    const line = lookupLogLine({
+      ...found,
+      searches: [{ query: "Marmite", results: 7 }, { query: "Marmite ingrediënten", results: null, reason: "HTTP 429" }],
+      pages: [{ url: "https://www.ah.nl/producten/marmite-250g", via: "search", fit: "same country", status: "label" }],
+    });
+    assert.equal(line, "label lookup found in 1.0 s; search results 7, failed (HTTP 429); pages www.ah.nl same country: label");
+    assert.doesNotMatch(line, /Marmite|marmite/);
+  });
+});
 
 describe("label placement", () => {
   it("adds the label's agents and its note when the description names none", () => {

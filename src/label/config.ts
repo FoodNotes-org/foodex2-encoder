@@ -129,6 +129,22 @@ export interface ServiceOverrides {
   search?: SearchProvider;
   /** Where lookups are kept; none means every encode looks up again. */
   cache?: LabelCache;
+  /** Told of each lookup that ran (not of cache hits). */
+  observe?: (lookup: LabelLookup) => void;
+}
+
+/**
+ * One line about a lookup for an operator's log, with no description, query
+ * or page address: the outcome, time, search result counts, and each page's
+ * status, fit and host.
+ */
+export function lookupLogLine(lookup: LabelLookup): string {
+  const head = `label lookup ${lookup.outcome} in ${(lookup.ms / 1000).toFixed(1)} s`;
+  if (lookup.outcome === "failed") return `${head}: ${lookup.reason}`;
+  if (lookup.outcome === "no brand") return head;
+  const searches = lookup.searches.map((s) => (s.results === null ? `failed (${s.reason ?? "?"})` : String(s.results))).join(", ");
+  const pages = lookup.pages.map((p) => `${new URL(p.url).host} ${p.fit ?? "-"}: ${p.status}`).join("; ");
+  return `${head}; search results ${searches}; pages ${pages || "none"}`;
 }
 
 /**
@@ -147,11 +163,14 @@ export function createLabelLookup(
   });
   const search = overrides.search ?? mojeekSearch({ apiKey: config.apiKey, ...(overrides.fetch ? { fetch: overrides.fetch } : {}) });
   const service: LabelLookupService = async (input) => {
+    let lookup: LabelLookup;
     try {
-      return await lookupLabel(input, { fetcher, search, cat }, { timeLimitMs: config.timeLimitMs });
+      lookup = await lookupLabel(input, { fetcher, search, cat }, { timeLimitMs: config.timeLimitMs });
     } catch (error) {
-      return { outcome: "failed", reason: error instanceof Error ? error.message : String(error), ms: 0 };
+      lookup = { outcome: "failed", reason: error instanceof Error ? error.message : String(error), ms: 0 };
     }
+    overrides.observe?.(lookup);
+    return lookup;
   };
   return overrides.cache ? withLabelCache(service, overrides.cache, { catalogueVersion: cat.version }) : service;
 }
@@ -175,10 +194,11 @@ export function configureLabelLookupFrom(
   env: Record<string, string | undefined>,
   cat: Catalogue,
   cache?: LabelCache,
+  observe?: ServiceOverrides["observe"],
 ): string {
   const read = labelConfigFrom(env);
   if (read.ok) {
-    configureLabelLookup(createLabelLookup(read.config, cat, cache ? { cache } : {}));
+    configureLabelLookup(createLabelLookup(read.config, cat, { ...(cache ? { cache } : {}), ...(observe ? { observe } : {}) }));
     const { provider, botName, timeLimitMs, signing } = read.config;
     return `label lookup on: ${provider}, bot ${botName}${signing ? " (signed)" : ""}, ${timeLimitMs / 1000} s${cache ? ", cached" : ""}`;
   }
