@@ -56,7 +56,8 @@ limits are in `rules/efsa-business-rules.md`.
 
 ## Model endpoint
 
-Copy `.env` (or export the same variables). OpenRouter needs only a key:
+Put the settings in a `.env` file in the repository root, which `npm run cli`
+and `npm run server` read, or export them. OpenRouter needs only a key:
 
 ```bash
 FOODEX2_LLM_API_KEY=sk-or-…          # or OPENROUTER_API_KEY
