@@ -12,6 +12,7 @@ import { type LabelCache, withLabelCache } from "./cache.js";
 import { type LabelLookup, type LabelLookupInput, lookupLabel } from "./lookup.js";
 import { PoliteFetcher } from "./net.js";
 import { mojeekSearch, type SearchProvider } from "./search.js";
+import { createSigner, type Ed25519Jwk, parsePrivateJwk } from "./sign.js";
 
 export const LABEL_ENV = {
   provider: "FOODEX2_LABEL_SEARCH_PROVIDER",
@@ -20,7 +21,11 @@ export const LABEL_ENV = {
   botInfoUrl: "FOODEX2_LABEL_BOT_INFO_URL",
   botContact: "FOODEX2_LABEL_BOT_CONTACT",
   timeLimitMs: "FOODEX2_LABEL_TIME_LIMIT_MS",
+  signingKey: "FOODEX2_LABEL_SIGNING_KEY",
+  keyDirectory: "FOODEX2_LABEL_KEY_DIRECTORY_URL",
 } as const;
+
+const KEY_DIRECTORY_PATH = "/.well-known/http-message-signatures-directory";
 
 export const SEARCH_PROVIDERS = ["mojeek"] as const;
 export type SearchProviderName = (typeof SEARCH_PROVIDERS)[number];
@@ -35,6 +40,8 @@ export interface LabelLookupConfig {
   /** An e-mail address or URL where site owners reach the operator. */
   botContact: string;
   timeLimitMs: number;
+  /** Web Bot Auth: the private key and the https address of its public key directory. */
+  signing: { key: Ed25519Jwk; directoryUrl: string } | null;
 }
 
 export type ConfigResult =
@@ -79,6 +86,22 @@ export function labelConfigFrom(env: Record<string, string | undefined>): Config
   if (!Number.isInteger(timeLimitMs) || timeLimitMs < 5000) {
     problems.push(`${LABEL_ENV.timeLimitMs} must be a whole number of milliseconds, at least 5000`);
   }
+  const rawKey = get(LABEL_ENV.signingKey);
+  const directoryUrl = get(LABEL_ENV.keyDirectory);
+  let signing: LabelLookupConfig["signing"] = null;
+  if ((rawKey === null) !== (directoryUrl === null)) {
+    problems.push(`${LABEL_ENV.signingKey} and ${LABEL_ENV.keyDirectory} go together: set both or neither`);
+  } else if (rawKey !== null && directoryUrl !== null) {
+    let key: Ed25519Jwk | null = null;
+    try {
+      key = parsePrivateJwk(rawKey);
+    } catch (error) {
+      problems.push(`${LABEL_ENV.signingKey}: ${(error as Error).message}`);
+    }
+    if (!URL.canParse(directoryUrl) || new URL(directoryUrl).protocol !== "https:" || new URL(directoryUrl).pathname !== KEY_DIRECTORY_PATH) {
+      problems.push(`${LABEL_ENV.keyDirectory} must be an https address ending in ${KEY_DIRECTORY_PATH}`);
+    } else if (key !== null) signing = { key, directoryUrl };
+  }
   if (problems.length > 0) return { ok: false, off: false, problems };
   return {
     ok: true,
@@ -89,6 +112,7 @@ export function labelConfigFrom(env: Record<string, string | undefined>): Config
       botInfoUrl: botInfoUrl!,
       botContact: botContact!,
       timeLimitMs,
+      signing,
     },
   };
 }
@@ -116,7 +140,11 @@ export function createLabelLookup(
   cat: Catalogue,
   overrides: ServiceOverrides = {},
 ): LabelLookupService {
-  const fetcher = new PoliteFetcher({ userAgent: botUserAgent(config), ...(overrides.fetch ? { fetch: overrides.fetch } : {}) });
+  const fetcher = new PoliteFetcher({
+    userAgent: botUserAgent(config),
+    ...(config.signing ? { sign: createSigner(config.signing.key, config.signing.directoryUrl) } : {}),
+    ...(overrides.fetch ? { fetch: overrides.fetch } : {}),
+  });
   const search = overrides.search ?? mojeekSearch({ apiKey: config.apiKey, ...(overrides.fetch ? { fetch: overrides.fetch } : {}) });
   const service: LabelLookupService = async (input) => {
     try {
@@ -151,7 +179,8 @@ export function configureLabelLookupFrom(
   const read = labelConfigFrom(env);
   if (read.ok) {
     configureLabelLookup(createLabelLookup(read.config, cat, cache ? { cache } : {}));
-    return `label lookup on: ${read.config.provider}, bot ${read.config.botName}, ${read.config.timeLimitMs / 1000} s${cache ? ", cached" : ""}`;
+    const { provider, botName, timeLimitMs, signing } = read.config;
+    return `label lookup on: ${provider}, bot ${botName}${signing ? " (signed)" : ""}, ${timeLimitMs / 1000} s${cache ? ", cached" : ""}`;
   }
   configureLabelLookup(null);
   return read.off ? "label lookup off (not configured)" : `label lookup off: ${read.problems.join("; ")}`;

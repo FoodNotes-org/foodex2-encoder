@@ -12,8 +12,11 @@
  * - asks for Markdown first and treats `Content-Signal: ai-input=no` as a
  *   refusal;
  * - reads only text (HTML, Markdown, XML, plain text), never PDFs or images;
+ * - is signed with Web Bot Auth when a signer is given;
  * - stops at a deadline.
  */
+
+import type { Signer } from "./sign.js";
 
 export interface Clock {
   now(): number;
@@ -46,6 +49,8 @@ export interface FetcherOptions {
   /** Pause after 429/503 without Retry-After. */
   defaultBackoffMs?: number;
   robotsTtlMs?: number;
+  /** Web Bot Auth headers for each request (`sign.ts`); none when unset. */
+  sign?: Signer;
   fetch?: typeof fetch;
   clock?: Clock;
 }
@@ -176,6 +181,7 @@ export class PoliteFetcher {
   private readonly defaultBackoffMs: number;
   private readonly robotsTtlMs: number;
   private readonly fetchImpl: typeof fetch;
+  private readonly sign: Signer | null;
   readonly clock: Clock;
   private readonly hosts = new Map<string, HostState>();
   private readonly robotsCache = new Map<string, { at: number; result: Promise<RobotsResult> }>();
@@ -189,6 +195,7 @@ export class PoliteFetcher {
     this.robotsTtlMs = options.robotsTtlMs ?? 24 * 3600 * 1000;
     this.fetchImpl = options.fetch ?? fetch;
     this.clock = options.clock ?? realClock;
+    this.sign = options.sign ?? null;
   }
 
   deadline(ms: number): Deadline {
@@ -232,10 +239,16 @@ export class PoliteFetcher {
     for (let attempt = 1; attempt <= 2; attempt++) {
       const refused = await this.turn(state, deadline);
       if (refused !== null) return { ok: false, reason: refused };
+      let signed: Record<string, string> = {};
+      try {
+        if (this.sign) signed = await this.sign(url);
+      } catch (error) {
+        return { ok: false, reason: `signing: ${(error as Error).message}` };
+      }
       let res: Response;
       try {
         res = await this.fetchImpl(url, {
-          headers: { "User-Agent": this.userAgent, Accept: accept },
+          headers: { "User-Agent": this.userAgent, Accept: accept, ...signed },
           redirect: "manual",
           signal: AbortSignal.timeout(Math.max(1, Math.min(this.requestTimeoutMs, deadline.remaining()))),
         });

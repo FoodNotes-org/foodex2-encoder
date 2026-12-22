@@ -58,6 +58,21 @@ describe("label lookup configuration", () => {
     assert.equal(ua, "ExampleLabelBot/1.0 (+https://example.org/bot/; bot@example.org)");
     assert.equal(productToken(ua), "examplelabelbot");
   });
+
+  it("signs only with both a private Ed25519 key and an https key directory", async () => {
+    const pair = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"])) as CryptoKeyPair;
+    const key = JSON.stringify(await crypto.subtle.exportKey("jwk", pair.privateKey));
+    const directory = "https://example.org/.well-known/http-message-signatures-directory";
+    const both = labelConfigFrom({ ...full, [LABEL_ENV.signingKey]: key, [LABEL_ENV.keyDirectory]: directory });
+    assert.ok(both.ok);
+    assert.equal(both.config.signing?.directoryUrl, directory);
+    assert.equal(labelConfigFrom(full).ok && (labelConfigFrom(full) as { config: { signing: unknown } }).config.signing, null);
+
+    const one = labelConfigFrom({ ...full, [LABEL_ENV.signingKey]: key });
+    assert.ok(!one.ok && !one.off && one.problems[0]!.includes("go together"));
+    const bad = labelConfigFrom({ ...full, [LABEL_ENV.signingKey]: '{"kty":"OKP"}', [LABEL_ENV.keyDirectory]: "http://example.org/keys" });
+    assert.ok(!bad.ok && !bad.off && bad.problems.length === 2);
+  });
 });
 
 const found: LabelLookup = {

@@ -161,6 +161,8 @@ FOODEX2_LABEL_BOT_CONTACT=bot@example.org
 # optional:
 # FOODEX2_LABEL_TIME_LIMIT_MS=60000
 # FOODEX2_LABEL_CACHE_DIR=/path/to/cache   # default .cache/label-lookup
+# FOODEX2_LABEL_SIGNING_KEY='{"kty":"OKP","crv":"Ed25519","x":"…","d":"…"}'
+# FOODEX2_LABEL_KEY_DIRECTORY_URL=https://example.org/.well-known/http-message-signatures-directory
 ```
 
 The User-Agent becomes `ExampleLabelBot/1.0 (+https://example.org/bot/; bot@example.org)`.
@@ -179,8 +181,12 @@ The requests go out under your bot's name, so you answer for them. The bot:
   Crawl-delay when longer, and honours Retry-After;
 - skips pages that send `Content-Signal: ai-input=no`, and reads only text.
 
-Request signing (Web Bot Auth), which verified-bot programmes such as
-Cloudflare's ask for, is not supported yet.
+Verified-bot programmes such as Cloudflare's ask bots to sign their requests
+(Web Bot Auth), so a site can tell your bot from one that borrows its name.
+To sign, set both signing settings: your private Ed25519 key as a JSON Web
+Key, and the address where you publish its public half as a key directory.
+Publishing that directory, and registering it with the programme, is up to
+you. Once set, every request is signed, robots.txt and redirects included.
 
 ### Privacy and storage
 
