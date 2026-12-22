@@ -110,6 +110,89 @@ method, and a short `explanation`. Catalogue lookups, decoding, validation
 and EFSA guidance are in the free
 [FoodEx2 Atlas MCP](https://foodex2-atlas.foodnotes.org/mcp-service/).
 
+## Label lookup (optional)
+
+A packaged food's fortification is on its label, not in its name. When a
+description names a brand and no added nutrient (*Ontbijtproduct Special K
+Original Kellogg's*), the encoder can look the product up online, read the
+ingredient list, and add the added vitamins and minerals as facets (F09). A
+free-text note names the page and the date it was read. The hosted version
+does this for you; there is nothing to set up.
+
+Here it is off until you configure it. It is best effort:
+
+- **Time limit.** The lookup runs alongside the encode and stops after 60 s
+  (adjustable). Whatever it found by then is used; if it found nothing, the
+  note says so.
+- **Country.** A label is used only from the user's country, or from
+  another country in the same market with the note naming it. The EU and EEA
+  are one market; every other country is its own. A page's country comes from
+  its address, or from the page itself (language, schema.org offer data).
+- **The label decides.** Agents come only from the ingredient list read; when
+  several variants match, only what they all share. When the description
+  itself names an added nutrient, the label's are not used.
+- **What it can't read.** Pack photos, PDFs, pages built by scripts in the
+  browser, and sites that refuse the bot. Many large shops sit behind bot
+  protection that only lets verified bots in.
+
+### What you need
+
+1. **A search API key.** Mojeek is supported:
+   [Mojeek Search API](https://www.mojeek.com/services/search/web-search-api/).
+2. **A name for your bot**: one word, such as `ExampleLabelBot`. Sites see it
+   in the User-Agent and can block it in robots.txt by that name. Use your
+   own; never another operator's.
+3. **A public page about the bot**: who runs it, what it reads (product
+   pages, for the ingredient list), how often, and how to block it in
+   robots.txt.
+4. **A contact** site owners can reach: an e-mail address or a URL you
+   answer.
+
+### Settings
+
+In `.env` or the environment of the CLI or MCP server:
+
+```bash
+FOODEX2_LABEL_SEARCH_PROVIDER=mojeek
+FOODEX2_LABEL_SEARCH_API_KEY=…
+FOODEX2_LABEL_BOT_NAME=ExampleLabelBot
+FOODEX2_LABEL_BOT_INFO_URL=https://example.org/bot/
+FOODEX2_LABEL_BOT_CONTACT=bot@example.org
+# optional:
+# FOODEX2_LABEL_TIME_LIMIT_MS=60000
+# FOODEX2_LABEL_CACHE_DIR=/path/to/cache   # default .cache/label-lookup
+```
+
+The User-Agent becomes `ExampleLabelBot/1.0 (+https://example.org/bot/; bot@example.org)`.
+With none of the bot and search settings set, the lookup is off. With some of
+them set, it is off too, and the server's start-up line says what is missing.
+Turn it off for one encode with `--no-label` (CLI) or `look_up_label: false`
+(MCP tool).
+
+### What the bot does, and what you answer for
+
+The requests go out under your bot's name, so you answer for them. The bot:
+
+- reads robots.txt for its own name (else `*`) on every redirect, and
+  takes a refusal or an unreachable robots.txt as a no;
+- waits at least 5 s between requests to one site, or the site's
+  Crawl-delay when longer, and honours Retry-After;
+- skips pages that send `Content-Signal: ai-input=no`, and reads only text.
+
+Request signing (Web Bot Auth), which verified-bot programmes such as
+Cloudflare's ask for, is not supported yet.
+
+### Privacy and storage
+
+- The search provider receives the search queries. These are the brand and
+  product the model takes from the description, and the description itself
+  with the word for "ingredients".
+- Sites receive ordinary page requests from your bot.
+- Lookups are cached per description and country: 90 days when a label was
+  found, 7 days when not; failures are not kept. The cache holds the
+  excerpts of the pages read, but no search results and nothing about who
+  asked. Don't publish it: the excerpts are third-party content.
+
 ## Tests and eval
 
 ```bash
@@ -118,6 +201,7 @@ npm run lexical-eval     # lexical base-term cases (no model)
 npm run encode-eval      # end-to-end capability cases (needs a model key)
 npm run base-eval        # base-term decisions for foodstuffs (needs a model key)
 npm run reference-eval   # full codes against the FoodEx2 reference set (needs a model key)
+npm run label-eval       # label lookup on branded foods (needs a model key; see below)
 ```
 
 - `eval/encode-base-term.yaml` is a small regression set: one realistic case
@@ -134,6 +218,12 @@ npm run reference-eval   # full codes against the FoodEx2 reference set (needs a
   against the source's own published code where there is one. Many of the
   set's codes are drafts, some of them first drafted with this encoder, so read
   its numbers as a regression check, not as a benchmark.
+- `npm run label-eval` scores the fortification agents found for the branded
+  foods in `eval/label-lookup.yaml`. Lookups are read from a local cache in
+  `eval/label-cache/`, so later runs repeat without crawling. The cache is not
+  in the repository: the first run fills it, which needs the label lookup
+  configured. `--refresh` looks everything up again. `--encode` runs the whole
+  encode and reports how long it waited for the lookup.
 
 Each eval records the model and MTX version in its results file under
 `eval/results/` on a complete run. Always cite the model named in that file’s
@@ -144,6 +234,7 @@ Each eval records the model and MTX version in its results file under
 ```
 src/encode/     lexical → traverse → select → residuals
 src/search/     lexical + embedding retrieval
+src/label/      label lookup: polite fetching, search, label reading, cache
 src/server.ts   stdio MCP
 src/tools.ts    tool handlers (shared surface for a future Worker wrapper)
 data/           generated catalogue + embeddings (local)
