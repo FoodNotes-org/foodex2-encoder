@@ -17,6 +17,8 @@ import { resolveBaseCompare, type NamedFacets } from "./base-compare.js";
 import type { DescriptionKind } from "./types.js";
 import { splitDescription } from "./phrases.js";
 import { assignResiduals, isDishKind } from "./residuals.js";
+import { configuredLabelLookup, type LabelLookupService } from "../label/config.js";
+import type { LabelLookup } from "../label/lookup.js";
 import { isCompositeFood, scoreTraversalCandidates } from "./select.js";
 import { collectTraversalCandidates } from "./traverse.js";
 import type { AuditEntry, BaseTermRef, EncodeOk, EncodeResult } from "./types.js";
@@ -69,6 +71,13 @@ export interface EncodeBaseTermOptions {
   phrases?: boolean;
   /** Dishes too are read as phrases, with their name's defining contents added. Under test. */
   oneRoute?: boolean;
+  /**
+   * Label lookup for branded foods. Undefined uses the process-wide one
+   * (`configureLabelLookup`); null turns it off.
+   */
+  labelLookup?: LabelLookupService | null;
+  /** The caller's switch: false skips the label lookup for this call. Default true. */
+  lookUpLabel?: boolean;
 }
 
 /** The phrases, being split, and the country they are read in. */
@@ -101,6 +110,7 @@ async function withFacets(
   options: EncodeBaseTermOptions,
   country: string | null,
   split: Split | null,
+  label: Promise<LabelLookup> | null,
   minorFoods?: string[],
   named?: NamedFacets | null
 ): Promise<EncodeResult> {
@@ -126,6 +136,7 @@ async function withFacets(
       ...(slots !== null ? { attributeSlots: slots } : {}),
       ...(options.oneRoute === true ? { oneRoute: true } : {}),
       ...(named !== undefined && named !== null ? { named } : {}),
+      ...(label !== null ? { label } : {}),
     });
     base.audit.push(...assigned.audit);
     if (assigned.status === "rejected") {
@@ -213,6 +224,13 @@ export async function encodeBaseTerm(
     };
   }
 
+  const lookup = options.labelLookup !== undefined ? options.labelLookup : configuredLabelLookup();
+  const label =
+    lookup !== null && options.lookUpLabel !== false && !options.baseOnly
+      ? lookup({ description: input, country: resolved.code })
+      : null;
+  label?.catch(() => {});
+
   const hits = searchTerms(input, { limit: lexicalLimit, baseOnly: true, underFood: true });
 
   audit.push({
@@ -236,7 +254,7 @@ export async function encodeBaseTerm(
       "lexical",
       audit
     );
-    return withFacets(input, base, options, country, split);
+    return withFacets(input, base, options, country, split, label);
   }
 
   if (options.lexicalOnly) {
@@ -305,7 +323,7 @@ export async function encodeBaseTerm(
       walks: collected.walks,
       steps: collected.steps,
     });
-    return withFacets(input, base, options, country, split, selection.minorFoods, compare.named);
+    return withFacets(input, base, options, country, split, label, selection.minorFoods, compare.named);
   } catch (err: unknown) {
     return rejectFromError(err, audit);
   }

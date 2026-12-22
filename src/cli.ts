@@ -22,6 +22,8 @@ import { dataDir } from "./data.js";
 import { encodeBaseTerm } from "./encode/base-term.js";
 import { collectTraversalCandidates } from "./encode/traverse.js";
 import { loadEnv } from "./env.js";
+import { labelCacheFrom } from "./label/cache-file.js";
+import { configureLabelLookupFrom } from "./label/config.js";
 import { searchTerms } from "./search/lexical.js";
 import { vectorIndexAvailable, vectorSearchBase } from "./search/vector.js";
 
@@ -31,7 +33,7 @@ function usage(): never {
   npm run cli -- term <CODE>
   npm run cli -- search <query> [--limit N]
   npm run cli -- semantic <query> [--limit N]
-  npm run cli -- encode <food description> --country CC [--lexical-only] [--base-only]
+  npm run cli -- encode <food description> --country CC [--lexical-only] [--base-only] [--no-label]
   npm run cli -- traverse <food description> [--audit]`);
   process.exit(2);
 }
@@ -186,10 +188,12 @@ function parseEncodeArgs(argv: string[]): {
   input: string;
   lexicalOnly: boolean;
   baseOnly: boolean;
+  noLabel: boolean;
   country: string;
 } {
   const lexicalOnly = argv.includes("--lexical-only");
   const baseOnly = argv.includes("--base-only");
+  const noLabel = argv.includes("--no-label");
   const countryAt = argv.indexOf("--country");
   const country = countryAt >= 0 ? argv[countryAt + 1] : undefined;
   if (country === undefined) usage();
@@ -197,21 +201,24 @@ function parseEncodeArgs(argv: string[]): {
     (a, i) =>
       a !== "--lexical-only" &&
       a !== "--base-only" &&
+      a !== "--no-label" &&
       (countryAt < 0 || (i !== countryAt && i !== countryAt + 1))
   );
   const input = parts.join(" ").trim();
   if (input === "") usage();
-  return { input, lexicalOnly, baseOnly, country };
+  return { input, lexicalOnly, baseOnly, noLabel, country };
 }
 
 async function cmdEncode(argv: string[]): Promise<void> {
   loadEnv();
-  const { input, lexicalOnly, baseOnly, country } = parseEncodeArgs(argv);
+  const { input, lexicalOnly, baseOnly, noLabel, country } = parseEncodeArgs(argv);
+  console.error(configureLabelLookupFrom(process.env, Catalogue.load(), labelCacheFrom(process.env)));
   const started = performance.now();
   const result = await encodeBaseTerm(input, {
     lexicalOnly,
     baseOnly,
     country,
+    ...(noLabel ? { lookUpLabel: false } : {}),
   });
   const elapsedMs = Math.round(performance.now() - started);
   console.log(JSON.stringify({ elapsedMs, ...result }, null, 2));

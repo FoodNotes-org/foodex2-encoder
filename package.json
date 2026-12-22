@@ -15,7 +15,8 @@
     "draft-reference": "tsx scripts/draft-reference-set.ts",
     "test": "tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "reference-eval": "tsx scripts/reference-eval.ts"
+    "reference-eval": "tsx scripts/reference-eval.ts",
+    "label-eval": "tsx scripts/label-eval.ts"
   },
   "repository": {
     "type": "git",

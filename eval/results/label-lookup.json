@@ -1,0 +1,339 @@
+{
+  "_provenance": {
+    "generated_by": "scripts/label-eval.ts",
+    "generated_at": "2026-12-22T09:55:55.208Z",
+    "mtx_version": "17.1",
+    "git_commit": "base-eval-140-3-g602089b-dirty",
+    "mode": "lookup",
+    "refreshed": false
+  },
+  "summary": {
+    "foods": 9,
+    "scored": 9,
+    "pass": 8,
+    "expected_agents": 55,
+    "found_agents": 47,
+    "extra_agents": 0
+  },
+  "cases": [
+    {
+      "id": "nl-nesquik",
+      "description": "Cacaopoeder gezoet Nesquik",
+      "country": "NL",
+      "expected_from": "nevo-online-2025/2535",
+      "expected": [
+        "A0EXM",
+        "A0EXN"
+      ],
+      "outcome": "found",
+      "agents": [
+        "A0EXN",
+        "A0EXM"
+      ],
+      "missing": [],
+      "extra": [],
+      "code": null,
+      "note": "label read 2026-12-22 from a shop: https://www.delhaize.be/nl/shop/Zoete-kruidenierswaren/Ontbijt/Chocoladedranken/Chocoladepoeder-doos/p/S2015081400386250000; a page for Belgium, not Netherlands",
+      "used": [
+        "https://www.delhaize.be/nl/shop/Zoete-kruidenierswaren/Ontbijt/Chocoladedranken/Chocoladepoeder-doos/p/S2015081400386250000"
+      ],
+      "reason": null,
+      "cached": "2026-12-22T09:55:09.484Z",
+      "lookup_ms": 60005,
+      "waited_ms": null,
+      "ms": 2
+    },
+    {
+      "id": "nl-marmite",
+      "description": "Gistextract Marmite",
+      "country": "NL",
+      "expected_from": "nevo-online-2025/441",
+      "expected": [
+        "A0EXP",
+        "A0EXQ",
+        "A0EXV",
+        "A0EXX",
+        "A0EXY"
+      ],
+      "outcome": "found",
+      "agents": [
+        "A0EXY",
+        "A0EXX",
+        "A0EXV",
+        "A0EXP",
+        "A0EXQ"
+      ],
+      "missing": [],
+      "extra": [],
+      "code": null,
+      "note": "label read 2026-12-22 from a shop: https://www.ah-boodschappen.nl/706893/marmite-yeast-extract",
+      "used": [
+        "https://www.ah-boodschappen.nl/706893/marmite-yeast-extract"
+      ],
+      "reason": null,
+      "cached": "2026-12-22T09:50:02.443Z",
+      "lookup_ms": 20991,
+      "waited_ms": null,
+      "ms": 2
+    },
+    {
+      "id": "nl-special-k",
+      "description": "Ontbijtproduct Special K Original Kellogg's",
+      "country": "NL",
+      "expected_from": "nevo-online-2025/2005",
+      "expected": [
+        "A0EXD",
+        "A0EXM",
+        "A0EXP",
+        "A0EXQ",
+        "A0EXS",
+        "A0EXV",
+        "A0EXX",
+        "A0EXY"
+      ],
+      "outcome": "found",
+      "agents": [
+        "A0EXV",
+        "A0EXD",
+        "A0EXX",
+        "A0EXY",
+        "A0EXS",
+        "A0EXQ",
+        "A0EXM",
+        "A0EXP"
+      ],
+      "missing": [],
+      "extra": [],
+      "code": null,
+      "note": "label read 2026-12-22 from a shop: https://www.delhaize.be/nl/shop/Zoete-kruidenierswaren/Ontbijt/Ontbijtgranen/Klassieke-ontbijtgranen/Ontbijtgranen-Original/p/S2018080800097550000; a page for Belgium, not Netherlands",
+      "used": [
+        "https://www.delhaize.be/nl/shop/Zoete-kruidenierswaren/Ontbijt/Ontbijtgranen/Klassieke-ontbijtgranen/Ontbijtgranen-Original/p/S2018080800097550000"
+      ],
+      "reason": null,
+      "cached": "2026-12-22T09:50:02.044Z",
+      "lookup_ms": 20592,
+      "waited_ms": null,
+      "ms": 3
+    },
+    {
+      "id": "nl-pyjamapapje",
+      "description": "Pap Nestle Pyjamapapje kant-en-klaar",
+      "country": "NL",
+      "expected_from": "nevo-online-2025/5084",
+      "expected": [
+        "A0EXA",
+        "A0EXE",
+        "A0EXK",
+        "A0EXL",
+        "A0EXM",
+        "A0EXN",
+        "A0EXP",
+        "A0EXQ",
+        "A0EXR",
+        "A0EXS",
+        "A0EXT",
+        "A0EXV",
+        "A0EXX",
+        "A0EXY",
+        "A0EXZ"
+      ],
+      "outcome": "found",
+      "agents": [
+        "A0EXL",
+        "A0EXZ",
+        "A0EXN",
+        "A0EXX",
+        "A0EXT",
+        "A0EXM",
+        "A0EXR",
+        "A0EXK",
+        "A0EXS",
+        "A0EXV",
+        "A0EXP",
+        "A0EXQ",
+        "A0EXY",
+        "A0EXA",
+        "A0EXE"
+      ],
+      "missing": [],
+      "extra": [],
+      "code": null,
+      "note": "4 variant labels read 2026-12-22 from the brand's own site and a shop: https://www.nestlebabyvoeding.nl/nestle-pyjamapapje-banaan, https://www.nestlebabyvoeding.nl/nestle-pyjamapapje-vanille, https://www.ah-boodschappen.nl/12041/nestle-pyjamapapje-biscuit-6m-3x-voordeel, https://www.ah-boodschappen.nl/12230/nestle-pyjamapapje-aardbei-6m; only what all variants share",
+      "used": [
+        "https://www.nestlebabyvoeding.nl/nestle-pyjamapapje-banaan",
+        "https://www.nestlebabyvoeding.nl/nestle-pyjamapapje-vanille",
+        "https://www.ah-boodschappen.nl/12041/nestle-pyjamapapje-biscuit-6m-3x-voordeel",
+        "https://www.ah-boodschappen.nl/12230/nestle-pyjamapapje-aardbei-6m"
+      ],
+      "reason": null,
+      "cached": "2026-12-22T09:50:37.210Z",
+      "lookup_ms": 55757,
+      "waited_ms": null,
+      "ms": 2
+    },
+    {
+      "id": "fr-nesquik",
+      "description": "Poudre cacaotée Nesquik",
+      "country": "FR",
+      "expected_from": "agents",
+      "expected": [
+        "A0EXN",
+        "A0EXM"
+      ],
+      "outcome": "found",
+      "agents": [
+        "A0EXN",
+        "A0EXM"
+      ],
+      "missing": [],
+      "extra": [],
+      "code": null,
+      "note": "label read 2026-12-22 from a shop: https://www.auchan.fr/nestle-chocolat-en-poudre/pr-C1833933",
+      "used": [
+        "https://www.auchan.fr/nestle-chocolat-en-poudre/pr-C1833933"
+      ],
+      "reason": null,
+      "cached": "2026-12-22T09:50:33.613Z",
+      "lookup_ms": 52160,
+      "waited_ms": null,
+      "ms": 3
+    },
+    {
+      "id": "gb-cornflakes",
+      "description": "Breakfast cereal, Kellogg's Corn Flakes",
+      "country": "GB",
+      "expected_from": "agents",
+      "expected": [
+        "A0EXV",
+        "A0EXD",
+        "A0EXS",
+        "A0EXX",
+        "A0EXY",
+        "A0EXQ",
+        "A0EXM",
+        "A0EXP"
+      ],
+      "outcome": "not found",
+      "agents": [],
+      "missing": [
+        "A0EXV",
+        "A0EXD",
+        "A0EXS",
+        "A0EXX",
+        "A0EXY",
+        "A0EXQ",
+        "A0EXM",
+        "A0EXP"
+      ],
+      "extra": [],
+      "code": null,
+      "note": "no label found for United Kingdom within 60 s",
+      "used": [],
+      "reason": null,
+      "cached": "2026-12-22T09:50:09.801Z",
+      "lookup_ms": 28348,
+      "waited_ms": null,
+      "ms": 3
+    },
+    {
+      "id": "de-milupa",
+      "description": "Milchbrei Grieß Milupa",
+      "country": "DE",
+      "expected_from": "agents",
+      "expected": [
+        "A0EXH",
+        "A0EXD",
+        "A0EXA",
+        "A0EXN",
+        "A0EXY",
+        "A0EXZ",
+        "A0EXM"
+      ],
+      "outcome": "found",
+      "agents": [
+        "A0EXH",
+        "A0EXD",
+        "A0EXA",
+        "A0EXN",
+        "A0EXY",
+        "A0EXZ",
+        "A0EXM"
+      ],
+      "missing": [],
+      "extra": [],
+      "code": null,
+      "note": "label read 2026-12-22 from a shop: https://www.piccantino.de/milupa/beikost-milchbrei-kleiner-geniesser-miluvit-mit-griess",
+      "used": [
+        "https://www.piccantino.de/milupa/beikost-milchbrei-kleiner-geniesser-miluvit-mit-griess"
+      ],
+      "reason": null,
+      "cached": "2026-12-22T09:50:13.492Z",
+      "lookup_ms": 32039,
+      "waited_ms": null,
+      "ms": 3
+    },
+    {
+      "id": "es-colacao",
+      "description": "Cacao soluble Cola Cao Original",
+      "country": "ES",
+      "expected_from": "agents",
+      "expected": [
+        "A0EXH",
+        "A0EXG"
+      ],
+      "outcome": "found",
+      "agents": [
+        "A0EXG",
+        "A0EXH"
+      ],
+      "missing": [],
+      "extra": [],
+      "code": null,
+      "note": "label read 2026-12-22 from the brand's own site: https://colacao.es/productos/colacao-original",
+      "used": [
+        "https://colacao.es/productos/colacao-original"
+      ],
+      "reason": null,
+      "cached": "2026-12-22T09:50:16.011Z",
+      "lookup_ms": 34558,
+      "waited_ms": null,
+      "ms": 3
+    },
+    {
+      "id": "it-plasmon",
+      "description": "Biscotti per l'infanzia Plasmon",
+      "country": "IT",
+      "expected_from": "agents",
+      "expected": [
+        "A0EXH",
+        "A0EXD",
+        "A0EXV",
+        "A0EXX",
+        "A0EXY",
+        "A0EXS"
+      ],
+      "outcome": "found",
+      "agents": [
+        "A0EXH",
+        "A0EXD",
+        "A0EXV",
+        "A0EXX",
+        "A0EXY",
+        "A0EXS"
+      ],
+      "missing": [],
+      "extra": [],
+      "code": null,
+      "note": "2 variant labels read 2026-12-22 from the brand's own site and a shop: https://www.plasmon.it/p/il-biscotto-con-crema-di-latte-320g/14966113/, https://gustiditalia.com/it/product/il-biscotto-da-6-mesi-plasmon-x-320-g/; only what all variants share",
+      "used": [
+        "https://www.plasmon.it/p/il-biscotto-con-crema-di-latte-320g/14966113/",
+        "https://gustiditalia.com/it/product/il-biscotto-da-6-mesi-plasmon-x-320-g/"
+      ],
+      "reason": null,
+      "cached": "2026-12-22T09:50:41.138Z",
+      "lookup_ms": 59685,
+      "waited_ms": null,
+      "ms": 3
+    }
+  ]
+}

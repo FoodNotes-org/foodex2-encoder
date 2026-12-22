@@ -1,0 +1,84 @@
+# Label-lookup eval: fortification agents (F09) read from packaged-food labels online.
+# Run: npm run label-eval (see scripts/label-eval.ts for --refresh and --encode).
+# Lookups are read from the saved cache in eval/label-cache, so runs repeat without
+# crawling; --refresh looks up again and needs the label lookup configured (README).
+#
+# Fields per case:
+#   id           unique name
+#   description  as a user would give it, in the country's language
+#   country      ISO code of the user's country
+#   reference    id of a reference-set food: its code's F09 agents are the expected ones
+#   agents       expected F09 agent codes, for foods outside the reference set
+#   note         why the case is here
+# A case with neither reference nor agents is reported, not scored. A food whose label
+# adds nothing has agents: [].
+
+cases:
+  - id: nl-nesquik
+    description: Cacaopoeder gezoet Nesquik
+    country: NL
+    reference: nevo-online-2025/2535
+    note: Only a same-market label (Belgium) from the brand; a Dutch blog must not win.
+
+  - id: nl-marmite
+    description: Gistextract Marmite
+    country: NL
+    reference: nevo-online-2025/441
+    note: Label from a Dutch shop.
+
+  - id: nl-special-k
+    description: Ontbijtproduct Special K Original Kellogg's
+    country: NL
+    reference: nevo-online-2025/2005
+    note: Eight agents; label from a shop in the same market.
+
+  - id: nl-pyjamapapje
+    description: Pap Nestle Pyjamapapje kant-en-klaar
+    country: NL
+    reference: nevo-online-2025/5084
+    note: Several flavours; only the agents all variants share.
+
+  # Expected agents below are the nutrients named in the label's ingredient list
+  # (settled 22 Dec 2026). Nutrients only in the nutrition table are not added ones.
+
+  - id: fr-nesquik
+    description: Poudre cacaotée Nesquik
+    country: FR
+    agents: [A0EXN, A0EXM]  # vitamins C, D
+    note: >-
+      Same brand as nl-nesquik, French market. Auchan: "vitamines : C, D"; the
+      calcium in the table comes from the milk it is made up with.
+
+  - id: gb-cornflakes
+    description: Breakfast cereal, Kellogg's Corn Flakes
+    country: GB
+    agents: [A0EXV, A0EXD, A0EXS, A0EXX, A0EXY, A0EXQ, A0EXM, A0EXP]  # B3, iron, B6, B2, B1, B9, D, B12
+    note: >-
+      The UK is its own market; US label pages must not be read. kelloggs.co.uk,
+      Tesco and Sainsbury's: "niacin, iron, vitamin B6, riboflavin, thiamin,
+      folic acid, vitamin D, vitamin B12".
+
+  - id: de-milupa
+    description: Milchbrei Grieß Milupa
+    country: DE
+    agents: [A0EXH, A0EXD, A0EXA, A0EXN, A0EXY, A0EXZ, A0EXM]  # calcium, iron, iodine, C, B1, A, D
+    note: >-
+      Infant cereal. Piccantino: calcium carbonate, iron diphosphate, potassium
+      iodide, vitamins C, B1, A, D.
+
+  - id: es-colacao
+    description: Cacao soluble Cola Cao Original
+    country: ES
+    agents: [A0EXH, A0EXG]  # calcium, phosphorus
+    note: >-
+      "sales minerales (calcio, fósforo)". Iron is in the table but not the
+      ingredients: from the cocoa, not added.
+
+  - id: it-plasmon
+    description: Biscotti per l'infanzia Plasmon
+    country: IT
+    agents: [A0EXH, A0EXD, A0EXV, A0EXX, A0EXY, A0EXS]  # calcium, iron, B3, B2, B1, B6
+    note: >-
+      The name is the classic Plasmon biscuit ("Il Biscotto", from 6 months):
+      calcium carbonate, ferrous fumarate, niacin, riboflavin, thiamin, B6.
+      Flavoured biscuits add more; the classic is also what all of them share.

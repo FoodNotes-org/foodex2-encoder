@@ -25,6 +25,10 @@ data/embeddings-facets.*.f32
 # Scratch drafts
 .tmp/
 
+# Label-lookup caches (src/label/cache-file.ts): excerpts of third-party pages
+.cache/
+eval/label-cache/
+
 # Leftover Worker / eval paths from prior branches (ignore if present)
 worker-assets/
 worker-configuration.d.ts

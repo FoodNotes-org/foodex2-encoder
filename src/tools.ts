@@ -5,12 +5,16 @@
  * decoding and validation live in the free FoodEx2 Atlas MCP. Handlers return
  * `EncodeUserResult` via `toUserEncodeResult`; the full `EncodeResult`
  * (audit, candidates, walks) stays on the encoder for eval and explanation.
+ *
+ * The description and open-world hint depend on whether label lookup is
+ * configured, so read them at registration, after start-up configuration.
  */
 
 import { z } from "zod";
 import { COUNTRY_FORMAT } from "./country.js";
 import { encodeBaseTerm, MAX_ENCODE_INPUT_CHARS } from "./encode/base-term.js";
 import { toUserEncodeResult } from "./encode/user-result.js";
+import { configuredLabelLookup } from "./label/config.js";
 
 export interface ToolResult {
   content: Array<{ type: "text"; text: string }>;
@@ -20,9 +24,11 @@ export interface ToolResult {
 export interface ToolDefinition<Schema extends z.ZodRawShape> {
   name: string;
   title: string;
-  description: string;
+  readonly description: string;
   inputSchema: Schema;
   readOnly: boolean;
+  /** True when the tool reaches the open web (label lookup on). */
+  readonly openWorld: boolean;
   handler: (args: z.infer<z.ZodObject<Schema>>) => Promise<ToolResult>;
 }
 
@@ -34,11 +40,18 @@ function tool<Schema extends z.ZodRawShape>(def: ToolDefinition<Schema>): ToolDe
   return def;
 }
 
+const ENCODE_DESCRIPTION =
+  "Turn one English food description (a food, drink, dish or meal) into a FoodEx2 code from the EFSA MTX catalogue: base term, facet descriptors for stated attributes the term does not imply, and labelled free text for what the code cannot express. Returns a short explanation of how the code was reached. Takes a few seconds for a direct name match, typically 15–25 seconds when the catalogue must be walked.";
+
+const LABEL_LOOKUP_DESCRIPTION =
+  " When the description names a brand but not what the product is fortified with, the encoder looks up the product's ingredient list online and codes the fortification it lists; this can add up to a minute, and the free text names the page used.";
+
 export const encodeTool = tool({
   name: "encode",
   title: "Encode a food description as a FoodEx2 code",
-  description:
-    "Turn one English food description (a food, drink, dish or meal) into a FoodEx2 code from the EFSA MTX catalogue: base term, facet descriptors for stated attributes the term does not imply, and labelled free text for what the code cannot express. Returns a short explanation of how the code was reached. Takes a few seconds for a direct name match, typically 15–25 seconds when the catalogue must be walked.",
+  get description() {
+    return ENCODE_DESCRIPTION + (configuredLabelLookup() !== null ? LABEL_LOOKUP_DESCRIPTION : "");
+  },
   inputSchema: {
     description: z
       .string()
@@ -50,10 +63,21 @@ export const encodeTool = tool({
       .describe(
         `The country the food description comes from, as ${COUNTRY_FORMAT}. Food names can mean different foods in different countries.`
       ),
+    look_up_label: z
+      .boolean()
+      .optional()
+      .describe(
+        "Whether to look up a branded product's ingredient list online (default true). Set false to keep the product name from being searched, or for a faster answer."
+      ),
   },
   readOnly: true,
-  handler: async ({ description, country }) => {
-    const result = toUserEncodeResult(await encodeBaseTerm(description, { country }));
+  get openWorld() {
+    return configuredLabelLookup() !== null;
+  },
+  handler: async ({ description, country, look_up_label }) => {
+    const result = toUserEncodeResult(
+      await encodeBaseTerm(description, { country, ...(look_up_label === false ? { lookUpLabel: false } : {}) })
+    );
     return json(result, result.status !== "ok");
   },
 });

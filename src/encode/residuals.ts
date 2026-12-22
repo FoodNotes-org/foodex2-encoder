@@ -35,6 +35,7 @@
  *    Unspecified stay out of that judgement.
  */
 
+import type { LabelLookup } from "../label/lookup.js";
 import { searchTerms, type SearchCandidate } from "../search/lexical.js";
 import { pickAllowedCode, type OriginMatch } from "./answers.js";
 import { genusScope } from "./scope-note.js";
@@ -646,6 +647,8 @@ export interface AssignResidualsOptions {
    * defining-contents step. Under test against the dish route.
    */
   oneRoute?: boolean;
+  /** A label lookup started with the encode; its agents are used when the description names none. */
+  label?: Promise<LabelLookup>;
 }
 
 export interface AssignResidualsOk {
@@ -717,6 +720,7 @@ interface PlaceContext {
   originGaps: Set<string>;
   /** Phrases that ended with no facet (free text, or dropped as having none). */
   unplaced: Set<string>;
+  label: Promise<LabelLookup> | null;
 }
 
 /** Record how an origin search ended, for F26 Other. */
@@ -3467,11 +3471,71 @@ function chooseF26(
   };
 }
 
+export const LABEL_SOURCE_LABEL = "label-source";
+
+/** What the label lookup adds: its agents when the description names none, and the note naming the source. */
+export function labelPlacement(
+  lookup: LabelLookup,
+  descriptionNamesAgents: boolean
+): { agents: string[]; note: string | null; reason: string } {
+  if (lookup.outcome === "no brand" || lookup.outcome === "failed") {
+    return { agents: [], note: null, reason: lookup.outcome };
+  }
+  if (descriptionNamesAgents) return { agents: [], note: null, reason: "description_names_agents" };
+  return { agents: lookup.agents, note: lookup.note, reason: lookup.outcome };
+}
+
+/**
+ * The label's agents are catalogue codes already: they go in through the
+ * usual facet checks, and the definition gate leaves them alone, since the
+ * description does not state them.
+ */
+async function applyLabel(ctx: PlaceContext, audit: AuditEntry[]): Promise<void> {
+  if (ctx.label === null) return;
+  const waitStarted = Date.now();
+  const lookup = await ctx.label;
+  const waitedMs = Date.now() - waitStarted;
+  const placement = labelPlacement(lookup, ctx.facets.some((f) => f.header === F09));
+  const added: string[] = [];
+  const refused: string[] = [];
+  for (const code of placement.agents) {
+    const facet = { header: F09, code, name: ctx.cat.term(code)?.name ?? code };
+    if (addFacet(ctx, facet)) {
+      ctx.protectedFacets.add(`${F09}.${code}`);
+      added.push(code);
+    } else refused.push(code);
+  }
+  if (placement.note !== null) pushFreeText(ctx.freeText, LABEL_SOURCE_LABEL, placement.note);
+  audit.push({
+    step: "label_lookup",
+    detail: {
+      outcome: lookup.outcome,
+      reason: placement.reason,
+      ms: lookup.ms,
+      waited_ms: waitedMs,
+      ...(lookup.outcome !== "failed" && lookup.cached !== undefined ? { cached: lookup.cached } : {}),
+      ...(lookup.outcome === "failed" ? { failure: lookup.reason } : {}),
+      ...(lookup.outcome === "found" || lookup.outcome === "not found"
+        ? {
+            query: lookup.query,
+            used: lookup.used.map((p) => ({ url: p.url, source: p.source, match: p.match, country: p.country })),
+            agents: lookup.agents,
+            searches: lookup.searches,
+            pages: lookup.pages.map((p) => ({ url: p.url, via: p.via, status: p.status })),
+          }
+        : {}),
+      added,
+      ...(refused.length > 0 ? { refused } : {}),
+    },
+  });
+}
+
 async function finishResiduals(
   ctx: PlaceContext,
   audit: AuditEntry[],
   extra: Record<string, unknown> = {}
 ): Promise<AssignResidualsOk> {
+  await applyLabel(ctx, audit);
   const cleaned = cleanupFacets(ctx.cat, ctx.facets, ctx.implied, {
     baseCode: ctx.baseCode,
     baseTermType: ctx.baseTermType,
@@ -4771,6 +4835,7 @@ export async function assignResiduals(
     originMatches: new Map(),
     originGaps: new Set(),
     unplaced: new Set(),
+    label: options.label ?? null,
   };
 
   if (options.facetSlots !== false && (options.oneRoute === true || !isDishKind(ctx.descriptionKind))) {
