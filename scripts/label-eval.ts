@@ -5,8 +5,8 @@
  *   npm run label-eval [-- --refresh] [--encode] [--only nl-marmite,...] [--concurrency 9]
  *
  * Lookups come from the saved cache in eval/label-cache, so runs repeat
- * without crawling. The cache is not in the repository (it holds excerpts
- * of third-party pages): the first run fills it. A food missing from it is looked up live when the label
+ * without crawling. The cache is not in the repository: the first run
+ * fills it. A food missing from it is looked up live when the label
  * lookup is configured (README); `--refresh` looks every selected food up
  * again and saves the result. Saved lookups do not expire here; a new
  * catalogue version makes them a miss.

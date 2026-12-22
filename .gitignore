@@ -25,7 +25,7 @@ data/embeddings-facets.*.f32
 # Scratch drafts
 .tmp/
 
-# Label-lookup caches (src/label/cache-file.ts): excerpts of third-party pages
+# Label-lookup caches (src/label/cache-file.ts)
 .cache/
 eval/label-cache/
 

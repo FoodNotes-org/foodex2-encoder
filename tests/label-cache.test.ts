@@ -27,7 +27,6 @@ const found = (): LabelLookup => ({
       match: "product",
       source: "shop",
       agents: ["A0EXP"],
-      text: "Ingrediënten: gistextract, thiamine",
     },
   ],
   note: "label read 2026-12-22 from a shop: https://www.ah.nl/p",
@@ -70,7 +69,7 @@ describe("withLabelCache", () => {
     assert.equal(second.cached, "2026-12-22T09:00:00.000Z");
     assert.equal(second.note, "label read 2026-12-22 from a shop: https://www.ah.nl/p");
     assert.deepEqual(second.agents, ["A0EXP"]);
-    assert.equal(second.used[0]!.text, "Ingrediënten: gistextract, thiamine");
+    assert.deepEqual(second.used.map((p) => p.url), ["https://www.ah.nl/p"]);
     assert.deepEqual(second.pages, []);
   });
 

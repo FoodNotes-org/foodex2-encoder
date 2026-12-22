@@ -95,7 +95,6 @@ const page = (over: Partial<LabelPage>): LabelPage => ({
   match: "product",
   source: "shop",
   agents: [],
-  text: "Ingrediënten: melk",
   ...over,
 });
 

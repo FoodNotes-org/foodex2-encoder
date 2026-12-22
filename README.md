@@ -190,8 +190,8 @@ Cloudflare's ask for, is not supported yet.
 - Sites receive ordinary page requests from your bot.
 - Lookups are cached per description and country: 90 days when a label was
   found, 7 days when not; failures are not kept. The cache holds the
-  excerpts of the pages read, but no search results and nothing about who
-  asked. Don't publish it: the excerpts are third-party content.
+  nutrients found and the address, country and kind of each page used. It
+  holds no page text, no search results and nothing about who asked.
 
 ## Tests and eval
 

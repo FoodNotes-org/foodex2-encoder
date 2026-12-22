@@ -145,7 +145,7 @@ async function readPage(item: Item, run: Run): Promise<{ trace: PageTrace; label
     ]);
     trace.agents = agents;
     trace.source = source;
-    const label: LabelPage = { url: item.url, country: country!, fit: fit!, match, source, agents, text };
+    const label: LabelPage = { url: item.url, country: country!, fit: fit!, match, source, agents };
     return done(match === "product" ? "label" : "variant label", label);
   } catch (error) {
     return done(`model failed: ${reasonOf(error)}`);

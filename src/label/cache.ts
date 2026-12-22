@@ -1,10 +1,10 @@
 /**
  * Cache for label lookups, keyed on the description and country as given.
  *
- * Kept: the outcome, query, chosen pages with their ingredient text, agents
- * and note; nothing about who asked. Found, or no brand named: 90 days. Not
- * found: 7 days, since a refusing site may let us in later. Failed lookups
- * are not kept. An entry stored under another catalogue version is a miss:
+ * Kept: the outcome, query, chosen pages (address, country, kind), agents
+ * and note; no page text, and nothing about who asked. Found, or no brand
+ * named: 90 days. Not found: 7 days, since a refusing site may let us in
+ * later. Failed lookups are not kept. An entry stored under another catalogue version is a miss:
  * its agent codes may have changed.
  *
  * Storage sits behind `LabelCache`; the file store is in `cache-file.ts` so

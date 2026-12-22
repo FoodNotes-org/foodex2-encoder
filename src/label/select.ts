@@ -21,8 +21,6 @@ export interface LabelPage {
   match: "product" | "variant";
   source: SourceKind;
   agents: string[];
-  /** The page text around the ingredient list, as read. */
-  text: string;
 }
 
 export interface Choice {
