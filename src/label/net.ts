@@ -193,7 +193,8 @@ export class PoliteFetcher {
     this.requestTimeoutMs = options.requestTimeoutMs ?? 15000;
     this.defaultBackoffMs = options.defaultBackoffMs ?? 30000;
     this.robotsTtlMs = options.robotsTtlMs ?? 24 * 3600 * 1000;
-    this.fetchImpl = options.fetch ?? fetch;
+    // Called as a method, Workers' global fetch throws "Illegal invocation".
+    this.fetchImpl = options.fetch ?? ((input, init) => fetch(input, init));
     this.clock = options.clock ?? realClock;
     this.sign = options.sign ?? null;
   }
@@ -254,7 +255,8 @@ export class PoliteFetcher {
         });
       } catch (error) {
         if (attempt === 1 && deadline.remaining() > 0) continue;
-        return { ok: false, reason: `network: ${(error as Error).name}` };
+        const { name, message } = error as Error;
+        return { ok: false, reason: `network: ${name}${message ? ` (${message.slice(0, 80)})` : ""}` };
       }
       if (res.status === 429 || res.status === 503) {
         discard(res);

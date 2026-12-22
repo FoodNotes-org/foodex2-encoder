@@ -275,8 +275,23 @@ describe("PoliteFetcher", () => {
     const deadline = fetcher.deadline(120000);
     assert.equal((await fetcher.get("https://a.example/p", deadline)).ok, true);
     const failed = await fetcher.get("https://b.example/p", deadline);
-    assert.deepEqual(failed, { ok: false, reason: "network: TypeError" });
+    assert.deepEqual(failed, { ok: false, reason: "network: TypeError (fetch failed)" });
     assert.equal(web.calls.filter((c) => c.url === "https://b.example/p").length, 2);
+  });
+
+  it("calls the global fetch unbound, as the Workers runtime requires", async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = function (this: unknown, input: string | URL | Request) {
+      if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+      const body = String(input).endsWith("/robots.txt") ? "User-agent: *\nDisallow:\n" : "<p>label</p>";
+      return Promise.resolve(new Response(body, { headers: { "content-type": "text/html" } }));
+    } as typeof fetch;
+    try {
+      const fetcher = new PoliteFetcher({ userAgent: UA, minGapMs: 0 });
+      assert.equal((await fetcher.get("https://a.example/p", fetcher.deadline(10000))).ok, true);
+    } finally {
+      globalThis.fetch = original;
+    }
   });
 
   it("stops at the deadline instead of waiting for the site's turn", async () => {
