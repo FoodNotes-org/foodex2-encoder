@@ -55,7 +55,7 @@ test("each Tables 4/5 code names the process EFSA names", () => {
   }
 });
 
-test("the 7 treatments in both Tables 4/5 and 22 are all settled by the foods they apply to", () => {
+test("the 8 new-food treatments that Table 22 also lists are all settled by the foods they apply to", () => {
   const table22 = new Set(FACET_ONLY_ROWS.flatMap((row) => row.codes));
   const overlap = NEW_FOOD_TREATMENTS.filter((row) => {
     const ancestors = lookup.term(row.code)!.hierarchies.process!.ancestors;
@@ -63,7 +63,7 @@ test("the 7 treatments in both Tables 4/5 and 22 are all settled by the foods th
   });
   assert.deepEqual(
     overlap.map((row) => row.code).sort(),
-    ["A07GG", "A07GR", "A07GX", "A07GY", "A07HC", "A07HJ", "A0C6N"]
+    ["A07GG", "A07GR", "A07GX", "A07GY", "A07HC", "A07HJ", "A07KY", "A0C6N"]
   );
   for (const row of overlap) {
     assert.ok(row.validatorGroups.length + row.alsoGroups.length > 0, `${row.code} has no foods`);

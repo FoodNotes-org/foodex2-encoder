@@ -22,7 +22,8 @@
 
 mtx_release: "17.1"
 
-# Tables 4 and 5. `process` is EFSA's wording; the catalogue name may differ.
+# Tables 4 and 5, and the Table 22 exceptions (`table: 22`) that no Tables 4/5
+# row covers. `process` is EFSA's wording; the catalogue name may differ.
 new_food:
   - { code: A0CRH, table: 4, process: Seasoning, applied_to: "Meat, milk", leads_to: "Sausages and other charcuterie products, cheese" }
   - { code: A07KD, table: 4, process: Curing, applied_to: "Meat, milk", leads_to: "Sausages and other charcuterie products, cheese" }
@@ -96,6 +97,13 @@ new_food:
   - { code: A07MJ, table: 5, process: Extraction, applied_to: "Meat, fish, yeast, infusion materials", leads_to: Extracts }
   - { code: A07KF, table: 5, process: Concentration/evaporation, applied_to: "Milk, juices from vegetable and fruit", leads_to: Concentrates }
   - { code: A07ML, table: 5, process: Crystallisation, applied_to: "Natural sources of purified ingredients", leads_to: "All 'purified ingredients' such as the protein- and carbohydrate-based ones, salt" }
+  - code: A07KY
+    table: 22
+    process: Mincing
+    applied_to: Meat
+    leads_to: "Minced meat"
+    also_groups: [A0EYH]
+    note: Table 22 exceptions, "Some groups exist for minced meat". The column's other exceptions are Tables 4/5 rows above.
 
 # Table 22: normally applied straight to the raw commodity. Child descriptors
 # are included. `exceptions` is EFSA's column, where a derivative group exists.

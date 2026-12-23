@@ -1,7 +1,7 @@
 {
   "_provenance": {
     "generated_by": "scripts/build-rules.ts",
-    "generated_at": "2026-12-14T08:39:39.547Z",
+    "generated_at": "2026-12-23T16:17:16.090Z",
     "sources": [
       "rules/cardinality.yaml",
       "rules/conflicts.yaml",
@@ -1585,6 +1585,19 @@
         "alsoGroups": [],
         "efsaCode": null,
         "note": null
+      },
+      {
+        "code": "A07KY",
+        "table": 22,
+        "process": "Mincing",
+        "appliedTo": "Meat",
+        "leadsTo": "Minced meat",
+        "validatorGroups": [],
+        "alsoGroups": [
+          "A0EYH"
+        ],
+        "efsaCode": null,
+        "note": "Table 22 exceptions, \"Some groups exist for minced meat\". The column's other exceptions are Tables 4/5 rows above."
       }
     ],
     "facetOnly": [

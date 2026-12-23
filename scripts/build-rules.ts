@@ -112,7 +112,7 @@ const seenNewFood = new Set<string>();
 const newFood = tables.new_food.map((entry) => {
   const codes = [entry.code, ...(entry.also_groups ?? [])];
   if (codes.some((code) => !CODE.test(code))) throw new Error(`efsa-processes.yaml: bad code in ${entry.code}`);
-  if (entry.table !== 4 && entry.table !== 5) throw new Error(`efsa-processes.yaml: ${entry.code} table ${entry.table}`);
+  if (entry.table !== 4 && entry.table !== 5 && entry.table !== 22) throw new Error(`efsa-processes.yaml: ${entry.code} table ${entry.table}`);
   if (seenNewFood.has(entry.code)) throw new Error(`efsa-processes.yaml: ${entry.code} listed twice`);
   seenNewFood.add(entry.code);
   return {

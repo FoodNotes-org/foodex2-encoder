@@ -54,7 +54,7 @@ let cachedPartCodes: Set<string> | null = null;
 let cachedImplied: Map<string, ImpliedGroup[]> | null = null;
 
 /**
- * Stated processes that are, or sit under, a Tables 4 and 5 process, each with
+ * Stated processes that are, or sit under, a Tables 4 and 5 process or a Table 22 exception, each with
  * that row's foods and outcomes. Only these can make a new food.
  */
 export function newFoodCandidates(
