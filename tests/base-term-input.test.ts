@@ -70,6 +70,10 @@ describe("encodeBaseTerm input bounds", () => {
     const source = fs.readFileSync(new URL("../src/encode/base-term.ts", import.meta.url), "utf8");
     assert.doesNotMatch(source, /phrasesLeft/);
     assert.match(source, /Every phrase is recalled/);
-    assert.match(source, /\.\.\.\(named !== undefined && named !== null \? \{ named \} : \{\}\)/);
+  });
+
+  it("places processes and parts named on the whole description only when there are no phrases", () => {
+    const source = fs.readFileSync(new URL("../src/encode/base-term.ts", import.meta.url), "utf8");
+    assert.match(source, /\.\.\.\(slots === null && named !== undefined && named !== null \? \{ named \} : \{\}\)/);
   });
 });

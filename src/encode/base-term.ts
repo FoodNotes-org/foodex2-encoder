@@ -135,7 +135,7 @@ async function withFacets(
       ...(options.facetSlots === false ? { facetSlots: false } : {}),
       ...(slots !== null ? { attributeSlots: slots } : {}),
       ...(options.oneRoute === true ? { oneRoute: true } : {}),
-      ...(named !== undefined && named !== null ? { named } : {}),
+      ...(slots === null && named !== undefined && named !== null ? { named } : {}),
       ...(label !== null ? { label } : {}),
     });
     base.audit.push(...assigned.audit);
