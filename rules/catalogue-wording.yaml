@@ -25,3 +25,18 @@ terms:
       as raw since harvest and passes this term over for a food heated in
       production: "Couscous volkoren rauw" got Raw but intended to be eaten
       cooked. In a description, raw describes the food as bought.
+  A07KY:
+    was: { scopeNote: "Cutting or chopping into very small pieces (usually said for soft solids), by using one or more knives." }
+    scopeNote: "Dividing a solid food into very small pieces by cutting with one or more blades."
+    why: >
+      The note names a tool and a texture, while Grinding's names a machine,
+      so a model read US "ground" meat as Grinding by the word ("Pork, ground,
+      raw": Mincing 8/30). The two notes now differ only in how the food is
+      divided and what that yields (Mincing 28/30; ground coffee, nuts and
+      pepper and crushed garlic stay Grinding 30/30).
+  A07LA:
+    was: { scopeNote: "Reducing to fragments, shreds, or powder by passing through a grinder, crusher or mill" }
+    scopeNote: "Reducing a solid food to fragments or powder by crushing or abrasion."
+    why: >
+      Paired with Mincing (A07KY): how the food is divided and what that
+      yields, without naming a machine.

@@ -1,7 +1,7 @@
 {
   "_provenance": {
     "generated_by": "scripts/build-rules.ts",
-    "generated_at": "2026-12-23T16:17:16.090Z",
+    "generated_at": "2026-12-23T16:17:19.368Z",
     "sources": [
       "rules/cardinality.yaml",
       "rules/conflicts.yaml",
@@ -289,6 +289,20 @@
       "scopeNote": "Not heated after it was bought: the food as sold, before any cooking or other heating in the kitchen.",
       "was": {
         "scopeNote": "No heat treatment has been applied"
+      }
+    },
+    "A07KY": {
+      "label": null,
+      "scopeNote": "Dividing a solid food into very small pieces by cutting with one or more blades.",
+      "was": {
+        "scopeNote": "Cutting or chopping into very small pieces (usually said for soft solids), by using one or more knives."
+      }
+    },
+    "A07LA": {
+      "label": null,
+      "scopeNote": "Reducing a solid food to fragments or powder by crushing or abrasion.",
+      "was": {
+        "scopeNote": "Reducing to fragments, shreds, or powder by passing through a grinder, crusher or mill"
       }
     }
   },
