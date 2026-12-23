@@ -14,7 +14,9 @@ import { searchTerms } from "../search/lexical.js";
 import { vectorIndexAvailable, vectorSearchBase } from "../search/vector.js";
 import { parseClassifications } from "./answers.js";
 import { LADDER_LABELS } from "./classify-ladder.js";
+import { consumptionSource } from "./consumption-domain.js";
 import { catalogueSenses } from "./definition.js";
+import { genusScope } from "./scope-note.js";
 import type { FacetDescriptorRef } from "./types.js";
 import type { LadderLabel } from "./types.js";
 
@@ -42,7 +44,12 @@ export function chooseSourceLevel(
   return { exact: [], descend: [], useNode: visit !== "root" && nodeIsBroad };
 }
 
-export function systemSourceMatch(): string {
+/**
+ * With a genus, `lookingFor` is read within the class already chosen for the
+ * food: it names a source narrower than that class's own only where it states
+ * what distinguishes it.
+ */
+export function systemSourceMatch(withGenus = false): string {
   return `You are an expert in food classification.
 
 Your task is to match the food source that a food description names against source terms in a food catalogue, for use in dietary exposure assessment.
@@ -50,12 +57,20 @@ Your task is to match the food source that a food description names against sour
 You are given:
 - \`lookingFor\`: words from a food description that may name a food source, possibly as part of the food's name.
 - \`description\`: the food description that contains \`lookingFor\`.
-- \`country\`: the country from which the food description is reported.
+- \`country\`: the country from which the food description is reported.${
+    withGenus
+      ? "\n- `genus`: the class already chosen for the described food, with its `name`, its `scope` note and its `source`, the source the catalogue gives for the whole class."
+      : ""
+  }
 - \`terms\`: the source terms to judge. Each has a \`code\` and a \`name\`. A term that has children also has \`directSubcategories\`. A term that has a scope note also has \`note\`.
 - \`parent\`: the source group these terms sit under.
 
 Compare the source that \`lookingFor\` names with the class the term denotes. Use the term's name and, when present, its \`directSubcategories\` and its \`note\`.
-
+${
+  withGenus
+    ? "\n`lookingFor` names a source narrower than the genus's `source` only where it states what distinguishes that source within it. Otherwise the source it names is the genus's `source`.\n"
+    : ""
+}
 For each term, assign one match.
 - exact: in the nomenclature of \`country\`, the source \`lookingFor\` names is this term and no source outside it
 - broad: in that nomenclature, this term contains every source \`lookingFor\` can name, and it contains other sources too
@@ -74,9 +89,20 @@ function sourceChildren(cat: Catalogue, parent: string): string[] {
   return cat.children(parent, SOURCE).filter((code) => !cat.isDeprecated(code));
 }
 
-function termView(cat: Catalogue, code: string): Record<string, unknown> {
+/** The kinds below a source that can be the source of a food. */
+function foodSourceChildren(cat: Catalogue, parent: string): string[] {
+  return sourceChildren(cat, parent).filter((code) => consumptionSource(cat.impliedFacets(code)));
+}
+
+type ChildrenOf = (cat: Catalogue, parent: string) => string[];
+
+function termView(
+  cat: Catalogue,
+  code: string,
+  childrenOf: ChildrenOf = sourceChildren
+): Record<string, unknown> {
   const term = cat.term(code);
-  const children = sourceChildren(cat, code).map((child) => cat.term(child)?.name ?? child);
+  const children = childrenOf(cat, code).map((child) => cat.term(child)?.name ?? child);
   const note = term?.scopeNote?.trim() ?? "";
   return {
     code,
@@ -108,6 +134,14 @@ function recordable(cat: Catalogue, code: string, implied: Set<string>): boolean
   return relation === "none" || relation === "narrower";
 }
 
+/** The class already chosen for the food, as the match prompt is given it. */
+interface SourceGenus {
+  name: string;
+  scope: string;
+  /** The source the catalogue implies for the whole class. */
+  source: string;
+}
+
 async function matchSourceTerms(
   cat: Catalogue,
   model: string,
@@ -116,7 +150,8 @@ async function matchSourceTerms(
   description: string,
   parentName: string,
   codes: string[],
-  country: string | null
+  country: string | null,
+  within?: { genus: SourceGenus; childrenOf: ChildrenOf }
 ): Promise<Map<string, LadderLabel>> {
   const out = new Map<string, LadderLabel>();
   const batches: string[][] = [];
@@ -132,8 +167,9 @@ async function matchSourceTerms(
             lookingFor,
             description,
             ...(country !== null && country !== "" ? { country } : {}),
+            ...(within !== undefined ? { genus: within.genus } : {}),
             parent: parentName,
-            terms: batch.map((code) => termView(cat, code)),
+            terms: batch.map((code) => termView(cat, code, within?.childrenOf)),
           },
           null,
           2
@@ -424,6 +460,120 @@ export async function matchCommoditySource(
       via: "commodity_source",
       resolved: facet?.code ?? null,
       ...(facet !== null ? { name: facet.name } : {}),
+      ...(ambiguous ? { ambiguousExact: true } : {}),
+      steps,
+    },
+  };
+}
+
+/**
+ * True when `kind` is the source the base term implies plus descriptors the
+ * base term implies too, so it says nothing the base term does not. Sheep
+ * under 1 year is Sheep with the age class that Lamb fresh meat implies.
+ */
+export function kindSaidByBase(cat: Catalogue, kind: string, baseCode: string): boolean {
+  const base = new Set(cat.impliedFacets(baseCode));
+  const own = cat.impliedFacets(kind).filter((key) => !key.startsWith("F02."));
+  const sources = own.filter((key) => key.startsWith(`${F01}.`));
+  const added = own.filter((key) => !key.startsWith(`${F01}.`));
+  return (
+    sources.length > 0 &&
+    sources.every((key) => base.has(key)) &&
+    added.length > 0 &&
+    added.every((key) => base.has(key))
+  );
+}
+
+/**
+ * The source a raw commodity's description names below the source its base
+ * term implies (EFSA 2015, 5.11: a restriction of the implicit source). The
+ * whole description is judged once, within the base term. A kind that is the
+ * source of no food is not offered. One exact kind is the source; when none is
+ * exact, the deepest kind that contains it. Null when the description names
+ * nothing narrower, or only what the base term already says.
+ */
+export async function narrowImpliedSource(
+  cat: Catalogue,
+  description: string,
+  baseCode: string,
+  impliedSource: string,
+  options: { model: string; country: string | null }
+): Promise<{
+  facet: FacetDescriptorRef | null;
+  match: "exact" | "broad" | null;
+  detail: Record<string, unknown>;
+}> {
+  const steps: Record<string, unknown>[] = [];
+  const system = systemSourceMatch(true);
+  const within = {
+    genus: {
+      name: cat.term(baseCode)?.name ?? baseCode,
+      scope: genusScope(cat.term(baseCode)?.scopeNote),
+      source: cat.term(impliedSource)?.name ?? impliedSource,
+    },
+    childrenOf: foodSourceChildren,
+  };
+  const implied = new Set(cat.impliedFacets(baseCode));
+  const visited = new Set<string>();
+  const broadNodes: string[] = [];
+  let exact: string | null = null;
+  let ambiguous = false;
+  let queue = [impliedSource];
+
+  for (let depth = 0; depth < COMMODITY_SOURCE_DEPTH && queue.length > 0 && exact === null && !ambiguous; depth++) {
+    const wave = queue;
+    queue = [];
+    for (const parent of wave) {
+      if (visited.has(parent) || exact !== null || ambiguous) continue;
+      visited.add(parent);
+      const kids = foodSourceChildren(cat, parent);
+      if (kids.length === 0) continue;
+      const labels = await matchSourceTerms(
+        cat,
+        options.model,
+        system,
+        description,
+        description,
+        cat.term(parent)?.name ?? parent,
+        kids,
+        options.country,
+        within
+      );
+      const judged = kids.map((code) => ({ code, match: labels.get(code) ?? "none" }));
+      steps.push({
+        parent,
+        name: cat.term(parent)?.name ?? parent,
+        classifications: judged.map((child) => ({
+          ...child,
+          name: cat.term(child.code)?.name ?? child.code,
+        })),
+      });
+      const choice = chooseCommoditySourceLevel(judged);
+      if (choice.ambiguous) ambiguous = true;
+      else if (choice.exact !== null) exact = choice.exact;
+      else {
+        broadNodes.push(...choice.descend);
+        queue.push(...choice.descend);
+      }
+    }
+  }
+
+  const found = exact ?? (ambiguous ? null : deepest(cat, broadNodes));
+  const saidByBase = found !== null && kindSaidByBase(cat, found, baseCode);
+  const facet =
+    found !== null && !saidByBase && recordable(cat, found, implied) ? facetOf(cat, found) : null;
+  const match = facet === null ? null : facet.code === exact ? "exact" : "broad";
+  return {
+    facet,
+    match,
+    detail: {
+      description,
+      impliedSource,
+      via: "implied_source_walk",
+      header: F01,
+      resolved: facet?.code ?? null,
+      ...(facet !== null ? { name: facet.name, match } : {}),
+      ...(found !== null && facet === null ? { found, ...(saidByBase ? { saidByBase: true } : {}) } : {}),
       ...(ambiguous ? { ambiguousExact: true } : {}),
       steps,
     },

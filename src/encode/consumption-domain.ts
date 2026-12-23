@@ -28,3 +28,17 @@ export function consumptionFacet(facet: string): boolean {
 export function consumptionDescriptor(facet: string, code: string): boolean {
   return consumptionFacet(facet) && !OTHER_DOMAIN_DESCRIPTORS.has(`${facet}.${code}`);
 }
+
+/**
+ * A source term the catalogue defines by a purpose of raising or a
+ * reproductive level (Dairy cows, Gallus gallus laying hens, breeding flocks)
+ * is a class of live animals, not the source of a food: those two facets apply
+ * to animals, while age class and gender apply to their primary products as
+ * well (guidance Table 20), so Calves (under 1 year) stays a source.
+ */
+const LIVE_ANIMAL_FACETS: ReadonlySet<string> = new Set(["F29", "F30"]);
+
+/** `impliedFacets`: the implied facets of a source term, as `F29.A0C7N`. */
+export function consumptionSource(impliedFacets: readonly string[]): boolean {
+  return !impliedFacets.some((key) => LIVE_ANIMAL_FACETS.has(key.slice(0, 3)));
+}

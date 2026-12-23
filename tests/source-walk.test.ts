@@ -3,9 +3,11 @@ import { describe, it } from "node:test";
 import {
   chooseCommoditySourceLevel,
   chooseSourceLevel,
+  kindSaidByBase,
   systemSourceMatch,
 } from "../src/encode/source-walk.js";
 import { Catalogue } from "../src/catalogue.js";
+import { consumptionSource } from "../src/encode/consumption-domain.js";
 import { systemStatedFacets } from "../src/encode/facet-walk.js";
 import {
   addedIngredientSystem,
@@ -117,6 +119,64 @@ describe("systemSourceMatch", () => {
     const prompt = systemSourceMatch();
     assert.match(prompt, /`description`: the food description that contains `lookingFor`/);
     assert.match(prompt, /may name a food source, possibly as part of the food's name/);
+  });
+});
+
+describe("systemSourceMatch with a genus", () => {
+  it("leaves the prompt without a genus as it was", () => {
+    assert.doesNotMatch(systemSourceMatch(), /genus/);
+  });
+
+  it("reads the words within the class already chosen", () => {
+    const prompt = systemSourceMatch(true);
+    assert.match(prompt, /`genus`: the class already chosen for the described food/);
+    assert.match(prompt, /its `source`, the source the catalogue gives for the whole class/);
+    assert.match(
+      prompt,
+      /names a source narrower than the genus's `source` only where it states what distinguishes that source within it\. Otherwise the source it names is the genus's `source`\./
+    );
+    const without = systemSourceMatch();
+    const added = prompt.split("\n").filter((line) => !without.split("\n").includes(line));
+    assert.equal(added.length, 2);
+  });
+});
+
+describe("consumptionSource", () => {
+  const cat = Catalogue.load();
+  const implied = (code: string) => cat.impliedFacets(code);
+
+  it("refuses a source defined by a purpose of raising or a reproductive level", () => {
+    // Gallus gallus laying hens, Dairy cows, Fattening pigs, Gallus gallus breeding flock.
+    for (const code of ["A0C7A", "A0C9L", "A0C9Y", "A0C77"]) {
+      assert.equal(consumptionSource(implied(code)), false, code);
+    }
+  });
+
+  it("keeps a source defined by an age class, and a species", () => {
+    // Calves (under 1 year), Adult cattle, Cattle, Pepper, green.
+    for (const code of ["A0C9E", "A0C9G", "A057E", "A05CP"]) {
+      assert.equal(consumptionSource(implied(code)), true, code);
+    }
+  });
+});
+
+describe("kindSaidByBase", () => {
+  const cat = Catalogue.load();
+
+  it("holds when the base term implies the source and what the kind adds to it", () => {
+    // Sheep under 1 year (lamb) on Lamb fresh meat.
+    assert.equal(kindSaidByBase(cat, "A0CDA", "A01RK"), true);
+  });
+
+  it("does not hold when the kind adds an age the base term lacks", () => {
+    // Calves (under 1 year) on Bovine tongue.
+    assert.equal(kindSaidByBase(cat, "A0C9E", "A020S"), false);
+  });
+
+  it("does not hold for a species below the implied source", () => {
+    // Pepper, green on Sweet peppers; Adriatic sturgeon on Sturgeon.
+    assert.equal(kindSaidByBase(cat, "A05CP", "A00JA"), false);
+    assert.equal(kindSaidByBase(cat, "A0884", "A029E"), false);
   });
 });
 

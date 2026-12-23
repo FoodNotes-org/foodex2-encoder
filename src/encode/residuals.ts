@@ -94,7 +94,7 @@ import { catalogueLookup } from "../rules/catalogue-lookup.js";
 import { chatJson, defaultModel } from "../llm.js";
 import { contentTokens, FUNCTION_WORDS, sameContentTokenSet } from "../search/content-match.js";
 import { formatFoodEx2Code, sortFacets } from "./foodex2-code.js";
-import { matchCommoditySource, resolveSourceWalk } from "./source-walk.js";
+import { matchCommoditySource, narrowImpliedSource, resolveSourceWalk } from "./source-walk.js";
 const INGRED_HIERARCHY = "ingred";
 const F01 = "F01";
 const F04 = "F04";
@@ -745,6 +745,11 @@ interface PlaceContext {
   originMatches: Map<string, OriginMatch | null>;
   /** Phrases an origin search placed in the tree but found no term for. */
   originGaps: Set<string>;
+  /**
+   * The source the description names below the one a raw commodity's base term
+   * implies: one walk per food, started by the first phrase that asks.
+   */
+  narrowedSource: ReturnType<typeof narrowImpliedSource> | null;
   /** Phrases that ended with no facet (free text, or dropped as having none). */
   unplaced: Set<string>;
   label: Promise<LabelLookup> | null;
@@ -2962,8 +2967,37 @@ function orChoiceFacets(
   };
 }
 
-/** Source facet: walk the natural-source tree. Name search only finds the entry. */
+/**
+ * Source facet. A raw commodity whose base term implies a source can only be
+ * narrowed below that source, so the whole description is walked down from it
+ * once and each phrase is offered the result. Otherwise the natural-source
+ * tree is walked for the phrase; name search only finds the entry.
+ */
 async function resolveSourcePhrase(ctx: PlaceContext, lookup: string): Promise<ClosedResolution> {
+  const impliedSource = ctx.baseTermType === "r" ? impliedSourceOf(ctx.cat, ctx.baseCode) : null;
+  if (impliedSource !== null) {
+    const first = ctx.narrowedSource === null;
+    ctx.narrowedSource ??= narrowImpliedSource(ctx.cat, ctx.input, ctx.baseCode, impliedSource, {
+      model: ctx.model,
+      country: ctx.country,
+    });
+    const narrowed = await ctx.narrowedSource;
+    const facets = narrowed.facet === null ? [] : [narrowed.facet];
+    noteOrigin(
+      ctx,
+      lookup,
+      facets,
+      narrowed.facet === null ? {} : { [narrowed.facet.code]: narrowed.match },
+      false
+    );
+    return {
+      facet: narrowed.facet,
+      facets,
+      detail: first
+        ? narrowed.detail
+        : { via: "implied_source_walk", phrase: lookup, resolved: narrowed.facet?.code ?? null, shared: true },
+    };
+  }
   const walked = await resolveSourceWalk(ctx.cat, lookup, {
     model: ctx.model,
     country: ctx.country,
@@ -4911,6 +4945,7 @@ export async function assignResiduals(
     namePhraseParts: options.attributeSlots !== undefined,
     originMatches: new Map(),
     originGaps: new Set(),
+    narrowedSource: null,
     unplaced: new Set(),
     label: options.label ?? null,
   };
