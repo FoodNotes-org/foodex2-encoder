@@ -77,6 +77,7 @@ import {
 } from "./numeric-facets.js";
 import { removePhrases, type NamedFacets } from "./base-compare.js";
 import { namePhraseFacets } from "./phrases.js";
+import { catalogueSenses } from "./definition.js";
 import { consumptionDescriptor, consumptionFacet } from "./consumption-domain.js";
 import type {
   AuditEntry,
@@ -234,6 +235,8 @@ If unclear, return null.
 ${countryBlock(withCountry)}
 Reply with JSON only:
 {"role":"organism"|"made_from"|"contains"|null}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -269,6 +272,8 @@ Task: name the differentiae, if any, of \`description\` within \`genus\`. Each i
 
 Reply with JSON only:
 {"differentiae":["<phrase>"]}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -311,7 +316,9 @@ Tests:
 4. Single: the candidate names one differentia, without alternatives.
 
 Reply with JSON only:
-{"candidates":[{"phrase":"<phrase>","list":"<list name>","reasoning":"<how the candidate fares on each test>","defining":true|false,"distinguishing":true|false,"unstated":true|false,"single":true|false},...]}`;
+{"candidates":[{"phrase":"<phrase>","list":"<list name>","reasoning":"<how the candidate fares on each test>","defining":true|false,"distinguishing":true|false,"unstated":true|false,"single":true|false},...]}
+
+${catalogueSenses()}`;
 }
 
 export interface DefiningCandidate {
@@ -406,6 +413,8 @@ Reply with JSON only:
 - null: \`text\` does not say the food is fortified.
 - "bare": \`text\` says the food is fortified, but not with what.
 - agents: each thing the food is fortified with, worded as in \`text\`.
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -426,6 +435,8 @@ Reply with JSON only:
 {"fatPercent":<number>|null,"alcoholPercent":<number>|null}
 - fatPercent: the fat percentage \`text\` gives; for a range, its midpoint; null when it gives none.
 - alcoholPercent: the alcohol percentage by volume \`text\` gives; for a range, its midpoint; null when it gives none.
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -471,6 +482,8 @@ If nothing is left to keep, return an empty properties list.
 
 Reply with JSON only:
 {"properties":[${shape},...],"omitted":[{"phrase":"<text>","reason":"<text>"},...]}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -499,6 +512,8 @@ If none remain, \`properties\` is empty.
 
 Reply with JSON only:
 {"properties":[{"phrase":"<text>","name":"<text>"},...],"omitted":[{"phrase":"<text>","reason":"<text>"},...]}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -524,6 +539,8 @@ If none remain, \`attributes\` is empty.
 
 Reply with JSON only:
 {"attributes":[{"phrase":"<text>"},...],"omitted":[{"phrase":"<text>","reason":"<text>"},...]}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -602,6 +619,8 @@ If none, return null.
 ${countryBlock(withCountry, "phrase")}
 Reply with JSON only:
 {"code":"<CODE>"|null}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -2714,6 +2733,8 @@ Does the phrase state that each of them is present, or that one of them is prese
 
 Reply with JSON only:
 {"presence":"each"|"one"}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -2730,6 +2751,8 @@ Which nearest group, if any, stays true whichever of those foods it was?
 
 Reply with JSON only:
 {"code":"<code>"|null}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -3705,6 +3728,8 @@ Given:
 
 Reply with JSON only, naming each ingredient in English, or an empty list if \`phrase\` names none:
 {"added":["<name>",...]}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -4132,6 +4157,8 @@ Name the commodity by narrowing one of those to the kind the description states.
 
 Reply with JSON only:
 {"commodity":"<phrase>"|null}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -4148,6 +4175,8 @@ When the description names nothing more specific, return null.
 
 Reply with JSON only:
 {"source":"<phrase>"|null}
+
+${catalogueSenses(withCountry)}
 `;
 }
 

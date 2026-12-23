@@ -17,6 +17,7 @@ import { Catalogue, DEFAULT_HIERARCHY, isInExposureTree } from "../catalogue.js"
 import { catalogueLookup } from "../rules/catalogue-lookup.js";
 import { isHierarchyTerm } from "../rules/check.js";
 import { countryParagraph } from "../country.js";
+import { catalogueSenses, COUNTRY_GIVEN, DEFINITION_CONTEXT, LOOKUP_GOAL } from "./definition.js";
 import { chatJson } from "../llm.js";
 import { isTable22Process, NEW_FOOD_TREATMENTS } from "../rules/processes.js";
 
@@ -204,27 +205,32 @@ A treatment counts only when the food it was applied to is one of its \`applied_
 Reply with JSON only:
 {"processes":[{"code":"<code>"}]}
 
-An empty list means none of these treatments makes this food a different kind of food.`;
+An empty list means none of these treatments makes this food a different kind of food.
+
+${catalogueSenses(withCountry)}`;
 }
 
-function systemStatedProcesses(withCountry: boolean): string {
+export function systemStatedProcesses(withCountry: boolean): string {
   return `You are an expert in food classification.
 
-Task: name which of these processes, if any, the description states, and the words that state each.
+${DEFINITION_CONTEXT}
+
+${LOOKUP_GOAL}
+
+A process denotes the class of foods it has been applied to.
+
+Task: list the processes the description denotes, each the narrowest process whose class the food the description denotes falls within. A disjunction in the description ("x or y") denotes the union of the classes its alternatives denote.
 
 Given:
 - \`description\`: the food description.
-- \`processes\`: each has a \`code\` and a \`name\`, a \`note\` when the catalogue defines it, and \`otherNames\` when the catalogue gives any. A process and the processes under it are both listed.
-${countryParagraph(withCountry, "description")}
-Return the most specific process the description states.
-When no listed process is the one the words state, leave those words out rather than name a broader process.
-
-For each process, \`phrase\` is the words from the description that state it, with any detail that qualifies it. A phrase never includes the words that name the food.
+${withCountry ? `${COUNTRY_GIVEN}\n` : ""}- \`processes\`: the catalogue's processes, each with a \`code\`, a \`name\`, a \`note\` when the catalogue defines it, and \`otherNames\` when it gives any.
 
 Reply with JSON only:
-{"processes":[{"code":"<code>","phrase":"<text>"}]}
+{"processes":[{"code":"<code>","phrase":"<words>"}]}
 
-An empty list means the description states none of these processes.`;
+\`phrase\` is the words of the description that denote the process, copied exactly; they are left out when the food itself is looked up. An empty list means the description denotes no process.
+
+${catalogueSenses(withCountry)}`;
 }
 
 export function systemStatedParts(withCountry: boolean): string {
@@ -243,7 +249,9 @@ For each part, \`phrase\` is the whole run of words from the description that st
 Reply with JSON only:
 {"parts":[{"code":"<code>","phrase":"<text>"}]}
 
-An empty list means the description states none of these parts.`;
+An empty list means the description states none of these parts.
+
+${catalogueSenses(withCountry)}`;
 }
 
 function systemProcessGroup(withCountry: boolean): string {
@@ -259,7 +267,9 @@ A term counts when the food is that term. A term that is only an ingredient, or 
 A term does not count when it is a different product from the one the description names.
 
 Reply with JSON only:
-{"code":"<code>"|null}`;
+{"code":"<code>"|null}
+
+${catalogueSenses(withCountry)}`;
 }
 
 export interface BaseCompare {

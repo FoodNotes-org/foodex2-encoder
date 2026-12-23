@@ -15,7 +15,7 @@ import { chatJson } from "../llm.js";
 import { facetCardinality } from "../rules/index.js";
 import { vectorIndexAvailable, vectorSearchFacets } from "../search/vector.js";
 import { pickAllowedCode, pickAllowedCodes, pickOriginMatches, type OriginMatch } from "./answers.js";
-import { COUNTRY_GIVEN, DEFINITION_CONTEXT, LOOKUP_GOAL } from "./definition.js";
+import { catalogueSenses, COUNTRY_GIVEN, DEFINITION_CONTEXT, LOOKUP_GOAL } from "./definition.js";
 import { genusScope } from "./scope-note.js";
 import { F07, F11 } from "./numeric-facets.js";
 import type { FacetDescriptorRef } from "./types.js";
@@ -62,6 +62,8 @@ Given:
 ${withGenus ? "\nA kind the genus already denotes does not count.\n" : ""}
 Reply with JSON only, listing the codes of those groups, or an empty list if there are none:
 {"codes":["<code>",...]}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -89,6 +91,8 @@ Given:
 - \`terms\`: catalogue terms, each with a \`code\`, a \`label\` (\`<attribute>: <value>\`) that names it, and, for some, a \`note\` from the catalogue explaining its meaning, scope and use.
 
 ${reply}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -110,6 +114,8 @@ Reply with JSON only, with null if no term in \`terms\` fits:
 {"code":"<code>"|null,"match":"exact|broad"}
 - exact: the term names what \`lookingFor\` names, even if it also covers other things.
 - broad: \`lookingFor\` names a specific kind within the term that the term does not name.
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -380,6 +386,8 @@ Given:
 
 Reply with JSON only, listing the codes of the terms \`phrase\` states, or an empty list if it states none:
 {"codes":["<code>",...]}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -522,6 +530,8 @@ Each facet is one attribute of a food, such as how it was processed or what it i
 
 Reply with JSON only, listing the codes, or an empty list if it states a value for none:
 {"codes":["<code>",...]}
+
+${catalogueSenses()}
 `;
 }
 

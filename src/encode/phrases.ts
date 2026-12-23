@@ -14,7 +14,7 @@ import {
   processCodes,
   type NamedFacets,
 } from "./base-compare.js";
-import { COUNTRY_GIVEN, DEFINITION_CONTEXT, DEFINITION_GOAL, LOOKUP_GOAL } from "./definition.js";
+import { catalogueSenses, COUNTRY_GIVEN, DEFINITION_CONTEXT, DEFINITION_GOAL, LOOKUP_GOAL } from "./definition.js";
 
 const PART_HIERARCHY = "partcon";
 
@@ -44,6 +44,8 @@ Take each phrase's words from the description. Every word that says something ab
 
 Reply with JSON only:
 {"phrases":["<text>",...]}
+
+${catalogueSenses()}
 `;
 
 const SYSTEM_LEFT = `You are an expert in food classification.
@@ -70,6 +72,8 @@ For each phrase, give \`left\` true when it states something the genus does not,
 
 Reply with JSON only:
 {"phrases":[{"phrase":"<text>","left":true|false},...]}
+
+${catalogueSenses()}
 `;
 
 const PHRASE_GIVEN = `- \`description\`: the food description, in full. Read the phrase in this context.
@@ -86,10 +90,14 @@ ${PHRASE_GIVEN}
 
 Name the most specific process the phrase states. When no listed process is the one the words state, name none rather than a broader process.
 
+When \`phrase\` is a disjunction ("x or y"), the food falls within the union of the classes its alternatives denote: name the narrowest process whose class contains that union, not the alternatives.
+
 Reply with JSON only:
 {"processes":[{"code":"<code>"}]}
 
 An empty list means the phrase states no process.
+
+${catalogueSenses()}
 `;
 
 const SYSTEM_PHRASE_PARTS = `${LOOKUP_FRAMING}
@@ -106,6 +114,8 @@ Reply with JSON only:
 {"parts":[{"code":"<code>"}]}
 
 An empty list means the phrase names no part.
+
+${catalogueSenses()}
 `;
 
 function strings(raw: unknown): string[] {

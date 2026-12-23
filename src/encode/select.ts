@@ -23,6 +23,7 @@ import { chatJson, defaultModel } from "../llm.js";
 import { contentTokens } from "../search/content-match.js";
 import { assessSelectClassify, pickProductKind } from "./select-classify.js";
 import { COMPOSITE_DISHES } from "./classify-ladder.js";
+import { catalogueSenses } from "./definition.js";
 import type {
   AuditEntry,
   BaseTermCandidate,
@@ -260,6 +261,8 @@ Given:
 
 Reply with JSON only, one entry per food in \`foods\`:
 {"foods":[{"name":"<name>","minor":true|false}]}
+
+${catalogueSenses()}
 `;
 }
 

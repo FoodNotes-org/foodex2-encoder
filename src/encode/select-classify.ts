@@ -15,6 +15,7 @@ import {
   classifySystemPrompt,
   itemGiven,
 } from "./classify-ladder.js";
+import { catalogueSenses } from "./definition.js";
 import { entailedProperties } from "./entailed-properties.js";
 import type { AuditEntry, BaseTermCandidate, CandidateFit } from "./types.js";
 
@@ -129,6 +130,8 @@ ${itemGiven(withCountry)}
 
 Reply with JSON only:
 {"code":"<code>"}
+
+${catalogueSenses(withCountry)}
 `;
 }
 

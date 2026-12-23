@@ -7,6 +7,7 @@
  */
 
 import type { Catalogue } from "../catalogue.js";
+import { catalogueSenses } from "./definition.js";
 import type { LadderLabel } from "./types.js";
 
 export const LADDER_LABELS: ReadonlySet<LadderLabel> = new Set<LadderLabel>([
@@ -83,7 +84,8 @@ export function classifySystemPrompt(options: {
     opening,
     `You are given:\n${givens.join("\n")}`,
     [choice, other].join("\n\n"),
-    `Reply with JSON only:\n{"classifications":[{"code":"<code>","${answerKey}":"exact|broad|narrow|related|none"}, ...]}\n`,
+    `Reply with JSON only:\n{"classifications":[{"code":"<code>","${answerKey}":"exact|broad|narrow|related|none"}, ...]}`,
+    `${catalogueSenses(withCountry)}\n`,
   ].join("\n\n");
 }
 

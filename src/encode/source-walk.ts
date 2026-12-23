@@ -14,6 +14,7 @@ import { searchTerms } from "../search/lexical.js";
 import { vectorIndexAvailable, vectorSearchBase } from "../search/vector.js";
 import { parseClassifications } from "./answers.js";
 import { LADDER_LABELS } from "./classify-ladder.js";
+import { catalogueSenses } from "./definition.js";
 import type { FacetDescriptorRef } from "./types.js";
 import type { LadderLabel } from "./types.js";
 
@@ -64,6 +65,8 @@ For each term, assign one match.
 
 Reply with JSON only:
 {"classifications":[{"code":"<code>","match":"exact|broad|narrow|related|none"}, ...]}
+
+${catalogueSenses()}
 `;
 }
 
@@ -339,6 +342,8 @@ For each term, assign one match:
 
 Reply with JSON only:
 {"classifications":[{"code":"<code>","match":"exact|broad|narrow|related|none"}, ...]}
+
+${catalogueSenses()}
 `;
 }
 

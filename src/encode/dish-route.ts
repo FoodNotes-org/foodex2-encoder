@@ -6,7 +6,7 @@
 
 import { DEFAULT_HIERARCHY, type Catalogue } from "../catalogue.js";
 import { consumptionDescriptor } from "./consumption-domain.js";
-import { DEFINITION_CONTEXT, DEFINITION_GOAL } from "./definition.js";
+import { catalogueSenses, DEFINITION_CONTEXT, DEFINITION_GOAL } from "./definition.js";
 
 /**
  * Facets offered to a dish. Ingredients, generic term, fat, alcohol and
@@ -69,6 +69,8 @@ If none, leave \`ingredients\` empty.
 
 Reply with JSON only:
 {"ingredients":["<phrase>",...]}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -91,6 +93,8 @@ If none, leave \`codes\` empty.
 
 Reply with JSON only:
 {"codes":["<code>",...]}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -120,6 +124,8 @@ If none, leave \`codes\` empty.
 
 Reply with JSON only:
 {"codes":["<code>",...]}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -142,6 +148,8 @@ Your task: decide whether \`candidate\` is true by default of the class \`genus\
 
 Reply with JSON only:
 {"byDefault":true|false}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
@@ -157,6 +165,8 @@ Given:
 
 Reply with JSON only:
 {"adds":true|false}
+
+${catalogueSenses(false)}
 `;
 }
 
@@ -183,6 +193,8 @@ Your task: for each descriptor, give the words of the description that state it,
 
 Reply with JSON only:
 {"descriptors":[{"code":"<code>","words":"<words>"|null}]}
+
+${catalogueSenses(withCountry)}
 `;
 }
 
