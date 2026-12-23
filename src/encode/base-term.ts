@@ -136,6 +136,7 @@ async function withFacets(
       ...(slots !== null ? { attributeSlots: slots } : {}),
       ...(options.oneRoute === true ? { oneRoute: true } : {}),
       ...(slots === null && named !== undefined && named !== null ? { named } : {}),
+      ...(named !== undefined && named !== null ? { statedProcesses: named.processes } : {}),
       ...(label !== null ? { label } : {}),
     });
     base.audit.push(...assigned.audit);

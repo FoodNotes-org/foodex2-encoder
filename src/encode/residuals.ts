@@ -75,7 +75,7 @@ import {
   parseNumericContent,
   type NumericContentClaim,
 } from "./numeric-facets.js";
-import { removePhrases, type NamedFacets } from "./base-compare.js";
+import { removePhrases, type NamedFacets, type StatedProcess } from "./base-compare.js";
 import { namePhraseFacets } from "./phrases.js";
 import { catalogueSenses } from "./definition.js";
 import { consumptionDescriptor, consumptionFacet } from "./consumption-domain.js";
@@ -658,6 +658,12 @@ export interface AssignResidualsOptions {
    * facets again.
    */
   named?: NamedFacets;
+  /**
+   * The processes the whole description states, each with the words that state
+   * it. They place nothing: a phrase within the words of one the base term
+   * already says is not looked up. Defaults to the processes of `named`.
+   */
+  statedProcesses?: StatedProcess[];
   /** Attribute phrases already split from the description; skips listing them. */
   attributeSlots?: string[];
   /**
@@ -728,6 +734,8 @@ interface PlaceContext {
   protectedFacets: Set<string>;
   /** Stated processes and parts named before placement; null when not given. */
   named: NamedFacets | null;
+  /** The processes the whole description states, with their words; see `statedCoversPhrase`. */
+  stated: readonly StatedProcess[];
   /** Each phrase's processes and parts are named from the catalogue lists, not walked. */
   namePhraseParts: boolean;
   /**
@@ -3809,6 +3817,28 @@ async function askAddedIngredient(
   };
 }
 
+interface SlotCandidates {
+  candidates: FacetDescriptorRef[];
+  attempts: Record<string, unknown>[];
+  /** Processes and parts the phrase states that the base term already says. */
+  implied?: FacetDescriptorRef[];
+}
+
+/**
+ * The descriptors among `stated` that the base term already says: one it
+ * implies, or one broader than one it implies.
+ */
+export function saidByBase(
+  cat: Catalogue,
+  stated: readonly FacetDescriptorRef[],
+  implied: Set<string>
+): FacetDescriptorRef[] {
+  return stated.filter((facet) => {
+    const verdict = acceptClosedDescriptor(cat, facet.header, facet.code, implied);
+    return verdict === "restate" || verdict === "broader";
+  });
+}
+
 /**
  * Every route may propose one candidate for this attribute, or none.
  * Nothing is recorded until the gate chooses.
@@ -3816,9 +3846,10 @@ async function askAddedIngredient(
 async function collectSlotCandidates(
   ctx: PlaceContext,
   phrase: string
-): Promise<{ candidates: FacetDescriptorRef[]; attempts: Record<string, unknown>[] }> {
+): Promise<SlotCandidates> {
   const attempts: Record<string, unknown>[] = [];
   const candidates: FacetDescriptorRef[] = [];
+  const implied: FacetDescriptorRef[] = [];
   const food = walkFood(ctx);
   const walkAccept = (header: string, code: string): boolean =>
     acceptClosedDescriptor(ctx.cat, header, code, ctx.implied) === "keep";
@@ -3830,11 +3861,12 @@ async function collectSlotCandidates(
   if (ctx.namePhraseParts) {
     const named = await namePhraseFacets(ctx.input, phrase, ctx.country, ctx.model);
     attempts.push({ via: "phrase_named", phrase, ...named });
-    for (const [header, items] of [[F28, named.processes], [F20, named.parts]] as const) {
-      for (const { code } of items) {
-        keepFacetCandidate(ctx, { header, code, name: ctx.cat.term(code)?.name ?? code }, candidates);
-      }
-    }
+    const stated = [
+      ...named.processes.map(({ code }) => ({ header: F28, code })),
+      ...named.parts.map(({ code }) => ({ header: F20, code })),
+    ].map(({ header, code }) => ({ header, code, name: ctx.cat.term(code)?.name ?? code }));
+    for (const facet of stated) keepFacetCandidate(ctx, facet, candidates);
+    implied.push(...saidByBase(ctx.cat, stated, ctx.implied));
   }
   const picked = await pickFacets(ctx.cat, phrase, dimensions, [], {
     model: ctx.model,
@@ -3897,7 +3929,7 @@ async function collectSlotCandidates(
     keepFacetCandidate(ctx, nearestAlcoholFacet(ctx.cat, numeric.claim.alcoholPercent), candidates);
   }
 
-  return { candidates, attempts };
+  return { candidates, attempts, implied };
 }
 
 function namedPhrases(ctx: PlaceContext): string[] {
@@ -3908,29 +3940,42 @@ function namedPhrases(ctx: PlaceContext): string[] {
 }
 
 /**
- * Every content word of `phrase` sits inside a named process the base term
- * already says (raw on a raw commodity), so the phrase is settled.
+ * Every content word of `phrase` sits inside the words that state raw on a raw
+ * commodity, which is raw already, so the phrase is settled without a lookup.
  */
-function namedCoversPhrase(ctx: PlaceContext, phrase: string): boolean {
-  if (ctx.named === null) return false;
-  return ctx.named.processes.some(
+export function rawStatedCovers(
+  baseTermType: string | null,
+  stated: readonly StatedProcess[],
+  phrase: string
+): boolean {
+  return stated.some(
     (item) =>
       item.phrase !== null &&
-      rawNoHeatOnRawCommodity(ctx.baseTermType, { header: F28, code: item.code }) &&
+      rawNoHeatOnRawCommodity(baseTermType, { header: F28, code: item.code }) &&
       wordsWithin(phrase, item.phrase)
   );
 }
 
+function statedCoversPhrase(ctx: PlaceContext, phrase: string): boolean {
+  return rawStatedCovers(ctx.baseTermType, ctx.stated, phrase);
+}
+
 /**
- * An attribute no facet records. Words that share a named process or part are
- * not repeated as free text. Returns what to log: the free text, or the reason
+ * An attribute no facet records. A phrase stating a process or part the base
+ * term already says is not repeated as free text, nor are words that share a
+ * named process or part. Returns what to log: the free text, or the reason
  * there is none.
  */
 function unplacedAttribute(
   ctx: PlaceContext,
-  phrase: string
-): { freeText: FreeTextEntry } | { reason: "named_phrase" } {
+  phrase: string,
+  implied: readonly FacetDescriptorRef[] = []
+):
+  | { freeText: FreeTextEntry }
+  | { reason: "named_phrase" }
+  | { reason: "implied_by_base"; implied: readonly FacetDescriptorRef[] } {
   markUnplaced(ctx, phrase);
+  if (implied.length > 0) return { reason: "implied_by_base", implied };
   const overlaps = namedPhrases(ctx).some(
     (named) => wordsWithin(named, phrase) || wordsWithin(phrase, named)
   );
@@ -3971,15 +4016,15 @@ function placeNamedFacets(ctx: PlaceContext, audit: AuditEntry[]): void {
 async function placeAttributeSlot(
   ctx: PlaceContext,
   phrase: string,
-  prepared?: { candidates: FacetDescriptorRef[]; attempts: Record<string, unknown>[] }
+  prepared?: SlotCandidates
 ): Promise<Record<string, unknown>> {
   if (originCoversPhrase(phrase, ctx.originCovered)) {
     return { phrase, placed: "covered" };
   }
-  const { candidates, attempts } = prepared ?? (await collectSlotCandidates(ctx, phrase));
+  const { candidates, attempts, implied } = prepared ?? (await collectSlotCandidates(ctx, phrase));
   const listed = candidates.map((f) => ({ header: f.header, code: f.code, name: f.name }));
   if (candidates.length === 0) {
-    const unplaced = unplacedAttribute(ctx, phrase);
+    const unplaced = unplacedAttribute(ctx, phrase, implied);
     return "freeText" in unplaced
       ? { phrase, placed: "freeText", ...unplaced, candidates: listed, attempts }
       : { phrase, placed: "none", ...unplaced, candidates: listed, attempts };
@@ -3993,7 +4038,7 @@ async function placeAttributeSlot(
   const model: string | undefined = picked.model;
   let chosen = limitFacetSelection(picked.codes, candidates);
   if (chosen.length === 0) {
-    const unplaced = unplacedAttribute(ctx, phrase);
+    const unplaced = unplacedAttribute(ctx, phrase, implied);
     return { phrase, placed: "none", ...unplaced, pick: picked.codes, candidates: listed, attempts, model };
   }
   const choice = orChoiceFacets(ctx, phrase);
@@ -4005,7 +4050,7 @@ async function placeAttributeSlot(
         : chosen.filter((facet) => facet.header !== F04);
   }
   if (chosen.length === 0) {
-    const unplaced = unplacedAttribute(ctx, phrase);
+    const unplaced = unplacedAttribute(ctx, phrase, implied);
     return { phrase, placed: "none", ...unplaced, candidates: listed, attempts, ...(model !== undefined ? { model } : {}) };
   }
   const settled = await settlePhraseChoice(
@@ -4016,7 +4061,7 @@ async function placeAttributeSlot(
     choice !== null && choice.facets.length >= 2 ? F04 : null
   );
   if (settled.length === 0) {
-    const unplaced = unplacedAttribute(ctx, phrase);
+    const unplaced = unplacedAttribute(ctx, phrase, implied);
     return { phrase, placed: "none", ...unplaced, candidates: listed, attempts, ...(model !== undefined ? { model } : {}) };
   }
   const reportable = settled.filter((facet) => !rawNoHeatOnRawCommodity(ctx.baseTermType, facet));
@@ -4555,7 +4600,7 @@ async function assignResidualSlots(
   placeNamedFacets(ctx, audit);
   await placeDerivativeCommodity(ctx, audit);
 
-  const drafts = [];
+  const drafts: Array<SlotCandidates & { phrase: string; roleClaim: boolean }> = [];
   for (const phrase of listed.attributes) {
     if (originCoversPhrase(phrase, ctx.originCovered)) {
       drafts.push({
@@ -4566,7 +4611,7 @@ async function assignResidualSlots(
       });
       continue;
     }
-    if (namedCoversPhrase(ctx, phrase)) {
+    if (statedCoversPhrase(ctx, phrase)) {
       drafts.push({
         phrase,
         candidates: [],
@@ -4580,6 +4625,7 @@ async function assignResidualSlots(
       phrase,
       candidates: collected.candidates,
       attempts: collected.attempts,
+      implied: collected.implied,
       roleClaim: collected.candidates.some((facet) => ROLE_FACET_HEADERS.has(facet.header)),
     });
   }
@@ -4648,7 +4694,7 @@ async function assignResidualSlots(
 
   const resolutions: Record<string, unknown>[] = [];
   for (const draft of drafts) {
-    if (namedCoversPhrase(ctx, draft.phrase)) {
+    if (statedCoversPhrase(ctx, draft.phrase)) {
       resolutions.push({ phrase: draft.phrase, placed: "none", reason: "raw_on_rpc" });
       continue;
     }
@@ -4656,6 +4702,7 @@ async function assignResidualSlots(
       await placeAttributeSlot(ctx, draft.phrase, {
         candidates: draft.candidates,
         attempts: draft.attempts,
+        implied: draft.implied,
       })
     );
   }
@@ -4860,6 +4907,7 @@ export async function assignResiduals(
     minorFoods: options.minorFoods ?? [],
     protectedFacets: new Set(),
     named: options.named ?? null,
+    stated: options.statedProcesses ?? options.named?.processes ?? [],
     namePhraseParts: options.attributeSlots !== undefined,
     originMatches: new Map(),
     originGaps: new Set(),

@@ -46,6 +46,8 @@ import {
   parseOriginRole,
   orAlternatives,
   rawNoHeatOnRawCommodity,
+  rawStatedCovers,
+  saidByBase,
   recallIngredF04,
   siblingChildrenForF26,
   parseFoodName,
@@ -270,6 +272,46 @@ describe("rawNoHeatOnRawCommodity", () => {
       rawNoHeatOnRawCommodity("r", { header: "F28", code: "A07GT" }),
       false
     );
+  });
+});
+
+describe("rawStatedCovers", () => {
+  const raw = [{ code: "A07HS", phrase: "rauw" }];
+
+  it("settles the words that state raw on a raw commodity", () => {
+    assert.equal(rawStatedCovers("r", raw, "rauw"), true);
+  });
+
+  it("leaves raw on a derivative, and any other process, to be looked up", () => {
+    assert.equal(rawStatedCovers("d", raw, "rauw"), false);
+    assert.equal(rawStatedCovers("r", [{ code: "A07KY", phrase: "ground" }], "ground"), false);
+  });
+
+  it("leaves a phrase with words beyond those that state raw", () => {
+    assert.equal(rawStatedCovers("r", raw, "rauw gehakt"), false);
+    assert.equal(rawStatedCovers("r", [{ code: "A07HS", phrase: null }], "rauw"), false);
+  });
+});
+
+describe("saidByBase", () => {
+  const facet = (header: string, code: string): FacetDescriptorRef => ({
+    header,
+    code,
+    name: cat.term(code)?.name ?? code,
+  });
+  const said = (base: string, ...stated: FacetDescriptorRef[]) =>
+    saidByBase(cat, stated, new Set(cat.impliedFacets(base))).map((f) => f.code);
+
+  it("finds a process the base term implies", () => {
+    // Pig minced meat implies Mincing; Canned or jarred legumes implies Canning / jarring.
+    assert.deepEqual(said("A04AC", facet("F28", "A07KY"), facet("F28", "A07GM")), ["A07KY"]);
+    assert.deepEqual(said("A01AZ", facet("F28", "A0BYP")), ["A0BYP"]);
+  });
+
+  it("does not count a process narrower than the implied one, or one on a base that implies none", () => {
+    // Candied fruits implies Preserving with sugars; Candying is narrower and is kept.
+    assert.deepEqual(said("A01PS", facet("F28", "A07JR")), []);
+    assert.deepEqual(said("A00HC", facet("F28", "A07KY")), []);
   });
 });
 

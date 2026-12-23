@@ -76,4 +76,9 @@ describe("encodeBaseTerm input bounds", () => {
     const source = fs.readFileSync(new URL("../src/encode/base-term.ts", import.meta.url), "utf8");
     assert.match(source, /\.\.\.\(slots === null && named !== undefined && named !== null \? \{ named \} : \{\}\)/);
   });
+
+  it("passes the whole description's stated processes for the raw check, with or without phrases", () => {
+    const source = fs.readFileSync(new URL("../src/encode/base-term.ts", import.meta.url), "utf8");
+    assert.match(source, /\.\.\.\(named !== undefined && named !== null \? \{ statedProcesses: named\.processes \} : \{\}\)/);
+  });
 });
