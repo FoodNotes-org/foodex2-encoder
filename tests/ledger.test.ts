@@ -75,6 +75,24 @@ describe("buildLedger", () => {
     assert.ok(oil?.gap);
   });
 
+  it("gives free text the finished code already says its reason, not a gap", () => {
+    const result = courgette();
+    const place = result.audit.find((entry) => entry.step === "residuals_place")!;
+    (place.detail.resolutions as unknown[]).push({
+      phrase: "courgette",
+      placed: "freeText",
+      freeText: { label: "attribute", value: "courgette" },
+    });
+    result.audit.push({
+      step: "residuals_free_text",
+      detail: { asked: [{ phrase: "courgette", adds: false }], dropped: ["courgette"] },
+    });
+    const row = buildLedger(result).find((r) => r.words === "courgette");
+    assert.equal(row?.outcome, "not_coded");
+    assert.equal(row?.by, "said_by_code");
+    assert.equal(row?.gap, undefined);
+  });
+
   it("follows the dish route: ingredients by words or name meaning, recall without words, selection drops", () => {
     const tinda = { header: "F04", code: "A0TIN", name: "Tinda" };
     const onion = { header: "F04", code: "A0ONI", name: "Onions" };

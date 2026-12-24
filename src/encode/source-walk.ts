@@ -580,42 +580,6 @@ export async function narrowImpliedSource(
   };
 }
 
-/**
- * Whether the source `phrase` names is the source the base term implies and
- * nothing narrower, so the phrase adds no source to what the base term says.
- */
-export async function namesImpliedSource(
-  cat: Catalogue,
-  phrase: string,
-  description: string,
-  impliedSource: string,
-  options: { model: string; country: string | null }
-): Promise<{ names: boolean; detail: Record<string, unknown> }> {
-  const parent = cat.parent(impliedSource, SOURCE);
-  const labels = await matchSourceTerms(
-    cat,
-    options.model,
-    systemSourceMatch(),
-    phrase,
-    description,
-    parent === null ? "" : cat.term(parent)?.name ?? parent,
-    [impliedSource],
-    options.country,
-    { childrenOf: foodSourceChildren }
-  );
-  const match = labels.get(impliedSource) ?? "none";
-  return {
-    names: match === "exact",
-    detail: {
-      via: "implied_source_named",
-      phrase,
-      impliedSource,
-      name: cat.term(impliedSource)?.name ?? impliedSource,
-      match,
-    },
-  };
-}
-
 function deepest(cat: Catalogue, codes: string[]): string | null {
   let best: string | null = null;
   let depth = -1;

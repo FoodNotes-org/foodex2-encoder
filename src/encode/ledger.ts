@@ -219,12 +219,16 @@ export function buildLedger(result: EncodeOk): LedgerRow[] {
     }
   }
   const finalFreeText = new Set((result.freeText ?? []).map((ft) => ft.value));
+  const saidByCode = new Set(
+    entries(audit, "residuals_free_text").flatMap((detail) => list(detail.dropped))
+  );
   for (const row of rows) {
     if (row.outcome !== "free_text") continue;
     const value = row.freeText?.value ?? row.words;
     if (value !== null && !finalFreeText.has(value)) {
       row.outcome = "not_coded";
-      row.gap = "free text not in the result; no step recorded why";
+      if (saidByCode.has(value)) row.by = "said_by_code";
+      else row.gap = "free text not in the result; no step recorded why";
     }
   }
 

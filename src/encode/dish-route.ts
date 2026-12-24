@@ -6,7 +6,7 @@
 
 import { DEFAULT_HIERARCHY, type Catalogue } from "../catalogue.js";
 import { consumptionDescriptor } from "./consumption-domain.js";
-import { catalogueSenses, DEFINITION_CONTEXT, DEFINITION_GOAL } from "./definition.js";
+import { catalogueSenses, COUNTRY_GIVEN, DEFINITION_CONTEXT, DEFINITION_GOAL } from "./definition.js";
 
 /**
  * Facets offered to a dish. Ingredients, generic term, fat, alcohol and
@@ -167,6 +167,28 @@ Reply with JSON only:
 {"adds":true|false}
 
 ${catalogueSenses(false)}
+`;
+}
+
+/** Whether a phrase no descriptor records says more than the finished code already does. */
+export function systemPhraseAdds(): string {
+  return `You are an expert in food classification.
+
+${DEFINITION_CONTEXT}
+
+Your task: decide whether \`phrase\` says anything about the food that the definition does not already say. What it says beyond the definition is kept as a note beside the definition.
+
+Given:
+- \`description\`: the food description.
+${COUNTRY_GIVEN}
+- \`phrase\`: words from the description.
+- \`genus\`: the class the food has been placed in, with its \`name\`, its \`note\`, and \`implied\`: the descriptors it carries by definition.
+- \`differentiae\`: the descriptors chosen for this food, each with its \`name\`, for some a \`note\`, and its \`list\`: the list's \`name\` and \`role\`.
+
+Reply with JSON only:
+{"adds":true|false}
+
+${catalogueSenses(true)}
 `;
 }
 
