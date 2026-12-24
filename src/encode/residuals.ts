@@ -244,12 +244,14 @@ ${catalogueSenses(withCountry)}
  * Origin options offered to the facet picker beside the Facets dimensions; each
  * code is the property kind whose origin route places it.
  */
+const SOURCE_PICK: FacetPickExtra = {
+  code: "made_from",
+  name: "Source",
+  covers: "the plant, animal or commodity this food is, or is made from",
+};
+
 const ORIGIN_PICKS: FacetPickExtra[] = [
-  {
-    code: "made_from",
-    name: "Source",
-    covers: "the plant, animal or commodity this food is, or is made from",
-  },
+  SOURCE_PICK,
   { code: "added", name: "Ingredient", covers: "a food or substance added to this food" },
 ];
 
@@ -3810,6 +3812,21 @@ export function madeFromAfterNoIngredient(baseTermType: string | null): boolean 
   return baseTermType !== "s" && baseTermType !== "c";
 }
 
+/**
+ * How a phrase that names no ingredient is looked up as what the food is made
+ * from. A raw commodity whose base term implies a source is narrowed below it
+ * in one walk per food, which each phrase is offered. Elsewhere the lookup is
+ * a search, run for a phrase the picker says states a source.
+ */
+export function madeFromLookup(
+  baseTermType: string | null,
+  descriptionKind: DescriptionKind | null,
+  impliesSource: boolean
+): "none" | "walk" | "picked" {
+  if (!madeFromAfterNoIngredient(baseTermType)) return "none";
+  return baseTermType === "r" && descriptionKind !== "mix" && impliesSource ? "walk" : "picked";
+}
+
 /** The non-empty names in the reply, without repeats; anything else is no name. */
 export function parseAddedNames(content: unknown): string[] {
   if (content === null || typeof content !== "object") return [];
@@ -3902,7 +3919,12 @@ async function collectSlotCandidates(
     for (const facet of stated) keepFacetCandidate(ctx, facet, candidates);
     implied.push(...saidByBase(ctx.cat, stated, ctx.implied));
   }
-  const picked = await pickFacets(ctx.cat, phrase, dimensions, [], {
+  const madeFrom = madeFromLookup(
+    ctx.baseTermType,
+    ctx.descriptionKind,
+    impliedSourceOf(ctx.cat, ctx.baseCode) !== null
+  );
+  const picked = await pickFacets(ctx.cat, phrase, dimensions, madeFrom === "picked" ? [SOURCE_PICK] : [], {
     model: ctx.model,
     accept: walkAccept,
     food,
@@ -3910,6 +3932,7 @@ async function collectSlotCandidates(
   });
   attempts.push(picked.detail);
   for (const header of picked.codes) {
+    if (header === SOURCE_PICK.code) continue;
     const walked = await resolveFacetWalk(ctx.cat, phrase, [header], {
       model: ctx.model,
       accept: walkAccept,
@@ -3933,7 +3956,7 @@ async function collectSlotCandidates(
   }
   if (addition.names.length > 0) {
     for (const facet of added) keepFacetCandidate(ctx, facet, candidates);
-  } else if (madeFromAfterNoIngredient(ctx.baseTermType)) {
+  } else if (madeFrom === "walk" || (madeFrom === "picked" && picked.codes.includes(SOURCE_PICK.code))) {
     const origin = await placeOrigin(ctx, phrase, "made_from", false, attempts, false);
     for (const facet of origin.facets) keepFacetCandidate(ctx, facet, candidates);
   }

@@ -13,6 +13,7 @@ import {
   addedIngredientSystem,
   facetSelectTerms,
   madeFromAfterNoIngredient,
+  madeFromLookup,
   parseAddedNames,
   systemAddedIngredient,
   systemMinorIngredient,
@@ -177,6 +178,23 @@ describe("kindSaidByBase", () => {
     // Pepper, green on Sweet peppers; Adriatic sturgeon on Sturgeon.
     assert.equal(kindSaidByBase(cat, "A05CP", "A00JA"), false);
     assert.equal(kindSaidByBase(cat, "A0884", "A029E"), false);
+  });
+});
+
+describe("madeFromLookup", () => {
+  it("walks below the implied source of a raw commodity", () => {
+    assert.equal(madeFromLookup("r", "foodstuff", true), "walk");
+  });
+
+  it("searches for a phrase the picker says states a source, elsewhere", () => {
+    assert.equal(madeFromLookup("d", "foodstuff", false), "picked");
+    assert.equal(madeFromLookup("r", "foodstuff", false), "picked");
+    assert.equal(madeFromLookup("r", "mix", true), "picked");
+  });
+
+  it("does not look a phrase up as the source of a composite", () => {
+    assert.equal(madeFromLookup("s", "dish", false), "none");
+    assert.equal(madeFromLookup("c", null, false), "none");
   });
 });
 
