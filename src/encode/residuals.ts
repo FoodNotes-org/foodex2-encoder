@@ -3898,6 +3898,11 @@ export function saidByBase(
 /**
  * Every route may propose one candidate for this attribute, or none.
  * Nothing is recorded until the gate chooses.
+ *
+ * The first question of each route depends only on the phrase and the
+ * description, so they are asked together, and so are the lookups that follow
+ * from their answers. The answers are then taken in a fixed order, which sets
+ * the order of `attempts` and `candidates`.
  */
 async function collectSlotCandidates(
   ctx: PlaceContext,
@@ -3914,8 +3919,72 @@ async function collectSlotCandidates(
   const dimensions = facetDimensions(ctx.cat).filter(
     (dimension) => !listed || (dimension.header !== F28 && dimension.header !== F20)
   );
-  if (ctx.namePhraseParts) {
-    const named = await namePhraseFacets(ctx.input, phrase, ctx.country, ctx.model);
+  const madeFrom = madeFromLookup(
+    ctx.baseTermType,
+    ctx.descriptionKind,
+    impliedSourceOf(ctx.cat, ctx.baseCode) !== null
+  );
+
+  const [named, picked, addition, fortification, numeric] = await Promise.all([
+    ctx.namePhraseParts ? namePhraseFacets(ctx.input, phrase, ctx.country, ctx.model) : null,
+    pickFacets(ctx.cat, phrase, dimensions, madeFrom === "picked" ? [SOURCE_PICK] : [], {
+      model: ctx.model,
+      accept: walkAccept,
+      food,
+      country: ctx.country,
+    }),
+    askAddedIngredient(ctx, phrase),
+    askFortification(ctx, phrase),
+    askNumericContent(ctx, phrase),
+  ]);
+
+  // Added before made_from: on a derivative every leftover used to try F27
+  // first, so fruit in yoghurt locked as source-commodity and the later F04
+  // hit was dropped (same term code). Ask what is put into the food first.
+  const lookUpOrigin = async (): Promise<{ facets: FacetDescriptorRef[]; attempts: Record<string, unknown>[] }> => {
+    const originAttempts: Record<string, unknown>[] = [];
+    const facets: FacetDescriptorRef[] = [];
+    for (const name of addition.names) {
+      const placed = await placeOrigin(ctx, name, "added", false, originAttempts, false);
+      facets.push(...placed.facets);
+      if (ctx.originGaps.has(name.trim().toLowerCase())) ctx.originGaps.add(phrase.trim().toLowerCase());
+    }
+    if (
+      addition.names.length === 0 &&
+      (madeFrom === "walk" || (madeFrom === "picked" && picked.codes.includes(SOURCE_PICK.code)))
+    ) {
+      const origin = await placeOrigin(ctx, phrase, "made_from", false, originAttempts, false);
+      facets.push(...origin.facets);
+    }
+    return { facets, attempts: originAttempts };
+  };
+
+  const [walks, origin, agents] = await Promise.all([
+    Promise.all(
+      picked.codes
+        .filter((header) => header !== SOURCE_PICK.code)
+        .map((header) =>
+          resolveFacetWalk(ctx.cat, phrase, [header], {
+            model: ctx.model,
+            accept: walkAccept,
+            food,
+            country: ctx.country,
+          })
+        )
+    ),
+    lookUpOrigin(),
+    Promise.all(
+      (fortification.claim.status === "agents" ? fortification.claim.agents : []).map((agent) =>
+        resolveClosedFacetPhrase(ctx.cat, agent, F09, ctx.implied, {
+          model: ctx.model,
+          allowRootFallback: false,
+          country: ctx.country,
+        })
+      )
+    ),
+  ]);
+
+  if (named !== null) {
     attempts.push({ via: "phrase_named", phrase, ...named });
     const stated = [
       ...named.processes.map(({ code }) => ({ header: F28, code })),
@@ -3924,65 +3993,25 @@ async function collectSlotCandidates(
     for (const facet of stated) keepFacetCandidate(ctx, facet, candidates);
     implied.push(...saidByBase(ctx.cat, stated, ctx.implied));
   }
-  const madeFrom = madeFromLookup(
-    ctx.baseTermType,
-    ctx.descriptionKind,
-    impliedSourceOf(ctx.cat, ctx.baseCode) !== null
-  );
-  const picked = await pickFacets(ctx.cat, phrase, dimensions, madeFrom === "picked" ? [SOURCE_PICK] : [], {
-    model: ctx.model,
-    accept: walkAccept,
-    food,
-    country: ctx.country,
-  });
+
   attempts.push(picked.detail);
-  for (const header of picked.codes) {
-    if (header === SOURCE_PICK.code) continue;
-    const walked = await resolveFacetWalk(ctx.cat, phrase, [header], {
-      model: ctx.model,
-      accept: walkAccept,
-      food,
-      country: ctx.country,
-    });
+  for (const walked of walks) {
     attempts.push(walked.detail);
     for (const facet of walked.facets) keepFacetCandidate(ctx, facet, candidates);
   }
 
-  // Added before made_from: on a derivative every leftover used to try F27
-  // first, so fruit in yoghurt locked as source-commodity and the later F04
-  // hit was dropped (same term code). Ask what is put into the food first.
-  const addition = await askAddedIngredient(ctx, phrase);
-  attempts.push(addition.detail);
-  const added: FacetDescriptorRef[] = [];
-  for (const name of addition.names) {
-    const placed = await placeOrigin(ctx, name, "added", false, attempts, false);
-    added.push(...placed.facets);
-    if (ctx.originGaps.has(name.trim().toLowerCase())) ctx.originGaps.add(phrase.trim().toLowerCase());
-  }
-  if (addition.names.length > 0) {
-    for (const facet of added) keepFacetCandidate(ctx, facet, candidates);
-  } else if (madeFrom === "walk" || (madeFrom === "picked" && picked.codes.includes(SOURCE_PICK.code))) {
-    const origin = await placeOrigin(ctx, phrase, "made_from", false, attempts, false);
-    for (const facet of origin.facets) keepFacetCandidate(ctx, facet, candidates);
-  }
+  attempts.push(addition.detail, ...origin.attempts);
+  for (const facet of origin.facets) keepFacetCandidate(ctx, facet, candidates);
 
-  const fortification = await askFortification(ctx, phrase);
   attempts.push(fortification.detail);
   if (fortification.claim.status === "bare") {
     keepFacetCandidate(ctx, bareFortifiedFacet(ctx.cat, ctx.implied), candidates);
-  } else if (fortification.claim.status === "agents") {
-    for (const agent of fortification.claim.agents) {
-      const resolved = await resolveClosedFacetPhrase(ctx.cat, agent, F09, ctx.implied, {
-        model: ctx.model,
-        allowRootFallback: false,
-        country: ctx.country,
-      });
-      attempts.push(resolved.detail);
-      keepFacetCandidate(ctx, resolved.facet, candidates);
-    }
+  }
+  for (const resolved of agents) {
+    attempts.push(resolved.detail);
+    keepFacetCandidate(ctx, resolved.facet, candidates);
   }
 
-  const numeric = await askNumericContent(ctx, phrase);
   attempts.push(numeric.detail);
   if (numeric.claim.fatPercent !== null) {
     keepFacetCandidate(ctx, nearestFatFacet(ctx.cat, numeric.claim.fatPercent), candidates);
@@ -4679,35 +4708,26 @@ async function assignResidualSlots(
   placeNamedFacets(ctx, audit);
   await placeDerivativeCommodity(ctx, audit);
 
-  const drafts: Array<SlotCandidates & { phrase: string; roleClaim: boolean }> = [];
-  for (const phrase of listed.attributes) {
-    if (originCoversPhrase(phrase, ctx.originCovered)) {
-      drafts.push({
+  // Collecting records nothing and no phrase needs another's candidates, so
+  // the phrases are collected side by side; the drafts keep the phrases' order.
+  const drafts: Array<SlotCandidates & { phrase: string; roleClaim: boolean }> = await Promise.all(
+    listed.attributes.map(async (phrase) => {
+      if (originCoversPhrase(phrase, ctx.originCovered)) {
+        return { phrase, candidates: [], attempts: [{ via: "covered_origin" }], roleClaim: false };
+      }
+      if (statedCoversPhrase(ctx, phrase)) {
+        return { phrase, candidates: [], attempts: [{ via: "raw_on_rpc" }], roleClaim: false };
+      }
+      const collected = await collectSlotCandidates(ctx, phrase);
+      return {
         phrase,
-        candidates: [],
-        attempts: [{ via: "covered_origin" }],
-        roleClaim: false,
-      });
-      continue;
-    }
-    if (statedCoversPhrase(ctx, phrase)) {
-      drafts.push({
-        phrase,
-        candidates: [],
-        attempts: [{ via: "raw_on_rpc" }],
-        roleClaim: false,
-      });
-      continue;
-    }
-    const collected = await collectSlotCandidates(ctx, phrase);
-    drafts.push({
-      phrase,
-      candidates: collected.candidates,
-      attempts: collected.attempts,
-      implied: collected.implied,
-      roleClaim: collected.candidates.some((facet) => ROLE_FACET_HEADERS.has(facet.header)),
-    });
-  }
+        candidates: collected.candidates,
+        attempts: collected.attempts,
+        implied: collected.implied,
+        roleClaim: collected.candidates.some((facet) => ROLE_FACET_HEADERS.has(facet.header)),
+      };
+    })
+  );
 
   const originResolutions = [];
   if (oneRoute) {
