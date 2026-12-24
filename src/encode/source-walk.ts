@@ -151,7 +151,7 @@ async function matchSourceTerms(
   parentName: string,
   codes: string[],
   country: string | null,
-  within?: { genus: SourceGenus; childrenOf: ChildrenOf }
+  within?: { genus?: SourceGenus; childrenOf: ChildrenOf }
 ): Promise<Map<string, LadderLabel>> {
   const out = new Map<string, LadderLabel>();
   const batches: string[][] = [];
@@ -167,7 +167,7 @@ async function matchSourceTerms(
             lookingFor,
             description,
             ...(country !== null && country !== "" ? { country } : {}),
-            ...(within !== undefined ? { genus: within.genus } : {}),
+            ...(within?.genus !== undefined ? { genus: within.genus } : {}),
             parent: parentName,
             terms: batch.map((code) => termView(cat, code, within?.childrenOf)),
           },
@@ -576,6 +576,42 @@ export async function narrowImpliedSource(
       ...(found !== null && facet === null ? { found, ...(saidByBase ? { saidByBase: true } : {}) } : {}),
       ...(ambiguous ? { ambiguousExact: true } : {}),
       steps,
+    },
+  };
+}
+
+/**
+ * Whether the source `phrase` names is the source the base term implies and
+ * nothing narrower, so the phrase adds no source to what the base term says.
+ */
+export async function namesImpliedSource(
+  cat: Catalogue,
+  phrase: string,
+  description: string,
+  impliedSource: string,
+  options: { model: string; country: string | null }
+): Promise<{ names: boolean; detail: Record<string, unknown> }> {
+  const parent = cat.parent(impliedSource, SOURCE);
+  const labels = await matchSourceTerms(
+    cat,
+    options.model,
+    systemSourceMatch(),
+    phrase,
+    description,
+    parent === null ? "" : cat.term(parent)?.name ?? parent,
+    [impliedSource],
+    options.country,
+    { childrenOf: foodSourceChildren }
+  );
+  const match = labels.get(impliedSource) ?? "none";
+  return {
+    names: match === "exact",
+    detail: {
+      via: "implied_source_named",
+      phrase,
+      impliedSource,
+      name: cat.term(impliedSource)?.name ?? impliedSource,
+      match,
     },
   };
 }

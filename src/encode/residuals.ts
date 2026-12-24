@@ -94,7 +94,12 @@ import { catalogueLookup } from "../rules/catalogue-lookup.js";
 import { chatJson, defaultModel } from "../llm.js";
 import { contentTokens, FUNCTION_WORDS, sameContentTokenSet } from "../search/content-match.js";
 import { formatFoodEx2Code, sortFacets } from "./foodex2-code.js";
-import { matchCommoditySource, narrowImpliedSource, resolveSourceWalk } from "./source-walk.js";
+import {
+  matchCommoditySource,
+  namesImpliedSource,
+  narrowImpliedSource,
+  resolveSourceWalk,
+} from "./source-walk.js";
 const INGRED_HIERARCHY = "ingred";
 const F01 = "F01";
 const F04 = "F04";
@@ -4020,23 +4025,40 @@ function statedCoversPhrase(ctx: PlaceContext, phrase: string): boolean {
 /**
  * An attribute no facet records. A phrase stating a process or part the base
  * term already says is not repeated as free text, nor are words that share a
- * named process or part. Returns what to log: the free text, or the reason
- * there is none.
+ * named process or part, nor a phrase on a raw commodity that names the source
+ * its base term implies and nothing narrower. Returns what to log: the free
+ * text, or the reason there is none.
  */
-function unplacedAttribute(
+async function unplacedAttribute(
   ctx: PlaceContext,
   phrase: string,
+  attempts: Record<string, unknown>[],
   implied: readonly FacetDescriptorRef[] = []
-):
+): Promise<
   | { freeText: FreeTextEntry }
   | { reason: "named_phrase" }
-  | { reason: "implied_by_base"; implied: readonly FacetDescriptorRef[] } {
+  | { reason: "implied_by_base"; implied: readonly FacetDescriptorRef[] }
+> {
   markUnplaced(ctx, phrase);
   if (implied.length > 0) return { reason: "implied_by_base", implied };
   const overlaps = namedPhrases(ctx).some(
     (named) => wordsWithin(named, phrase) || wordsWithin(phrase, named)
   );
   if (overlaps) return { reason: "named_phrase" };
+  const source = impliedSourceOf(ctx.cat, ctx.baseCode);
+  if (source !== null && madeFromLookup(ctx.baseTermType, ctx.descriptionKind, true) === "walk") {
+    const named = await namesImpliedSource(ctx.cat, phrase, ctx.input, source, {
+      model: ctx.model,
+      country: ctx.country,
+    });
+    attempts.push(named.detail);
+    if (named.names) {
+      return {
+        reason: "implied_by_base",
+        implied: [{ header: F01, code: source, name: ctx.cat.term(source)?.name ?? source }],
+      };
+    }
+  }
   pushFreeText(ctx.freeText, "attribute", phrase);
   return { freeText: { label: "attribute", value: phrase.trim() } };
 }
@@ -4081,7 +4103,7 @@ async function placeAttributeSlot(
   const { candidates, attempts, implied } = prepared ?? (await collectSlotCandidates(ctx, phrase));
   const listed = candidates.map((f) => ({ header: f.header, code: f.code, name: f.name }));
   if (candidates.length === 0) {
-    const unplaced = unplacedAttribute(ctx, phrase, implied);
+    const unplaced = await unplacedAttribute(ctx, phrase, attempts, implied);
     return "freeText" in unplaced
       ? { phrase, placed: "freeText", ...unplaced, candidates: listed, attempts }
       : { phrase, placed: "none", ...unplaced, candidates: listed, attempts };
@@ -4095,7 +4117,7 @@ async function placeAttributeSlot(
   const model: string | undefined = picked.model;
   let chosen = limitFacetSelection(picked.codes, candidates);
   if (chosen.length === 0) {
-    const unplaced = unplacedAttribute(ctx, phrase, implied);
+    const unplaced = await unplacedAttribute(ctx, phrase, attempts, implied);
     return { phrase, placed: "none", ...unplaced, pick: picked.codes, candidates: listed, attempts, model };
   }
   const choice = orChoiceFacets(ctx, phrase);
@@ -4107,7 +4129,7 @@ async function placeAttributeSlot(
         : chosen.filter((facet) => facet.header !== F04);
   }
   if (chosen.length === 0) {
-    const unplaced = unplacedAttribute(ctx, phrase, implied);
+    const unplaced = await unplacedAttribute(ctx, phrase, attempts, implied);
     return { phrase, placed: "none", ...unplaced, candidates: listed, attempts, ...(model !== undefined ? { model } : {}) };
   }
   const settled = await settlePhraseChoice(
@@ -4118,7 +4140,7 @@ async function placeAttributeSlot(
     choice !== null && choice.facets.length >= 2 ? F04 : null
   );
   if (settled.length === 0) {
-    const unplaced = unplacedAttribute(ctx, phrase, implied);
+    const unplaced = await unplacedAttribute(ctx, phrase, attempts, implied);
     return { phrase, placed: "none", ...unplaced, candidates: listed, attempts, ...(model !== undefined ? { model } : {}) };
   }
   const reportable = settled.filter((facet) => !rawNoHeatOnRawCommodity(ctx.baseTermType, facet));
