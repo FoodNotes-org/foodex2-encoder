@@ -3,8 +3,8 @@
  *
  * The walk compares the description as given, so a commodity and a dish can
  * both be collected. It is not told whether the description is a foodstuff or
- * a dish. Stated processes and parts are named for the selector and for
- * facets; they are not taken out of the text the walk sees.
+ * a dish. The processes and parts the description states are named beside
+ * the walk, for the facets; the walk reads the description itself.
  *
  * Embeddings tip the walk toward opaque branches: a few high cosine hits contribute
  * their expo parents as extra seeds. A seed is where the search landed, not a
@@ -29,7 +29,7 @@ import {
 import { chatJson, defaultModel, LlmError } from "../llm.js";
 import { vectorIndexAvailable, vectorSearchBase } from "../search/vector.js";
 import { parseClassifications } from "./answers.js";
-import { nameStatedFacets, type NamedFacets } from "./base-compare.js";
+import { nameStatedFacets } from "./base-compare.js";
 import { renderEmbeddingQuery, type EmbeddingQuery } from "./embed-query.js";
 import {
   LADDER_LABELS,
@@ -58,8 +58,6 @@ export interface TraverseOptions {
   embeddingSeedLimit?: number;
   /** English name of the country the description comes from. */
   country?: string | null;
-  /** Processes and parts already named from the full description; named here when absent. */
-  named?: NamedFacets;
 }
 
 type CandidateMatch = BaseTermCandidate["match"];
@@ -117,8 +115,6 @@ function classifyTermEntry(child: TraversalChildView): Record<string, unknown> {
 
 function buildClassifyUser(
   item: string,
-  treatments: readonly string[],
-  parts: readonly string[],
   children: TraversalChildView[],
   parentName: string,
   descriptionKind: DescriptionKind | null,
@@ -127,8 +123,6 @@ function buildClassifyUser(
   return JSON.stringify(
     {
       item,
-      ...(treatments.length > 0 ? { treatments } : {}),
-      ...(parts.length > 0 ? { parts } : {}),
       ...(country !== null ? { country } : {}),
       ...(descriptionKind !== null ? { descriptionKind } : {}),
       parent: parentName,
@@ -213,8 +207,6 @@ async function classifyAllChildren(
   model: string,
   system: string,
   compareAs: string,
-  treatments: readonly string[],
-  parts: readonly string[],
   parentName: string,
   descriptionKind: DescriptionKind | null,
   country: string | null,
@@ -232,7 +224,7 @@ async function classifyAllChildren(
       const classified = await chatJson({
         model,
         system,
-        user: buildClassifyUser(compareAs, treatments, parts, batch, parentName, descriptionKind, country),
+        user: buildClassifyUser(compareAs, batch, parentName, descriptionKind, country),
         maxTokens: classifyMaxTokens(batch.length),
       });
       const part = parseClassifications(classified.content, batchAllowed, "match", LADDER_LABELS);
@@ -459,10 +451,6 @@ interface WalkOptions {
   system: string;
   /** Text passed to the classifier as "the item". */
   compareAs: string;
-  /** Words taken out of the item, each stating a treatment applied to it. */
-  treatments: readonly string[];
-  /** Words taken out of the item, each stating parts it includes or leaves out. */
-  parts: readonly string[];
   /** From the route — shapes multi-item ladder wording; never re-asked here. */
   descriptionKind?: DescriptionKind | null;
   /** When set, only these catalogue term types may be collected as candidates. */
@@ -556,8 +544,6 @@ async function walkFromSeeds(
             model,
             system,
             options.compareAs,
-            options.treatments,
-            options.parts,
             node.parentName,
             descriptionKind,
             options.country,
@@ -724,9 +710,9 @@ export async function collectTraversalCandidates(
   const seedLimit = options.embeddingSeedLimit ?? DEFAULT_EMBEDDING_SEED_LIMIT;
   const searchEmbeddings = seedLimit > 0 && vectorIndexAvailable();
   const compareAs = input;
-  const namedPromise = options.named !== undefined
-    ? Promise.resolve(options.named)
-    : nameStatedFacets(input, country, model);
+  // Named while the walk runs. A failure surfaces when it is awaited below.
+  const namedPromise = nameStatedFacets(input, country, model);
+  namedPromise.catch(() => {});
   const wholeSystem = routeWalkSystem(country !== null);
   const rendered = searchEmbeddings
     ? await renderEmbeddingQuery(compareAs, country, model)
@@ -748,8 +734,6 @@ export async function collectTraversalCandidates(
       seeds: wholeSeeds,
       system: wholeSystem,
       compareAs,
-      treatments: [],
-      parts: [],
       country,
     },
     state
@@ -795,12 +779,7 @@ export async function collectTraversalCandidates(
     candidates,
     descriptionKind: null,
     compareAs,
-    treatmentsApplied: [],
-    statedTreatments: named.processes.map((process) => process.code),
-    partsApplied: [],
-    statedParts: named.parts.map((part) => part.code),
     named,
-    processGroup: null,
     walks: state.walks,
     steps: state.steps,
     audit,

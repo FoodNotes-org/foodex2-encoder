@@ -3,17 +3,17 @@
  * the description is read as a dish; any other pick is read as a foodstuff.
  *
  *   search → identical wording? → residuals
- *   else → build compareAs (process tables) → expo traversal → selection → residuals
+ *   else → expo traversal on the description as given → selection → residuals
  */
 
 import { Catalogue } from "../catalogue.js";
 import { resolveCountry } from "../country.js";
 import { searchTerms } from "../search/lexical.js";
 import { sameContentTokenSet } from "../search/content-match.js";
-import { defaultModel, LlmError } from "../llm.js";
+import { LlmError } from "../llm.js";
 import { formatFoodEx2Code } from "./foodex2-code.js";
 import { evaluateLexicalAccept } from "./lexical-accept.js";
-import { resolveBaseCompare, type NamedFacets } from "./base-compare.js";
+import type { NamedFacets } from "./base-compare.js";
 import type { DescriptionKind } from "./types.js";
 import { splitDescription } from "./phrases.js";
 import { assignResiduals, isDishKind } from "./residuals.js";
@@ -268,28 +268,15 @@ export async function encodeBaseTerm(
   }
 
   try {
-    const model = options.model?.trim() || defaultModel();
-    const compare = await resolveBaseCompare(input, country, model);
-    audit.push({ step: "base_compare", detail: compare.detail });
-    const collected = await collectTraversalCandidates(compare.compareAs, {
+    const collected = await collectTraversalCandidates(input, {
       model: options.model,
       country,
-      named: compare.named,
       ...(options.embeddingSeedLimit !== undefined
         ? { embeddingSeedLimit: options.embeddingSeedLimit }
         : {}),
     });
     audit.push(...collected.audit);
     const candidates = collected.candidates;
-    audit.push({
-      step: "candidate_pool",
-      detail: {
-        traversalCount: candidates.length,
-        compareAs: compare.compareAs,
-        removed: compare.treatmentsApplied,
-        ...(compare.partsApplied.length > 0 ? { partsRemoved: compare.partsApplied } : {}),
-      },
-    });
     if (candidates.length === 0) {
       return {
         status: "rejected",
@@ -324,7 +311,7 @@ export async function encodeBaseTerm(
       walks: collected.walks,
       steps: collected.steps,
     });
-    return withFacets(input, base, options, country, split, label, selection.minorFoods, compare.named);
+    return withFacets(input, base, options, country, split, label, selection.minorFoods, collected.named);
   } catch (err: unknown) {
     return rejectFromError(err, audit);
   }

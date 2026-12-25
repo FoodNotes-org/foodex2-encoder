@@ -58,10 +58,10 @@ describe("encodeBaseTerm input bounds", () => {
     }
   });
 
-  it("walks one compareAs text, not a full-plus-plain dual search", () => {
+  it("walks the description as given: no search text is built from it", () => {
     const source = fs.readFileSync(new URL("../src/encode/base-term.ts", import.meta.url), "utf8");
-    assert.match(source, /resolveBaseCompare/);
-    assert.doesNotMatch(source, /withoutProcesses/);
+    assert.match(source, /collectTraversalCandidates\(input,/);
+    assert.doesNotMatch(source, /resolveBaseCompare|compareAs|removePhrases|withoutProcesses/);
     assert.doesNotMatch(source, /mergeTraversalPools/);
     assert.doesNotMatch(source, /fullOnly|plainOnly/);
   });

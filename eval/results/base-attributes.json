@@ -1,21 +1,26 @@
 {
   "_provenance": {
     "generated_by": "scripts/base-attributes-eval.ts",
-    "generated_at": "2026-12-21T12:36:47.798Z",
+    "generated_at": "2026-12-25T09:14:05.486Z",
     "model": "openai/gpt-6.1-sol",
     "mtx_version": "17.1",
-    "git_commit": "29c898e",
+    "git_commit": "6c289b0",
     "uncommitted_src": [
-      "src/encode/select.ts"
+      "src/encode/base-compare.ts",
+      "src/encode/base-term.ts",
+      "src/encode/nature.ts",
+      "src/encode/traverse.ts",
+      "src/encode/types.ts",
+      "src/eval/base-attributes.ts"
     ],
-    "runs": 3,
+    "runs": 2,
     "full": false
   },
   "summary": {
     "overall": {
-      "basePass": 141,
-      "baseRuns": 150,
-      "stableCases": 47,
+      "basePass": 99,
+      "baseRuns": 100,
+      "stableCases": 49,
       "cases": 50,
       "treatPass": 0,
       "treatRuns": 0,
@@ -26,8 +31,8 @@
     },
     "by_family": {
       "F1": {
-        "basePass": 48,
-        "baseRuns": 48,
+        "basePass": 32,
+        "baseRuns": 32,
         "stableCases": 16,
         "cases": 16,
         "treatPass": 0,
@@ -38,8 +43,8 @@
         "facetsExtra": 0
       },
       "F2": {
-        "basePass": 45,
-        "baseRuns": 45,
+        "basePass": 30,
+        "baseRuns": 30,
         "stableCases": 15,
         "cases": 15,
         "treatPass": 0,
@@ -50,9 +55,9 @@
         "facetsExtra": 0
       },
       "F3": {
-        "basePass": 30,
-        "baseRuns": 36,
-        "stableCases": 10,
+        "basePass": 23,
+        "baseRuns": 24,
+        "stableCases": 11,
         "cases": 12,
         "treatPass": 0,
         "treatRuns": 0,
@@ -62,8 +67,8 @@
         "facetsExtra": 0
       },
       "F4": {
-        "basePass": 12,
-        "baseRuns": 12,
+        "basePass": 8,
+        "baseRuns": 8,
         "stableCases": 4,
         "cases": 4,
         "treatPass": 0,
@@ -74,8 +79,8 @@
         "facetsExtra": 0
       },
       "F5": {
-        "basePass": 21,
-        "baseRuns": 21,
+        "basePass": 14,
+        "baseRuns": 14,
         "stableCases": 7,
         "cases": 7,
         "treatPass": 0,
@@ -86,9 +91,9 @@
         "facetsExtra": 0
       },
       "F6": {
-        "basePass": 9,
-        "baseRuns": 12,
-        "stableCases": 3,
+        "basePass": 8,
+        "baseRuns": 8,
+        "stableCases": 4,
         "cases": 4,
         "treatPass": 0,
         "treatRuns": 0,
@@ -98,8 +103,8 @@
         "facetsExtra": 0
       },
       "F7": {
-        "basePass": 15,
-        "baseRuns": 18,
+        "basePass": 11,
+        "baseRuns": 12,
         "stableCases": 5,
         "cases": 6,
         "treatPass": 0,
@@ -110,8 +115,8 @@
         "facetsExtra": 0
       },
       "F8": {
-        "basePass": 9,
-        "baseRuns": 9,
+        "basePass": 6,
+        "baseRuns": 6,
         "stableCases": 3,
         "cases": 3,
         "treatPass": 0,
@@ -122,9 +127,9 @@
         "facetsExtra": 0
       },
       "F9": {
-        "basePass": 12,
-        "baseRuns": 15,
-        "stableCases": 4,
+        "basePass": 10,
+        "baseRuns": 10,
+        "stableCases": 5,
         "cases": 5,
         "treatPass": 0,
         "treatRuns": 0,
@@ -134,7 +139,7 @@
         "facetsExtra": 0
       }
     },
-    "total_cost_usd": 9.5173
+    "total_cost_usd": 6.2052
   },
   "cases": [
     {
@@ -155,22 +160,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07LL"
-          ],
+          "nature": [],
           "stated": [
             "A07LL"
           ],
-          "process_group": "A04LL",
-          "compare_as": "Sorghum, puffed",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 58736,
-          "cost_usd": 0.0659145
+          "ms": 35728,
+          "cost_usd": 0.10336890000000003
         },
         {
           "pick": "A04LL",
@@ -178,45 +181,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07LL"
-          ],
+          "nature": [],
           "stated": [
             "A07LL"
           ],
-          "process_group": "A04LL",
-          "compare_as": "Sorghum, puffed",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 48252,
-          "cost_usd": 0.09980770000000003
-        },
-        {
-          "pick": "A04LL",
-          "pick_name": "Popped cereals",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [
-            "A07LL"
-          ],
-          "stated": [
-            "A07LL"
-          ],
-          "process_group": "A04LL",
-          "compare_as": "Sorghum, puffed",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 67843,
-          "cost_usd": 0.05925890000000002
+          "ms": 37077,
+          "cost_usd": 0.04040850000000001
         }
       ]
     },
@@ -238,22 +216,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07JV"
-          ],
+          "nature": [],
           "stated": [
             "A07JV"
           ],
-          "process_group": "A0EYS",
-          "compare_as": "smoked Adriatic sturgeon meat",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 35727,
-          "cost_usd": 0.0504612
+          "ms": 19327,
+          "cost_usd": 0.060818599999999993
         },
         {
           "pick": "A0EYS",
@@ -261,45 +237,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07JV"
-          ],
+          "nature": [],
           "stated": [
             "A07JV"
           ],
-          "process_group": "A0EYS",
-          "compare_as": "smoked Adriatic sturgeon meat",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 36905,
-          "cost_usd": 0.08499399999999997
-        },
-        {
-          "pick": "A0EYS",
-          "pick_name": "Smoked fish",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [
-            "A07JV"
-          ],
-          "stated": [
-            "A07JV"
-          ],
-          "process_group": "A0EYS",
-          "compare_as": "smoked Adriatic sturgeon meat",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 36392,
-          "cost_usd": 0.05059360000000001
+          "ms": 20973,
+          "cost_usd": 0.037610599999999994
         }
       ]
     },
@@ -331,7 +282,7 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 36,
+          "ms": 48,
           "cost_usd": 0
         },
         {
@@ -350,26 +301,7 @@
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 35,
-          "cost_usd": 0
-        },
-        {
-          "pick": "A02KF",
-          "pick_name": "Smoked salmon",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [],
-          "process_group": null,
-          "compare_as": null,
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 34,
+          "ms": 47,
           "cost_usd": 0
         }
       ]
@@ -392,22 +324,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07KG"
-          ],
+          "nature": [],
           "stated": [
             "A07KG"
           ],
           "process_group": null,
-          "compare_as": "dried kangaroo meat",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 41322,
-          "cost_usd": 0.06707619999999999
+          "ms": 29312,
+          "cost_usd": 0.058263100000000005
         },
         {
           "pick": "A04MP",
@@ -415,45 +345,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07KG"
-          ],
+          "nature": [],
           "stated": [
             "A07KG"
           ],
           "process_group": null,
-          "compare_as": "dried kangaroo meat",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 52868,
-          "cost_usd": 0.056767799999999986
-        },
-        {
-          "pick": "A04MP",
-          "pick_name": "Mammals or birds dried meat",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [
-            "A07KG"
-          ],
-          "stated": [
-            "A07KG"
-          ],
-          "process_group": null,
-          "compare_as": "dried kangaroo meat",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 39522,
-          "cost_usd": 0.09347379999999998
+          "ms": 34988,
+          "cost_usd": 0.0463475
         }
       ]
     },
@@ -479,15 +384,15 @@
           "nature": [],
           "stated": [],
           "process_group": null,
-          "compare_as": "maize groats",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 64732,
-          "cost_usd": 0.09277039999999999
+          "ms": 32170,
+          "cost_usd": 0.0729054
         },
         {
           "pick": "A0BY1",
@@ -498,34 +403,15 @@
           "nature": [],
           "stated": [],
           "process_group": null,
-          "compare_as": "maize groats",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 44415,
-          "cost_usd": 0.0635492
-        },
-        {
-          "pick": "A0BY1",
-          "pick_name": "Groats",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [],
-          "process_group": null,
-          "compare_as": "maize groats",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 44050,
-          "cost_usd": 0.1142961
+          "ms": 35215,
+          "cost_usd": 0.0603342
         }
       ]
     },
@@ -550,15 +436,15 @@
           "nature": [],
           "stated": [],
           "process_group": null,
-          "compare_as": "flour obtained from glutinous rice",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 74930,
-          "cost_usd": 0.042204599999999995
+          "ms": 28817,
+          "cost_usd": 0.08497740000000001
         },
         {
           "pick": "A003F",
@@ -569,34 +455,15 @@
           "nature": [],
           "stated": [],
           "process_group": null,
-          "compare_as": "flour obtained from glutinous rice",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 40184,
-          "cost_usd": 0.0638415
-        },
-        {
-          "pick": "A003F",
-          "pick_name": "Rice flour",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [],
-          "process_group": null,
-          "compare_as": "flour obtained from glutinous rice",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 48047,
-          "cost_usd": 0.0305351
+          "ms": 33823,
+          "cost_usd": 0.048430600000000004
         }
       ]
     },
@@ -621,15 +488,15 @@
           "nature": [],
           "stated": [],
           "process_group": null,
-          "compare_as": "Quinoa flour",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 30792,
-          "cost_usd": 0.0773314
+          "ms": 26555,
+          "cost_usd": 0.0625541
         },
         {
           "pick": "A04KT",
@@ -640,34 +507,15 @@
           "nature": [],
           "stated": [],
           "process_group": null,
-          "compare_as": "Quinoa flour",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 27942,
-          "cost_usd": 0.023049500000000004
-        },
-        {
-          "pick": "A04KT",
-          "pick_name": "Cereal and cereal-like flours not separately listed",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [],
-          "process_group": null,
-          "compare_as": "Quinoa flour",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 31604,
-          "cost_usd": 0.0187615
+          "ms": 21834,
+          "cost_usd": 0.0605919
         }
       ]
     },
@@ -695,7 +543,7 @@
             "A07LK"
           ],
           "process_group": null,
-          "compare_as": "Quinoa flour, organic",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -704,8 +552,8 @@
           "facet_seen": [
             "A07LK"
           ],
-          "ms": 40301,
-          "cost_usd": 0.0745354
+          "ms": 30835,
+          "cost_usd": 0.07649939999999998
         },
         {
           "pick": "A04KT",
@@ -718,7 +566,7 @@
             "A07LK"
           ],
           "process_group": null,
-          "compare_as": "Quinoa flour, organic",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -727,31 +575,8 @@
           "facet_seen": [
             "A07LK"
           ],
-          "ms": 41498,
-          "cost_usd": 0.022537399999999996
-        },
-        {
-          "pick": "A04KT",
-          "pick_name": "Cereal and cereal-like flours not separately listed",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07LK"
-          ],
-          "process_group": null,
-          "compare_as": "Quinoa flour, organic",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07LK"
-          ],
-          "ms": 35637,
-          "cost_usd": 0.033283900000000005
+          "ms": 24497,
+          "cost_usd": 0.037132399999999996
         }
       ]
     },
@@ -773,22 +598,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07KG"
-          ],
+          "nature": [],
           "stated": [
             "A07KG"
           ],
           "process_group": null,
-          "compare_as": "Peren gedroogd",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 29448,
-          "cost_usd": 0.0522189
+          "ms": 19057,
+          "cost_usd": 0.053675900000000006
         },
         {
           "pick": "A01MH",
@@ -796,45 +619,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07KG"
-          ],
+          "nature": [],
           "stated": [
             "A07KG"
           ],
           "process_group": null,
-          "compare_as": "Peren gedroogd",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 25750,
-          "cost_usd": 0.0239541
-        },
-        {
-          "pick": "A01MH",
-          "pick_name": "Dried pears",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [
-            "A07KG"
-          ],
-          "stated": [
-            "A07KG"
-          ],
-          "process_group": null,
-          "compare_as": "Peren gedroogd",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 28749,
-          "cost_usd": 0.015264499999999999
+          "ms": 21101,
+          "cost_usd": 0.0226349
         }
       ]
     },
@@ -859,15 +657,15 @@
           "nature": [],
           "stated": [],
           "process_group": null,
-          "compare_as": "Meel rijst- volkoren",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 46465,
-          "cost_usd": 0.030222199999999998
+          "ms": 35142,
+          "cost_usd": 0.0693995
         },
         {
           "pick": "A003F",
@@ -878,34 +676,15 @@
           "nature": [],
           "stated": [],
           "process_group": null,
-          "compare_as": "Meel rijst- volkoren",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 43028,
-          "cost_usd": 0.0829154
-        },
-        {
-          "pick": "A003F",
-          "pick_name": "Rice flour",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [],
-          "process_group": null,
-          "compare_as": "Meel rijst- volkoren",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 44810,
-          "cost_usd": 0.026604199999999998
+          "ms": 34825,
+          "cost_usd": 0.0640235
         }
       ]
     },
@@ -927,22 +706,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07GR"
-          ],
+          "nature": [],
           "stated": [
-            "A07GR"
+            "A07GV"
           ],
-          "process_group": "A0BYV",
-          "compare_as": "Potato chips, fried in commercial oil, from takeaway fish and chip shops",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 49923,
-          "cost_usd": 0.0643808
+          "ms": 30729,
+          "cost_usd": 0.06654189999999999
         },
         {
           "pick": "A0BYV",
@@ -950,45 +727,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07GR"
-          ],
+          "nature": [],
           "stated": [
-            "A07GR"
+            "A07GV"
           ],
-          "process_group": "A0BYV",
-          "compare_as": "Potato chips, fried in commercial oil, from takeaway fish and chip shops",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 43271,
-          "cost_usd": 0.0390539
-        },
-        {
-          "pick": "A0BYV",
-          "pick_name": "French fries from cut potato",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [
-            "A07GR"
-          ],
-          "stated": [
-            "A07GR"
-          ],
-          "process_group": "A0BYV",
-          "compare_as": "Potato chips, fried in commercial oil, from takeaway fish and chip shops",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 48842,
-          "cost_usd": 0.044336299999999995
+          "ms": 28828,
+          "cost_usd": 0.042649799999999995
         }
       ]
     },
@@ -1011,15 +763,14 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A0BYP"
-          ],
+          "nature": [],
           "stated": [
             "A0BYP",
-            "A07HD"
+            "A07HD",
+            "A07MB"
           ],
           "process_group": null,
-          "compare_as": "Beans, butter, canned",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -1028,8 +779,8 @@
           "facet_seen": [
             "A07HD"
           ],
-          "ms": 57369,
-          "cost_usd": 0.056435099999999995
+          "ms": 25258,
+          "cost_usd": 0.0819284
         },
         {
           "pick": "A01AZ",
@@ -1037,15 +788,14 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A0BYP"
-          ],
+          "nature": [],
           "stated": [
             "A0BYP",
-            "A07HD"
+            "A07HD",
+            "A07MB"
           ],
           "process_group": null,
-          "compare_as": "Beans, butter, canned",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -1054,34 +804,8 @@
           "facet_seen": [
             "A07HD"
           ],
-          "ms": 51281,
-          "cost_usd": 0.0232007
-        },
-        {
-          "pick": "A01AZ",
-          "pick_name": "Canned or jarred legumes",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [
-            "A0BYP"
-          ],
-          "stated": [
-            "A0BYP",
-            "A07HD"
-          ],
-          "process_group": null,
-          "compare_as": "Beans, butter, canned",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07HD"
-          ],
-          "ms": 39918,
-          "cost_usd": 0.0509611
+          "ms": 29334,
+          "cost_usd": 0.0300286
         }
       ]
     },
@@ -1103,22 +827,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A0BYP"
-          ],
+          "nature": [],
           "stated": [
             "A0BYP"
           ],
           "process_group": null,
-          "compare_as": "canned peaches in fruit juice",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 33518,
-          "cost_usd": 0.0890109
+          "ms": 25235,
+          "cost_usd": 0.1088284
         },
         {
           "pick": "A01NY",
@@ -1126,45 +848,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A0BYP"
-          ],
+          "nature": [],
           "stated": [
             "A0BYP"
           ],
           "process_group": null,
-          "compare_as": "canned peaches in fruit juice",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 36940,
-          "cost_usd": 0.0502494
-        },
-        {
-          "pick": "A01NY",
-          "pick_name": "Canned or jarred peach",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [
-            "A0BYP"
-          ],
-          "stated": [
-            "A0BYP"
-          ],
-          "process_group": null,
-          "compare_as": "canned peaches in fruit juice",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 35312,
-          "cost_usd": 0.029024200000000003
+          "ms": 26417,
+          "cost_usd": 0.027396399999999998
         }
       ]
     },
@@ -1186,22 +883,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A0BYP"
-          ],
+          "nature": [],
           "stated": [
             "A0BYP"
           ],
           "process_group": null,
-          "compare_as": "canned shellfish",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 32762,
-          "cost_usd": 0.05375440000000001
+          "ms": 21926,
+          "cost_usd": 0.0708644
         },
         {
           "pick": "A0BZ5",
@@ -1209,45 +904,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A0BYP"
-          ],
+          "nature": [],
           "stated": [
             "A0BYP"
           ],
           "process_group": null,
-          "compare_as": "canned shellfish",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 39930,
-          "cost_usd": 0.059789800000000004
-        },
-        {
-          "pick": "A0BZ5",
-          "pick_name": "Canned seafood",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [
-            "A0BYP"
-          ],
-          "stated": [
-            "A0BYP"
-          ],
-          "process_group": null,
-          "compare_as": "canned shellfish",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 31042,
-          "cost_usd": 0.0216864
+          "ms": 20867,
+          "cost_usd": 0.0216632
         }
       ]
     },
@@ -1269,24 +939,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A0F2N",
-            "A0BYP"
-          ],
+          "nature": [],
           "stated": [
-            "A0F2N",
             "A0BYP"
           ],
           "process_group": null,
-          "compare_as": "tuna in brine, canned",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 40084,
-          "cost_usd": 0.08343840000000002
+          "ms": 27535,
+          "cost_usd": 0.0846914
         },
         {
           "pick": "A0FBT",
@@ -1294,47 +960,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A0BYP"
-          ],
+          "nature": [],
           "stated": [
-            "A0F2N",
             "A0BYP"
           ],
           "process_group": null,
-          "compare_as": "tuna, canned",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 43867,
-          "cost_usd": 0.0287743
-        },
-        {
-          "pick": "A0FBT",
-          "pick_name": "Canned tunas and similar",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [
-            "A0BYP"
-          ],
-          "stated": [
-            "A0F2N",
-            "A0BYP"
-          ],
-          "process_group": null,
-          "compare_as": "tuna, canned",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 40352,
-          "cost_usd": 0.0689615
+          "ms": 27491,
+          "cost_usd": 0.027727400000000003
         }
       ]
     },
@@ -1356,22 +995,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A0BYP"
-          ],
+          "nature": [],
           "stated": [
             "A0BYP"
           ],
           "process_group": null,
-          "compare_as": "sardines in olive oil, canned",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 52024,
-          "cost_usd": 0.0776856
+          "ms": 25583,
+          "cost_usd": 0.0834159
         },
         {
           "pick": "A0FBZ",
@@ -1379,45 +1016,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A0BYP"
-          ],
+          "nature": [],
           "stated": [
             "A0BYP"
           ],
           "process_group": null,
-          "compare_as": "sardines in olive oil, canned",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 31360,
-          "cost_usd": 0.0470467
-        },
-        {
-          "pick": "A0FBZ",
-          "pick_name": "Canned sardines",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [
-            "A0BYP"
-          ],
-          "stated": [
-            "A0BYP"
-          ],
-          "process_group": null,
-          "compare_as": "sardines in olive oil, canned",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 44177,
-          "cost_usd": 0.038154200000000006
+          "ms": 27056,
+          "cost_usd": 0.028531100000000004
         }
       ]
     },
@@ -1444,7 +1056,7 @@
             "A07KQ"
           ],
           "process_group": null,
-          "compare_as": "Snow crab, legs only",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -1453,8 +1065,8 @@
           "facet_seen": [
             "A07KQ"
           ],
-          "ms": 28199,
-          "cost_usd": 0.040234400000000003
+          "ms": 14702,
+          "cost_usd": 0.054750400000000005
         },
         {
           "pick": "A0FCQ",
@@ -1467,7 +1079,7 @@
             "A07KQ"
           ],
           "process_group": null,
-          "compare_as": "Snow crab, legs only",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -1476,31 +1088,8 @@
           "facet_seen": [
             "A07KQ"
           ],
-          "ms": 21500,
-          "cost_usd": 0.0141716
-        },
-        {
-          "pick": "A0FCQ",
-          "pick_name": "Tanner crabs (generic)",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07KQ"
-          ],
-          "process_group": null,
-          "compare_as": "Snow crab, legs only",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07KQ"
-          ],
-          "ms": 21032,
-          "cost_usd": 0.013891599999999999
+          "ms": 14179,
+          "cost_usd": 0.0325825
         }
       ]
     },
@@ -1527,7 +1116,7 @@
             "A07KQ"
           ],
           "process_group": null,
-          "compare_as": "Tuna, ahi or yellowfin, wild caught",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -1536,8 +1125,8 @@
           "facet_seen": [
             "A07KQ"
           ],
-          "ms": 40323,
-          "cost_usd": 0.048533900000000005
+          "ms": 30411,
+          "cost_usd": 0.07313809999999998
         },
         {
           "pick": "A02EG",
@@ -1550,7 +1139,7 @@
             "A07KQ"
           ],
           "process_group": null,
-          "compare_as": "Tuna, ahi or yellowfin, wild caught",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -1559,31 +1148,8 @@
           "facet_seen": [
             "A07KQ"
           ],
-          "ms": 31346,
-          "cost_usd": 0.0186831
-        },
-        {
-          "pick": "A02EG",
-          "pick_name": "Tuna, yellowfin",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07KQ"
-          ],
-          "process_group": null,
-          "compare_as": "Tuna, ahi or yellowfin, wild caught",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07KQ"
-          ],
-          "ms": 63207,
-          "cost_usd": 0.06787510000000002
+          "ms": 21579,
+          "cost_usd": 0.0299955
         }
       ]
     },
@@ -1610,7 +1176,7 @@
             "A07KQ"
           ],
           "process_group": null,
-          "compare_as": "Swordfish, wild caught",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -1619,8 +1185,8 @@
           "facet_seen": [
             "A07KQ"
           ],
-          "ms": 56702,
-          "cost_usd": 0.08120870000000001
+          "ms": 15677,
+          "cost_usd": 0.05897920000000001
         },
         {
           "pick": "A07Y0",
@@ -1633,7 +1199,7 @@
             "A07KQ"
           ],
           "process_group": null,
-          "compare_as": "Swordfish, wild caught",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -1642,31 +1208,8 @@
           "facet_seen": [
             "A07KQ"
           ],
-          "ms": 33668,
-          "cost_usd": 0.0243628
-        },
-        {
-          "pick": "A07Y0",
-          "pick_name": "Swordfish",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07KQ"
-          ],
-          "process_group": null,
-          "compare_as": "Swordfish, wild caught",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07KQ"
-          ],
-          "ms": 54862,
-          "cost_usd": 0.0529267
+          "ms": 20481,
+          "cost_usd": 0.06556050000000001
         }
       ]
     },
@@ -1691,11 +1234,10 @@
           "route": null,
           "nature": [],
           "stated": [
-            "A07MB",
             "A07KP"
           ],
           "process_group": null,
-          "compare_as": "Orange juice, not fortified, not from concentrate",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -1704,8 +1246,8 @@
           "facet_seen": [
             "A07KP"
           ],
-          "ms": 51454,
-          "cost_usd": 0.10659339999999999
+          "ms": 30871,
+          "cost_usd": 0.10530389999999999
         },
         {
           "pick": "A03AM",
@@ -1718,7 +1260,7 @@
             "A07KP"
           ],
           "process_group": null,
-          "compare_as": "Orange juice, no pulp, not fortified, not from concentrate",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -1727,31 +1269,8 @@
           "facet_seen": [
             "A07KP"
           ],
-          "ms": 57331,
-          "cost_usd": 0.0925799
-        },
-        {
-          "pick": "A03AM",
-          "pick_name": "Juice, orange",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07KP"
-          ],
-          "process_group": null,
-          "compare_as": "Orange juice, no pulp, not fortified, not from concentrate",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07KP"
-          ],
-          "ms": 53991,
-          "cost_usd": 0.035682700000000005
+          "ms": 21499,
+          "cost_usd": 0.0326128
         }
       ]
     },
@@ -1779,7 +1298,7 @@
             "A07KP"
           ],
           "process_group": null,
-          "compare_as": "Grapefruit juice, red, not fortified, not from concentrate",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -1788,8 +1307,8 @@
           "facet_seen": [
             "A07KP"
           ],
-          "ms": 63191,
-          "cost_usd": 0.19153219999999999
+          "ms": 33160,
+          "cost_usd": 0.19203689999999995
         },
         {
           "pick": "A03AL",
@@ -1802,7 +1321,7 @@
             "A07KP"
           ],
           "process_group": null,
-          "compare_as": "Grapefruit juice, red, not fortified, not from concentrate",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -1811,31 +1330,8 @@
           "facet_seen": [
             "A07KP"
           ],
-          "ms": 58086,
-          "cost_usd": 0.0636378
-        },
-        {
-          "pick": "A03AL",
-          "pick_name": "Juice, grapefruit",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07KP"
-          ],
-          "process_group": null,
-          "compare_as": "Grapefruit juice, red, not fortified, not from concentrate",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07KP"
-          ],
-          "ms": 52747,
-          "cost_usd": 0.0856227
+          "ms": 26255,
+          "cost_usd": 0.0627877
         }
       ]
     },
@@ -1863,7 +1359,7 @@
             "A0BYP"
           ],
           "process_group": null,
-          "compare_as": "organic orange juice",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -1872,8 +1368,8 @@
           "facet_seen": [
             "A0BYP"
           ],
-          "ms": 47341,
-          "cost_usd": 0.11593540000000001
+          "ms": 36656,
+          "cost_usd": 0.0869186
         },
         {
           "pick": "A03AM",
@@ -1886,7 +1382,7 @@
             "A0BYP"
           ],
           "process_group": null,
-          "compare_as": "organic orange juice",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -1895,31 +1391,8 @@
           "facet_seen": [
             "A0BYP"
           ],
-          "ms": 56004,
-          "cost_usd": 0.037778200000000005
-        },
-        {
-          "pick": "A03AM",
-          "pick_name": "Juice, orange",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A0BYP"
-          ],
-          "process_group": null,
-          "compare_as": "organic orange juice",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A0BYP"
-          ],
-          "ms": 51499,
-          "cost_usd": 0.0373182
+          "ms": 36043,
+          "cost_usd": 0.1047086
         }
       ]
     },
@@ -1947,7 +1420,7 @@
             "A07GL"
           ],
           "process_group": null,
-          "compare_as": "Kabeljauw",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -1956,8 +1429,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 58651,
-          "cost_usd": 0.08889670000000002
+          "ms": 28272,
+          "cost_usd": 0.0700604
         },
         {
           "pick": "A02BX",
@@ -1970,7 +1443,7 @@
             "A07GL"
           ],
           "process_group": null,
-          "compare_as": "Kabeljauw",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -1979,31 +1452,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 59447,
-          "cost_usd": 0.0524391
-        },
-        {
-          "pick": "A02BX",
-          "pick_name": "Cod, atlantic",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07GL"
-          ],
-          "process_group": null,
-          "compare_as": "Kabeljauw",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07GL"
-          ],
-          "ms": 51473,
-          "cost_usd": 0.0876483
+          "ms": 30354,
+          "cost_usd": 0.023616799999999997
         }
       ]
     },
@@ -2031,7 +1481,7 @@
             "A07GL"
           ],
           "process_group": null,
-          "compare_as": "Spruitjes",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2040,8 +1490,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 24050,
-          "cost_usd": 0.059224399999999996
+          "ms": 18214,
+          "cost_usd": 0.0660309
         },
         {
           "pick": "A00FV",
@@ -2054,7 +1504,7 @@
             "A07GL"
           ],
           "process_group": null,
-          "compare_as": "Spruitjes",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2063,31 +1513,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 30288,
-          "cost_usd": 0.0177168
-        },
-        {
-          "pick": "A00FV",
-          "pick_name": "Brussels sprouts",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07GL"
-          ],
-          "process_group": null,
-          "compare_as": "Spruitjes",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07GL"
-          ],
-          "ms": 30758,
-          "cost_usd": 0.017956800000000002
+          "ms": 17516,
+          "cost_usd": 0.0231757
         }
       ]
     },
@@ -2115,7 +1542,7 @@
             "A07GL"
           ],
           "process_group": null,
-          "compare_as": "Celery",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2124,8 +1551,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 43511,
-          "cost_usd": 0.19220239999999997
+          "ms": 20341,
+          "cost_usd": 0.16681989999999997
         },
         {
           "pick": "A00RY",
@@ -2138,7 +1565,7 @@
             "A07GL"
           ],
           "process_group": null,
-          "compare_as": "Celery",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2147,31 +1574,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 48437,
-          "cost_usd": 0.06937199999999999
-        },
-        {
-          "pick": "A00RY",
-          "pick_name": "Celeries",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07GL"
-          ],
-          "process_group": null,
-          "compare_as": "Celery",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07GL"
-          ],
-          "ms": 43350,
-          "cost_usd": 0.063713
+          "ms": 20731,
+          "cost_usd": 0.0686011
         }
       ]
     },
@@ -2194,15 +1598,13 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07KG"
-          ],
+          "nature": [],
           "stated": [
             "A07KG",
             "A07GL"
           ],
           "process_group": null,
-          "compare_as": "Black gram, urad gram, whole, dried",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2211,8 +1613,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 54492,
-          "cost_usd": 0.11136539999999999
+          "ms": 33685,
+          "cost_usd": 0.0869124
         },
         {
           "pick": "A013C",
@@ -2220,15 +1622,13 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07KG"
-          ],
+          "nature": [],
           "stated": [
             "A07KG",
             "A07GL"
           ],
           "process_group": null,
-          "compare_as": "Black gram, urad gram, whole, dried",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2237,34 +1637,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 58424,
-          "cost_usd": 0.0341154
-        },
-        {
-          "pick": "A013C",
-          "pick_name": "Black gram (dry seeds)",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [
-            "A07KG"
-          ],
-          "stated": [
-            "A07KG",
-            "A07GL"
-          ],
-          "process_group": null,
-          "compare_as": "Black gram, urad gram, whole, dried",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07GL"
-          ],
-          "ms": 46843,
-          "cost_usd": 0.033843399999999996
+          "ms": 37403,
+          "cost_usd": 0.0571961
         }
       ]
     },
@@ -2291,7 +1665,7 @@
             "A07GZ"
           ],
           "process_group": null,
-          "compare_as": "Coley",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2300,8 +1674,8 @@
           "facet_seen": [
             "A07GZ"
           ],
-          "ms": 71197,
-          "cost_usd": 0.0651453
+          "ms": 30163,
+          "cost_usd": 0.0293133
         },
         {
           "pick": "A02CF",
@@ -2314,7 +1688,7 @@
             "A07GZ"
           ],
           "process_group": null,
-          "compare_as": "Coley",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2323,31 +1697,8 @@
           "facet_seen": [
             "A07GZ"
           ],
-          "ms": 61571,
-          "cost_usd": 0.12096359999999998
-        },
-        {
-          "pick": "A02CF",
-          "pick_name": "Coalfish",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07GZ"
-          ],
-          "process_group": null,
-          "compare_as": "Coley",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07GZ"
-          ],
-          "ms": 52777,
-          "cost_usd": 0.11035280000000001
+          "ms": 28274,
+          "cost_usd": 0.029303299999999997
         }
       ]
     },
@@ -2376,7 +1727,7 @@
             "A07GL"
           ],
           "process_group": null,
-          "compare_as": "potatoes",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2385,8 +1736,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 49754,
-          "cost_usd": 0.0400553
+          "ms": 28860,
+          "cost_usd": 0.0608359
         },
         {
           "pick": "A00ZT",
@@ -2399,7 +1750,7 @@
             "A07GL"
           ],
           "process_group": null,
-          "compare_as": "potatoes",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2408,31 +1759,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 52098,
-          "cost_usd": 0.0268117
-        },
-        {
-          "pick": "A00ZT",
-          "pick_name": "Potatoes",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07GL"
-          ],
-          "process_group": null,
-          "compare_as": "potatoes",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07GL"
-          ],
-          "ms": 39990,
-          "cost_usd": 0.0405717
+          "ms": 31140,
+          "cost_usd": 0.028525499999999995
         }
       ]
     },
@@ -2461,7 +1789,7 @@
             "A07LK"
           ],
           "process_group": null,
-          "compare_as": "rice grain",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2470,8 +1798,8 @@
           "facet_seen": [
             "A07LK"
           ],
-          "ms": 41601,
-          "cost_usd": 0.0999339
+          "ms": 29782,
+          "cost_usd": 0.0504106
         },
         {
           "pick": "A001D",
@@ -2484,7 +1812,7 @@
             "A07LK"
           ],
           "process_group": null,
-          "compare_as": "rice grain",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2493,31 +1821,8 @@
           "facet_seen": [
             "A07LK"
           ],
-          "ms": 55210,
-          "cost_usd": 0.026803099999999996
-        },
-        {
-          "pick": "A001D",
-          "pick_name": "Rice grain",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07LK"
-          ],
-          "process_group": null,
-          "compare_as": "rice grain",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07LK"
-          ],
-          "ms": 44353,
-          "cost_usd": 0.0271231
+          "ms": 29049,
+          "cost_usd": 0.06661020000000001
         }
       ]
     },
@@ -2545,7 +1850,7 @@
             "A07GL"
           ],
           "process_group": null,
-          "compare_as": "pork",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2554,8 +1859,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 102986,
-          "cost_usd": 0.26783520000000005
+          "ms": 27609,
+          "cost_usd": 0.07594139999999999
         },
         {
           "pick": "A01RG",
@@ -2568,7 +1873,7 @@
             "A07GL"
           ],
           "process_group": null,
-          "compare_as": "pork",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2577,31 +1882,8 @@
           "facet_seen": [
             "A07GL"
           ],
-          "ms": 94233,
-          "cost_usd": 0.21536319999999998
-        },
-        {
-          "pick": "A01RG",
-          "pick_name": "Pig fresh meat",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07GL"
-          ],
-          "process_group": null,
-          "compare_as": "pork",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07GL"
-          ],
-          "ms": 89571,
-          "cost_usd": 0.15565400000000001
+          "ms": 31832,
+          "cost_usd": 0.021499800000000003
         }
       ]
     },
@@ -2623,22 +1905,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07GL"
-          ],
+          "nature": [],
           "stated": [
             "A07GL"
           ],
-          "process_group": "A032B",
-          "compare_as": "hen egg, boiled",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 35412,
-          "cost_usd": 0.03857390000000001
+          "ms": 17823,
+          "cost_usd": 0.033148
         },
         {
           "pick": "A032B",
@@ -2646,45 +1926,20 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07GL"
-          ],
+          "nature": [],
           "stated": [
             "A07GL"
           ],
-          "process_group": "A032B",
-          "compare_as": "hen egg, boiled",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 30100,
-          "cost_usd": 0.0178583
-        },
-        {
-          "pick": "A032B",
-          "pick_name": "Boiled eggs",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [
-            "A07GL"
-          ],
-          "stated": [
-            "A07GL"
-          ],
-          "process_group": "A032B",
-          "compare_as": "hen egg, boiled",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 38658,
-          "cost_usd": 0.0180383
+          "ms": 16544,
+          "cost_usd": 0.0229368
         }
       ]
     },
@@ -2702,19 +1957,18 @@
       ],
       "runs": [
         {
-          "pick": "A024G",
-          "pick_name": "Fresh raw sausages",
+          "pick": "A0EYP",
+          "pick_name": "Preserved or partly preserved sausages",
           "status": "ok",
           "reason": null,
           "route": null,
           "nature": [],
           "stated": [
-            "A07LA",
             "A07GS"
           ],
           "process_group": null,
-          "compare_as": "Sausage, pork, chorizo, link or, cooked",
-          "base_pass": true,
+          "compare_as": null,
+          "base_pass": false,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
@@ -2722,8 +1976,8 @@
           "facet_seen": [
             "A07GS"
           ],
-          "ms": 51497,
-          "cost_usd": 0.1067399
+          "ms": 39318,
+          "cost_usd": 0.09871390000000002
         },
         {
           "pick": "A024G",
@@ -2733,11 +1987,10 @@
           "route": null,
           "nature": [],
           "stated": [
-            "A07LA",
             "A07GS"
           ],
           "process_group": null,
-          "compare_as": "Sausage, pork, chorizo, link or, cooked",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2746,32 +1999,8 @@
           "facet_seen": [
             "A07GS"
           ],
-          "ms": 61252,
-          "cost_usd": 0.037773
-        },
-        {
-          "pick": "A024G",
-          "pick_name": "Fresh raw sausages",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07LA",
-            "A07GS"
-          ],
-          "process_group": null,
-          "compare_as": "Sausage, pork, chorizo, link or, cooked",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07GS"
-          ],
-          "ms": 55723,
-          "cost_usd": 0.048485
+          "ms": 31570,
+          "cost_usd": 0.0399684
         }
       ]
     },
@@ -2798,7 +2027,7 @@
             "A07GR"
           ],
           "process_group": null,
-          "compare_as": "Courgette",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2807,8 +2036,8 @@
           "facet_seen": [
             "A07GR"
           ],
-          "ms": 68330,
-          "cost_usd": 0.0342114
+          "ms": 27296,
+          "cost_usd": 0.029928800000000002
         },
         {
           "pick": "A00JR",
@@ -2821,7 +2050,7 @@
             "A07GR"
           ],
           "process_group": null,
-          "compare_as": "Courgette",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2830,31 +2059,8 @@
           "facet_seen": [
             "A07GR"
           ],
-          "ms": 61444,
-          "cost_usd": 0.072949
-        },
-        {
-          "pick": "A00JR",
-          "pick_name": "Courgettes",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07GR"
-          ],
-          "process_group": null,
-          "compare_as": "Courgette",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07GR"
-          ],
-          "ms": 46641,
-          "cost_usd": 0.04981300000000001
+          "ms": 23577,
+          "cost_usd": 0.06740120000000001
         }
       ]
     },
@@ -2882,7 +2088,7 @@
             "A07GT"
           ],
           "process_group": null,
-          "compare_as": "Chicken, breast",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2891,8 +2097,8 @@
           "facet_seen": [
             "A07GT"
           ],
-          "ms": 38199,
-          "cost_usd": 0.027025100000000003
+          "ms": 28233,
+          "cost_usd": 0.07925339999999999
         },
         {
           "pick": "A01SP",
@@ -2906,7 +2112,7 @@
             "A07GT"
           ],
           "process_group": null,
-          "compare_as": "Chicken, breast",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -2915,32 +2121,8 @@
           "facet_seen": [
             "A07GT"
           ],
-          "ms": 32161,
-          "cost_usd": 0.06934090000000001
-        },
-        {
-          "pick": "A01SP",
-          "pick_name": "Chicken fresh meat",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07KX",
-            "A07GT"
-          ],
-          "process_group": null,
-          "compare_as": "Chicken, breast",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07GT"
-          ],
-          "ms": 42367,
-          "cost_usd": 0.0402842
+          "ms": 24094,
+          "cost_usd": 0.028692699999999998
         }
       ]
     },
@@ -2958,8 +2140,8 @@
       ],
       "runs": [
         {
-          "pick": "A01RG",
-          "pick_name": "Pig fresh meat",
+          "pick": "A04AC",
+          "pick_name": "Pig minced meat",
           "status": "ok",
           "reason": null,
           "route": null,
@@ -2969,8 +2151,8 @@
             "A07GM"
           ],
           "process_group": null,
-          "compare_as": "Pork",
-          "base_pass": false,
+          "compare_as": null,
+          "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
@@ -2978,12 +2160,12 @@
           "facet_seen": [
             "A07GM"
           ],
-          "ms": 64413,
-          "cost_usd": 0.24885940000000004
+          "ms": 21425,
+          "cost_usd": 0.0726144
         },
         {
-          "pick": "A01RG",
-          "pick_name": "Pig fresh meat",
+          "pick": "A04AC",
+          "pick_name": "Pig minced meat",
           "status": "ok",
           "reason": null,
           "route": null,
@@ -2993,8 +2175,8 @@
             "A07GM"
           ],
           "process_group": null,
-          "compare_as": "Pork",
-          "base_pass": false,
+          "compare_as": null,
+          "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
@@ -3002,32 +2184,8 @@
           "facet_seen": [
             "A07GM"
           ],
-          "ms": 89081,
-          "cost_usd": 0.1850965
-        },
-        {
-          "pick": "A01RG",
-          "pick_name": "Pig fresh meat",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07KY",
-            "A07GM"
-          ],
-          "process_group": null,
-          "compare_as": "Pork",
-          "base_pass": false,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07GM"
-          ],
-          "ms": 100264,
-          "cost_usd": 0.1689406
+          "ms": 20358,
+          "cost_usd": 0.021273199999999996
         }
       ]
     },
@@ -3045,8 +2203,8 @@
       ],
       "runs": [
         {
-          "pick": "A023X",
-          "pick_name": "Cooked other poultry meat",
+          "pick": "A01SR",
+          "pick_name": "Duck fresh meat",
           "status": "ok",
           "reason": null,
           "route": null,
@@ -3055,8 +2213,8 @@
             "A07GY"
           ],
           "process_group": null,
-          "compare_as": "Duck, meat",
-          "base_pass": false,
+          "compare_as": null,
+          "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
@@ -3064,12 +2222,12 @@
           "facet_seen": [
             "A07GY"
           ],
-          "ms": 64312,
-          "cost_usd": 0.12867140000000005
+          "ms": 32608,
+          "cost_usd": 0.049411899999999995
         },
         {
-          "pick": "A023X",
-          "pick_name": "Cooked other poultry meat",
+          "pick": "A01SR",
+          "pick_name": "Duck fresh meat",
           "status": "ok",
           "reason": null,
           "route": null,
@@ -3078,8 +2236,8 @@
             "A07GY"
           ],
           "process_group": null,
-          "compare_as": "Duck, meat",
-          "base_pass": false,
+          "compare_as": null,
+          "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
@@ -3087,31 +2245,8 @@
           "facet_seen": [
             "A07GY"
           ],
-          "ms": 76804,
-          "cost_usd": 0.06225290000000001
-        },
-        {
-          "pick": "A023X",
-          "pick_name": "Cooked other poultry meat",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07GY"
-          ],
-          "process_group": null,
-          "compare_as": "Duck, meat",
-          "base_pass": false,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07GY"
-          ],
-          "ms": 83197,
-          "cost_usd": 0.0509101
+          "ms": 25274,
+          "cost_usd": 0.0878049
         }
       ]
     },
@@ -3134,19 +2269,17 @@
           "reason": null,
           "route": null,
           "nature": [],
-          "stated": [
-            "A07MC"
-          ],
+          "stated": [],
           "process_group": null,
-          "compare_as": "White sauce, sweet, made with milk, homemade",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 74035,
-          "cost_usd": 0.0503377
+          "ms": 32462,
+          "cost_usd": 0.0703294
         },
         {
           "pick": "A046F",
@@ -3155,40 +2288,17 @@
           "reason": null,
           "route": null,
           "nature": [],
-          "stated": [
-            "A07MC"
-          ],
+          "stated": [],
           "process_group": null,
-          "compare_as": "White sauce, sweet, made with milk, homemade",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 62001,
-          "cost_usd": 0.044202599999999995
-        },
-        {
-          "pick": "A046F",
-          "pick_name": "Dessert sauces/toppings",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07MC"
-          ],
-          "process_group": null,
-          "compare_as": "White sauce, sweet, made with milk, homemade",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 62898,
-          "cost_usd": 0.0518901
+          "ms": 29371,
+          "cost_usd": 0.0226542
         }
       ]
     },
@@ -3210,24 +2320,23 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07JV",
-            "A0BYP"
-          ],
+          "nature": [],
           "stated": [
             "A07JV",
             "A0BYP"
           ],
-          "process_group": "A0EYS",
-          "compare_as": "smoked sprats in a can",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
-          "new_food_missing": [],
+          "new_food_missing": [
+            "A07JV"
+          ],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 47294,
-          "cost_usd": 0.06153610000000001
+          "ms": 31272,
+          "cost_usd": 0.16355890000000003
         },
         {
           "pick": "A0FBY",
@@ -3235,49 +2344,23 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07JV",
-            "A0BYP"
-          ],
+          "nature": [],
           "stated": [
             "A07JV",
             "A0BYP"
           ],
-          "process_group": "A0EYS",
-          "compare_as": "smoked sprats in a can",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
-          "new_food_missing": [],
+          "new_food_missing": [
+            "A07JV"
+          ],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 54108,
-          "cost_usd": 0.1681055
-        },
-        {
-          "pick": "A0FBY",
-          "pick_name": "Canned sprats",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [
-            "A07JV",
-            "A0BYP"
-          ],
-          "stated": [
-            "A07JV",
-            "A0BYP"
-          ],
-          "process_group": "A0EYS",
-          "compare_as": "smoked sprats in a can",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 67682,
-          "cost_usd": 0.05164850000000001
+          "ms": 33699,
+          "cost_usd": 0.051762499999999996
         }
       ]
     },
@@ -3299,24 +2382,23 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A0BYP",
-            "A07JV"
-          ],
+          "nature": [],
           "stated": [
             "A0BYP",
             "A07JV"
           ],
-          "process_group": "A16EM",
-          "compare_as": "canned smoked mackerel",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
-          "new_food_missing": [],
+          "new_food_missing": [
+            "A07JV"
+          ],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 42855,
-          "cost_usd": 0.0863114
+          "ms": 30521,
+          "cost_usd": 0.07327059999999999
         },
         {
           "pick": "A0FBV",
@@ -3324,49 +2406,23 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A0BYP",
-            "A07JV"
-          ],
+          "nature": [],
           "stated": [
             "A0BYP",
             "A07JV"
           ],
-          "process_group": "A16EM",
-          "compare_as": "canned smoked mackerel",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
-          "new_food_missing": [],
+          "new_food_missing": [
+            "A07JV"
+          ],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 44702,
-          "cost_usd": 0.026093
-        },
-        {
-          "pick": "A0FBV",
-          "pick_name": "Canned mackerel",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [
-            "A0BYP",
-            "A07JV"
-          ],
-          "stated": [
-            "A0BYP",
-            "A07JV"
-          ],
-          "process_group": "A16EM",
-          "compare_as": "canned smoked mackerel",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 43251,
-          "cost_usd": 0.027542999999999998
+          "ms": 28187,
+          "cost_usd": 0.048624200000000006
         }
       ]
     },
@@ -3388,24 +2444,23 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07KG",
-            "A07JP"
-          ],
+          "nature": [],
           "stated": [
             "A07KG",
             "A07JP"
           ],
-          "process_group": "A0FCB",
-          "compare_as": "dried salted cod",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
-          "new_food_missing": [],
+          "new_food_missing": [
+            "A07KG"
+          ],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 39696,
-          "cost_usd": 0.0338956
+          "ms": 27387,
+          "cost_usd": 0.0770434
         },
         {
           "pick": "A0FCB",
@@ -3413,49 +2468,23 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07KG",
-            "A07JP"
-          ],
+          "nature": [],
           "stated": [
             "A07KG",
             "A07JP"
           ],
-          "process_group": "A0FCB",
-          "compare_as": "dried salted cod",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
-          "new_food_missing": [],
+          "new_food_missing": [
+            "A07KG"
+          ],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 43257,
-          "cost_usd": 0.0803027
-        },
-        {
-          "pick": "A0FCB",
-          "pick_name": "Salted cod",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [
-            "A07KG",
-            "A07JP"
-          ],
-          "stated": [
-            "A07KG",
-            "A07JP"
-          ],
-          "process_group": "A0FCB",
-          "compare_as": "dried salted cod",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 37384,
-          "cost_usd": 0.026795999999999993
+          "ms": 35928,
+          "cost_usd": 0.0387366
         }
       ]
     },
@@ -3478,23 +2507,21 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07JR"
-          ],
+          "nature": [],
           "stated": [
             "A07JR",
             "A07HP"
           ],
-          "process_group": "A034R",
-          "compare_as": "candied citrus peel",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 50204,
-          "cost_usd": 0.0756599
+          "ms": 62618,
+          "cost_usd": 0.1578177
         },
         {
           "pick": "A01PS",
@@ -3502,47 +2529,21 @@
           "status": "ok",
           "reason": null,
           "route": null,
-          "nature": [
-            "A07JR"
-          ],
+          "nature": [],
           "stated": [
             "A07JR",
             "A07HP"
           ],
-          "process_group": "A034R",
-          "compare_as": "candied citrus peel",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 59881,
-          "cost_usd": 0.031442300000000006
-        },
-        {
-          "pick": "A01PS",
-          "pick_name": "Candied fruits",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [
-            "A07JR"
-          ],
-          "stated": [
-            "A07JR",
-            "A07HP"
-          ],
-          "process_group": "A034R",
-          "compare_as": "candied citrus peel",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 45442,
-          "cost_usd": 0.0304496
+          "ms": 67493,
+          "cost_usd": 0.1418226
         }
       ]
     },
@@ -3555,12 +2556,13 @@
       ],
       "open": false,
       "expected_base": [
-        "A034R"
+        "A034R",
+        "A014F"
       ],
       "runs": [
         {
-          "pick": "A014F",
-          "pick_name": "Almonds sweet",
+          "pick": "A034R",
+          "pick_name": "Chocolate coated confectionery",
           "status": "ok",
           "reason": null,
           "route": null,
@@ -3568,20 +2570,20 @@
           "stated": [
             "A07HP"
           ],
-          "process_group": "A034R",
-          "compare_as": "almonds",
-          "base_pass": false,
+          "process_group": null,
+          "compare_as": null,
+          "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 44838,
-          "cost_usd": 0.1374649
+          "ms": 48679,
+          "cost_usd": 0.19924879999999995
         },
         {
-          "pick": "A014F",
-          "pick_name": "Almonds sweet",
+          "pick": "A034R",
+          "pick_name": "Chocolate coated confectionery",
           "status": "ok",
           "reason": null,
           "route": null,
@@ -3589,37 +2591,16 @@
           "stated": [
             "A07HP"
           ],
-          "process_group": "A034R",
-          "compare_as": "almonds",
-          "base_pass": false,
+          "process_group": null,
+          "compare_as": null,
+          "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 41991,
-          "cost_usd": 0.1577984
-        },
-        {
-          "pick": "A014F",
-          "pick_name": "Almonds sweet",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07HP"
-          ],
-          "process_group": "A034R",
-          "compare_as": "almonds",
-          "base_pass": false,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 48021,
-          "cost_usd": 0.05367689999999999
+          "ms": 44205,
+          "cost_usd": 0.08698720000000001
         }
       ]
     },
@@ -3643,19 +2624,18 @@
           "route": null,
           "nature": [],
           "stated": [
-            "A07KG",
             "A07HS"
           ],
           "process_group": null,
-          "compare_as": "Bulgur",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 52316,
-          "cost_usd": 0.08002590000000001
+          "ms": 32038,
+          "cost_usd": 0.09946890000000001
         },
         {
           "pick": "A004G",
@@ -3668,36 +2648,15 @@
             "A07HS"
           ],
           "process_group": null,
-          "compare_as": "Bulgur, dry",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 48624,
-          "cost_usd": 0.088328
-        },
-        {
-          "pick": "A004G",
-          "pick_name": "Bulgur",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07HS"
-          ],
-          "process_group": null,
-          "compare_as": "Bulgur, dry",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 60212,
-          "cost_usd": 0.0247592
+          "ms": 31861,
+          "cost_usd": 0.026224499999999998
         }
       ]
     },
@@ -3726,15 +2685,15 @@
             "A07HS"
           ],
           "process_group": null,
-          "compare_as": "Farro, dry",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 53245,
-          "cost_usd": 0.1546449
+          "ms": 39160,
+          "cost_usd": 0.12245790000000001
         },
         {
           "pick": "A001Q",
@@ -3748,37 +2707,15 @@
             "A07HS"
           ],
           "process_group": null,
-          "compare_as": "Farro, dry",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 49617,
-          "cost_usd": 0.0519945
-        },
-        {
-          "pick": "A001Q",
-          "pick_name": "Emmer wheat grain",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A0BZV",
-            "A07HS"
-          ],
-          "process_group": null,
-          "compare_as": "Farro, dry",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 45694,
-          "cost_usd": 0.051374500000000003
+          "ms": 29897,
+          "cost_usd": 0.0314493
         }
       ]
     },
@@ -3805,15 +2742,15 @@
             "A07HS"
           ],
           "process_group": null,
-          "compare_as": "Wild rice, dry",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 43811,
-          "cost_usd": 0.07136909999999999
+          "ms": 29103,
+          "cost_usd": 0.0868596
         },
         {
           "pick": "A001J",
@@ -3826,36 +2763,15 @@
             "A07HS"
           ],
           "process_group": null,
-          "compare_as": "Wild rice, dry",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 38635,
-          "cost_usd": 0.0646259
-        },
-        {
-          "pick": "A001J",
-          "pick_name": "Indian rice grain",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07HS"
-          ],
-          "process_group": null,
-          "compare_as": "Wild rice, dry",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 40581,
-          "cost_usd": 0.0284119
+          "ms": 29406,
+          "cost_usd": 0.0463108
         }
       ]
     },
@@ -3884,19 +2800,19 @@
             "A07HS"
           ],
           "process_group": null,
-          "compare_as": "Sorghum grain, white, unenriched, dry",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 35350,
-          "cost_usd": 0.0762764
+          "ms": 25825,
+          "cost_usd": 0.0794144
         },
         {
-          "pick": "A001L",
-          "pick_name": "Sorghum grain",
+          "pick": "A0D9P",
+          "pick_name": "Durra grain",
           "status": "ok",
           "reason": null,
           "route": null,
@@ -3906,37 +2822,15 @@
             "A07HS"
           ],
           "process_group": null,
-          "compare_as": "Sorghum grain, white, unenriched, dry",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 40500,
-          "cost_usd": 0.023824400000000003
-        },
-        {
-          "pick": "A001L",
-          "pick_name": "Sorghum grain",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A0BZV",
-            "A07HS"
-          ],
-          "process_group": null,
-          "compare_as": "Sorghum grain, white, unenriched, dry",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 38936,
-          "cost_usd": 0.023224400000000003
+          "ms": 25594,
+          "cost_usd": 0.024538399999999995
         }
       ]
     },
@@ -3963,15 +2857,15 @@
             "A07MR"
           ],
           "process_group": null,
-          "compare_as": "orange juice",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 54764,
-          "cost_usd": 0.11004510000000002
+          "ms": 32771,
+          "cost_usd": 0.1011834
         },
         {
           "pick": "A03AM",
@@ -3984,36 +2878,15 @@
             "A07MR"
           ],
           "process_group": null,
-          "compare_as": "orange juice",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 50890,
-          "cost_usd": 0.08406129999999999
-        },
-        {
-          "pick": "A03AM",
-          "pick_name": "Juice, orange",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07MR"
-          ],
-          "process_group": null,
-          "compare_as": "orange juice",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 53964,
-          "cost_usd": 0.04460809999999999
+          "ms": 35953,
+          "cost_usd": 0.030872999999999998
         }
       ]
     },
@@ -4045,7 +2918,7 @@
             "A07HV"
           ],
           "process_group": null,
-          "compare_as": "Egg, whole",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -4055,8 +2928,8 @@
             "A07KQ",
             "A07HV"
           ],
-          "ms": 47645,
-          "cost_usd": 0.0466952
+          "ms": 24585,
+          "cost_usd": 0.044289499999999996
         },
         {
           "pick": "A031R",
@@ -4071,7 +2944,7 @@
             "A07HV"
           ],
           "process_group": null,
-          "compare_as": "Egg, whole",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
@@ -4081,34 +2954,8 @@
             "A07KQ",
             "A07HV"
           ],
-          "ms": 41833,
-          "cost_usd": 0.0450784
-        },
-        {
-          "pick": "A031R",
-          "pick_name": "Hen egg mixed whole",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07HS",
-            "A07KQ",
-            "A07HV"
-          ],
-          "process_group": null,
-          "compare_as": "Egg, whole",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [
-            "A07KQ",
-            "A07HV"
-          ],
-          "ms": 32701,
-          "cost_usd": 0.0290129
+          "ms": 23606,
+          "cost_usd": 0.050218
         }
       ]
     },
@@ -4133,15 +2980,15 @@
           "nature": [],
           "stated": [],
           "process_group": null,
-          "compare_as": "Eggs, Grade A, Large, egg whole",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 22192,
-          "cost_usd": 0.040967399999999994
+          "ms": 14776,
+          "cost_usd": 0.040962900000000003
         },
         {
           "pick": "A031G",
@@ -4152,34 +2999,15 @@
           "nature": [],
           "stated": [],
           "process_group": null,
-          "compare_as": "Eggs, Grade A, Large, egg whole",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 24511,
-          "cost_usd": 0.026170000000000002
-        },
-        {
-          "pick": "A031G",
-          "pick_name": "Hen eggs",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [],
-          "process_group": null,
-          "compare_as": "Eggs, Grade A, Large, egg whole",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 24896,
-          "cost_usd": 0.018777000000000002
+          "ms": 17058,
+          "cost_usd": 0.0208781
         }
       ]
     },
@@ -4206,37 +3034,16 @@
           "stated": [
             "A0CRK"
           ],
-          "process_group": "A031R",
-          "compare_as": "whole egg, beaten",
-          "base_pass": true,
-          "treatments_pass": null,
-          "new_food_missing": [],
-          "wrongly_new_food": [],
-          "form_lost": [],
-          "facet_seen": [],
-          "ms": 37573,
-          "cost_usd": 0.0582459
-        },
-        {
-          "pick": "A031R",
-          "pick_name": "Hen egg mixed whole",
-          "status": "ok",
-          "reason": null,
-          "route": null,
-          "nature": [],
-          "stated": [
-            "A07LE"
-          ],
           "process_group": null,
-          "compare_as": "whole egg",
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 35408,
-          "cost_usd": 0.0551854
+          "ms": 25572,
+          "cost_usd": 0.0242458
         },
         {
           "pick": "A031R",
@@ -4248,16 +3055,16 @@
           "stated": [
             "A0CRK"
           ],
-          "process_group": "A031R",
-          "compare_as": "whole egg, beaten",
+          "process_group": null,
+          "compare_as": null,
           "base_pass": true,
           "treatments_pass": null,
           "new_food_missing": [],
           "wrongly_new_food": [],
           "form_lost": [],
           "facet_seen": [],
-          "ms": 39847,
-          "cost_usd": 0.0228207
+          "ms": 21975,
+          "cost_usd": 0.0543394
         }
       ]
     }

@@ -186,18 +186,8 @@ export interface TraverseCollectResult {
   descriptionKind: DescriptionKind | null;
   /** The description the walk compared, in full. */
   compareAs: string;
-  /** Words taken out of the description, each stating a treatment applied to the food. */
-  treatmentsApplied: string[];
-  /** Every treatment the description was found to state. */
-  statedTreatments: string[];
-  /** Words taken out of the description, each stating parts the food includes or leaves out. */
-  partsApplied: string[];
-  /** Every part the description was found to state. */
-  statedParts: string[];
-  /** Stated processes and parts, named for facets. The walk text is left intact. */
-  named: NamedFacets | null;
-  /** No longer chosen before the walk. Always null. */
-  processGroup: { code: string; name: string; processes: string[] } | null;
+  /** The processes and parts the description states, named for the facets. */
+  named: NamedFacets;
   walks: WalkSummary[];
   /** Every classify call in order, across walks. */
   steps: WalkStep[];

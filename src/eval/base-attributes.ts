@@ -3,9 +3,15 @@
  * treatments the way the fixture expects (new food or facet only), keep the
  * words that show form, and land on the expected base?
  *
- * Facts come from the encode audit (route, base_compare, process_group), so a
- * run is one base-only encode. A full encode also scores the process and part
- * facets of the code against the case's `facets`.
+ * Facts come from the encode audit, so a run is one base-only encode. A full
+ * encode also scores the process and part facets of the code against the
+ * case's `facets`.
+ *
+ * Since the base term is searched for on the description as given, the encoder
+ * no longer judges a treatment before the search: `nature`, `processGroup`,
+ * `compareAs` and `removed` stay empty, and only the base and the facets are
+ * scored. The treatment fields go when the choice step records which process
+ * decided the base.
  */
 
 import type { Catalogue } from "../catalogue.js";
@@ -138,6 +144,7 @@ export function factsFromEncode(result: EncodeResult, full = false): BaseAttribu
   const audit = result.audit ?? [];
   const route = auditDetail(audit, "route");
   const compare = auditDetail(audit, "base_compare");
+  const named = auditDetail(audit, "stated_facets");
   const ok = result.status === "ok";
   const facets =
     full && ok
@@ -155,7 +162,7 @@ export function factsFromEncode(result: EncodeResult, full = false): BaseAttribu
     method: ok ? (result.method ?? null) : null,
     route: typeof route?.descriptionKind === "string" ? route.descriptionKind : null,
     nature: codesOf(compare?.nature),
-    stated: codesOf(compare?.processes),
+    stated: codesOf(named?.processes),
     processGroup: typeof compare?.processGroup === "string" ? compare.processGroup : null,
     compareAs: typeof compare?.compareAs === "string" ? compare.compareAs : null,
     removed: Array.isArray(compare?.removed)
