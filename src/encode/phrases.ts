@@ -1,18 +1,20 @@
 /**
- * One reading of a food description: split it into phrases once, then, after
- * the base term, ask which phrases state something the base term does not.
- * Those phrases are looked up whole; for processes and parts, against the
- * catalogue's full lists.
+ * One reading of a food description: split it into phrases once and, before
+ * the base term is chosen, ask of each phrase whether it states a process and
+ * which catalogue process that is. After the base term the phrases are looked
+ * up whole; for parts, against the catalogue's full list.
  */
 
 import { Catalogue, TERM_TYPE_LABELS } from "../catalogue.js";
 import { chatJson, LlmError } from "../llm.js";
 import {
+  listedProcessCodes,
   listedProcesses,
   parseStatedProcesses,
   partCodes,
   processCodes,
-  type NamedFacets,
+  processTree,
+  type StatedProcess,
 } from "./base-compare.js";
 import { catalogueSenses, COUNTRY_GIVEN, DEFINITION_CONTEXT, DEFINITION_GOAL, LOOKUP_GOAL } from "./definition.js";
 
@@ -80,22 +82,46 @@ const PHRASE_GIVEN = `- \`description\`: the food description, in full. Read the
 ${COUNTRY_GIVEN}
 - \`phrase\`: one phrase of the description.`;
 
-const SYSTEM_PHRASE_PROCESSES = `${LOOKUP_FRAMING}
+/**
+ * The first process question (BT-19): does the phrase say what was done to a
+ * food. A name of a food states no process; how that food is made comes with
+ * its term.
+ */
+export const SYSTEM_STATES_PROCESS = `You are an expert in food classification.
 
-Your task: say which of these processes, if any, the phrase states.
+Your task: say whether a phrase of a food description states a process. The phrases that do are then matched to a catalogue of processes.
 
 Given:
-${PHRASE_GIVEN}
-- \`processes\`: the catalogue's processes, each with a \`code\`, a \`name\`, a \`note\` when the catalogue defines it, and \`otherNames\` when the catalogue gives any. A process and the processes under it are both listed.
+- \`description\`: a food description, in the food nomenclature of \`country\`.
+- \`phrase\`: one phrase of \`description\`.
 
-Name the most specific process the phrase states. When no listed process is the one the words state, name none rather than a broader process.
-
-When \`phrase\` is a disjunction ("x or y"), the food falls within the union of the classes its alternatives denote: name the narrowest process whose class contains that union, not the alternatives.
+A phrase states a process when it says what was done to a food. A phrase that names a food states no process, whatever processes that food is made by.
 
 Reply with JSON only:
-{"processes":[{"code":"<code>"}]}
+{"process": true|false}
+`;
 
-An empty list means the phrase states no process.
+/**
+ * The second process question (BT-19), asked of a phrase that states a
+ * process: where the catalogue's process tree places it.
+ */
+export const SYSTEM_WHICH_PROCESS = `You are an expert in food classification.
+
+Your task: place the process that a phrase of a food description states in a catalogue of processes.
+
+Given:
+- \`description\`: a food description, in the food nomenclature of \`country\`.
+- \`phrase\`: a phrase of \`description\` that states a process.
+- \`processes\`: the catalogue's processes, as a tree. Each has a \`code\` and a \`name\`, a \`note\` when the catalogue defines it, \`otherNames\` when the catalogue gives any, and \`narrower\`: its narrower processes.
+
+The stated process is the process that \`phrase\` denotes in \`description\`. Where the phrase gives alternatives, the stated process is what the alternatives have in common.
+
+Choose the most specific catalogue process that subsumes the stated process.
+
+Reply with JSON only:
+{"code":"<code>"}
+or, when no catalogue process subsumes it:
+{"code":null}
 
 ${catalogueSenses()}
 `;
@@ -228,28 +254,183 @@ export function listedParts(
   });
 }
 
-/** The processes and parts one phrase states, each from the catalogue's full list. */
-export async function namePhraseFacets(
+/** One question about one phrase, with the catalogue list it is answered from, when it has one. */
+function askAboutPhrase(
+  system: string,
+  list: Record<string, unknown> | null,
   description: string,
   phrase: string,
   country: string | null,
   model?: string
-): Promise<NamedFacets> {
+) {
+  return chatJson({
+    ...(model !== undefined ? { model } : {}),
+    system,
+    ...(list !== null ? { userPrefix: JSON.stringify(list, null, 2) } : {}),
+    user: JSON.stringify({ description, ...(country !== null ? { country } : {}), phrase }, null, 2),
+  });
+}
+
+/** The first question's reply: true or false. Null when it is neither. */
+export function parseStatesProcess(content: unknown): boolean | null {
+  if (content === null || typeof content !== "object") return null;
+  const answer = (content as { process?: unknown }).process;
+  return typeof answer === "boolean" ? answer : null;
+}
+
+/**
+ * Where the second question placed a stated process: on a process that
+ * records it, on a heading, or nowhere in the catalogue. A heading groups
+ * processes and records none (guidance Table 12).
+ */
+export type PlacedProcess =
+  | { at: "process"; code: string }
+  | { at: "heading"; code: string }
+  | { at: "none" };
+
+/** The second question's reply. Null when it is a code that is not a listed process, or no reply of that shape. */
+export function parsePlacedProcess(
+  content: unknown,
+  listed: ReadonlySet<string>,
+  recordable: ReadonlySet<string>
+): PlacedProcess | null {
+  if (content === null || typeof content !== "object" || !("code" in content)) return null;
+  const raw = (content as { code: unknown }).code;
+  if (raw === null) return { at: "none" };
+  if (typeof raw !== "string") return null;
+  const code = raw.trim().toUpperCase();
+  if (recordable.has(code)) return { at: "process", code };
+  if (listed.has(code)) return { at: "heading", code };
+  return null;
+}
+
+/** The first question, asked of one phrase. The encoder always gives a country. */
+export async function phraseStatesProcess(
+  description: string,
+  phrase: string,
+  country: string | null,
+  model?: string
+): Promise<boolean> {
+  const answered = await askAboutPhrase(SYSTEM_STATES_PROCESS, null, description, phrase, country, model);
+  const answer = parseStatesProcess(answered.content);
+  if (answer === null) {
+    throw new LlmError("model_response_invalid", `No true or false on whether ${JSON.stringify(phrase)} states a process`);
+  }
+  return answer;
+}
+
+/** The second question, asked of one phrase that states a process. */
+export async function placeStatedProcess(
+  description: string,
+  phrase: string,
+  country: string | null,
+  model?: string
+): Promise<PlacedProcess> {
   const cat = Catalogue.load();
-  const given = { description, ...(country !== null ? { country } : {}), phrase };
-  const ask = (system: string, list: Record<string, unknown>) =>
-    chatJson({
-      ...(model !== undefined ? { model } : {}),
-      system,
-      userPrefix: JSON.stringify(list, null, 2),
-      user: JSON.stringify(given, null, 2),
-    });
-  const [processes, parts] = await Promise.all([
-    ask(SYSTEM_PHRASE_PROCESSES, { processes: listedProcesses(cat, processCodes(cat), true) }),
-    ask(SYSTEM_PHRASE_PARTS, { parts: listedParts(cat) }),
-  ]);
+  const answered = await askAboutPhrase(
+    SYSTEM_WHICH_PROCESS,
+    { processes: processTree(cat) },
+    description,
+    phrase,
+    country,
+    model
+  );
+  const placed = parsePlacedProcess(answered.content, listedProcessCodes(cat), processCodes(cat));
+  if (placed === null) {
+    throw new LlmError("model_response_invalid", `No catalogue process or null for the process ${JSON.stringify(phrase)} states`);
+  }
+  return placed;
+}
+
+/** What one phrase of the description says about processes. */
+export interface PhraseProcesses {
+  phrase: string;
+  /** The phrase says what was done to a food. */
+  statesProcess: boolean;
+  /** The catalogue process that records it: none or one, carrying the phrase. */
+  processes: StatedProcess[];
+  /** The heading the stated process was placed under, when no process records it. */
+  heading?: string;
+}
+
+/** The two process questions, as `readPhraseProcess` asks them. */
+export interface ProcessQuestions {
+  states: typeof phraseStatesProcess;
+  place: typeof placeStatedProcess;
+}
+
+const PROCESS_QUESTIONS: ProcessQuestions = { states: phraseStatesProcess, place: placeStatedProcess };
+
+/**
+ * One phrase read for a process: does it state one, and if it does, which
+ * catalogue process records it. The second question is asked only of a
+ * phrase that states a process.
+ */
+export async function readPhraseProcess(
+  description: string,
+  phrase: string,
+  country: string | null,
+  model?: string,
+  questions: ProcessQuestions = PROCESS_QUESTIONS
+): Promise<PhraseProcesses> {
+  if (!(await questions.states(description, phrase, country, model))) {
+    return { phrase, statesProcess: false, processes: [] };
+  }
+  const placed = await questions.place(description, phrase, country, model);
   return {
-    processes: parseStatedProcesses(processes.content, processCodes(cat)) ?? [],
-    parts: parseStatedProcesses(parts.content, partCodes(cat), "parts") ?? [],
+    phrase,
+    statesProcess: true,
+    processes: placed.at === "process" ? [{ code: placed.code, phrase }] : [],
+    ...(placed.at === "heading" ? { heading: placed.code } : {}),
   };
+}
+
+/** The process one phrase states, as the catalogue records it: none or one. */
+export async function namePhraseProcesses(
+  description: string,
+  phrase: string,
+  country: string | null,
+  model?: string
+): Promise<StatedProcess[]> {
+  return (await readPhraseProcess(description, phrase, country, model)).processes;
+}
+
+/** The parts one phrase names, from the catalogue's full list. */
+export async function namePhraseParts(
+  description: string,
+  phrase: string,
+  country: string | null,
+  model?: string
+): Promise<StatedProcess[]> {
+  const cat = Catalogue.load();
+  const answered = await askAboutPhrase(
+    SYSTEM_PHRASE_PARTS,
+    { parts: listedParts(cat) },
+    description,
+    phrase,
+    country,
+    model
+  );
+  return parseStatedProcesses(answered.content, partCodes(cat), "parts") ?? [];
+}
+
+/**
+ * The process each phrase states, asked once, side by side. The base term
+ * is chosen with them and the facets are placed from them.
+ */
+export function namePhrasesProcesses(
+  description: string,
+  phrases: readonly string[],
+  country: string | null,
+  model?: string
+): Promise<PhraseProcesses[]> {
+  return Promise.all(phrases.map((phrase) => readPhraseProcess(description, phrase, country, model)));
+}
+
+/** The processes the phrases state, each once, with the first phrase that states it. */
+export function statedByPhrases(named: readonly PhraseProcesses[]): StatedProcess[] {
+  const seen = new Set<string>();
+  return named
+    .flatMap(({ processes }) => processes)
+    .filter(({ code }) => (seen.has(code) ? false : (seen.add(code), true)));
 }

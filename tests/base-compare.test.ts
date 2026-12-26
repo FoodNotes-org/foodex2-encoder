@@ -8,10 +8,14 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { Catalogue } from "../src/catalogue.js";
 import {
+  isCondition,
+  listedProcessCodes,
   partCodes,
   parseStatedProcesses,
   removePhrases,
   processCodes,
+  processTree,
+  type ProcessNode,
 } from "../src/encode/base-compare.js";
 
 const cat = Catalogue.load();
@@ -26,6 +30,78 @@ describe("process list", () => {
 
   it("holds only process terms", () => {
     assert.equal(allowed.has("A001Q"), false);
+  });
+
+  it("leaves out the condition group: Raw, Unprocessed, Processed and what is under it, Preserved", () => {
+    for (const code of ["A0C0Q", "A07HS", "A0C0S", "A0C0R", "A0CHR", "A0CHS", "A0CHV", "A066E"]) {
+      assert.equal(allowed.has(code), false, code);
+      assert.equal(isCondition(cat, code), true, code);
+    }
+    assert.equal(isCondition(cat, "A07KQ"), false);
+  });
+
+  it("shows the headings that group processes and does not record by them", () => {
+    const listed = listedProcessCodes(cat);
+    // Compounding, assembling, coating or filling; Modification with substances /
+    // ingredients; Addition of water; Lowering temperature; Subtraction of water;
+    // Physical division / dimension reduction.
+    for (const code of ["A07LZ", "A0C0P", "A07MP", "A07KN", "A07KE", "A07KS"]) {
+      assert.equal(cat.term(code)?.detailLevel, "H", code);
+      assert.equal(listed.has(code), true, code);
+      assert.equal(allowed.has(code), false, code);
+    }
+    // An answer that is a heading is not a stated process.
+    assert.deepEqual(parseStatedProcesses({ processes: [{ code: "A07KS" }, { code: "A07GL" }] }, allowed), [
+      { code: "A07GL", phrase: null },
+    ]);
+    // The condition group is not shown either.
+    for (const code of ["A0C0Q", "A07HS"]) assert.equal(listed.has(code), false, code);
+    assert.equal(listed.size - allowed.size, 17);
+    // Mixing, Soaking, Freezing, Drying (dehydration).
+    for (const code of ["A0CRL", "A07MS", "A07KQ", "A07KG"]) assert.equal(allowed.has(code), true, code);
+    // A non-specific term is not a heading: EFSA allows it when no more is known.
+    assert.equal(cat.term("A0BA1")?.detailLevel, "P");
+    assert.equal(allowed.has("A0BA1"), true);
+    assert.equal(
+      [...allowed].some((code) => cat.term(code)?.detailLevel === "H"),
+      false
+    );
+  });
+});
+
+describe("process tree", () => {
+  const tree = processTree(cat);
+  const flat = (nodes: readonly ProcessNode[]): ProcessNode[] =>
+    nodes.flatMap((node) => [node, ...flat(node.narrower ?? [])]);
+  const all = flat(tree);
+
+  it("holds each listed process once, headings included, under 13 top groups", () => {
+    const listed = listedProcessCodes(cat);
+    assert.equal(all.length, listed.size);
+    assert.deepEqual(new Set(all.map((node) => node.code)), new Set(listed));
+    assert.equal(all.length, 193);
+    assert.equal(tree.length, 13);
+    // Physical division / dimension reduction, a heading.
+    assert.equal(all.some((node) => node.code === "A07KS"), true);
+  });
+
+  it("leaves the condition group out", () => {
+    for (const code of ["A0C0Q", "A07HS", "A0CHV"]) {
+      assert.equal(all.some((node) => node.code === code), false, code);
+    }
+  });
+
+  it("puts a process's narrower processes under it: the kinds of frying under Frying", () => {
+    const frying = all.find((node) => node.code === "A07GR");
+    assert.equal(frying?.name, "Frying");
+    const narrower = (frying?.narrower ?? []).map((node) => node.code);
+    for (const code of ["A07GS", "A07GT", "A07GV"]) assert.equal(narrower.includes(code), true, code);
+    // A process with none under it carries no empty list.
+    assert.equal("narrower" in all.find((node) => node.code === "A07GV")!, false);
+  });
+
+  it("gives each process its catalogue note when it has one", () => {
+    assert.match(all.find((node) => node.code === "A07GV")?.note ?? "", /immersion/);
   });
 });
 

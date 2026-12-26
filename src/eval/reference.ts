@@ -58,13 +58,12 @@ export interface ReferenceCaseResult {
 
 export async function evaluateReferenceFood(
   food: ReferenceFood,
-  options: { phrases?: boolean; oneRoute?: boolean } = {}
+  options: { oneRoute?: boolean } = {}
 ): Promise<ReferenceCaseResult> {
   const started = performance.now();
   const { result, usage } = await withUsageScope(() =>
     encodeBaseTerm(food.description, {
       country: food.country,
-      ...(options.phrases !== undefined ? { phrases: options.phrases } : {}),
       ...(options.oneRoute === true ? { oneRoute: true } : {}),
     })
   );

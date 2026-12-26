@@ -72,13 +72,28 @@ describe("encodeBaseTerm input bounds", () => {
     assert.match(source, /Every phrase is recalled/);
   });
 
-  it("places processes and parts named on the whole description only when there are no phrases", () => {
+  it("names each phrase's processes once: the choice of base term and the facets share the answer", () => {
     const source = fs.readFileSync(new URL("../src/encode/base-term.ts", import.meta.url), "utf8");
-    assert.match(source, /\.\.\.\(slots === null && named !== undefined && named !== null \? \{ named \} : \{\}\)/);
+    assert.equal(source.match(/namePhrasesProcesses\(/g)?.length, 1);
+    assert.match(source, /statedProcesses: stated\.processes/);
+    assert.match(source, /\.\.\.\(phraseProcesses !== null \? \{ phraseProcesses \} : \{\}\)/);
   });
 
-  it("passes the whole description's stated processes for the raw check, with or without phrases", () => {
+  it("asks no process or part question of the whole description: they are asked per phrase", () => {
+    for (const file of ["base-term.ts", "base-compare.ts", "traverse.ts", "residuals.ts"]) {
+      const source = fs.readFileSync(new URL(`../src/encode/${file}`, import.meta.url), "utf8");
+      assert.doesNotMatch(source, /nameStatedFacets|systemStatedProcesses|systemStatedParts|placeNamedFacets/, file);
+    }
+  });
+
+  it("always reads the description as phrases where facets are placed or the base is chosen by the rule", () => {
     const source = fs.readFileSync(new URL("../src/encode/base-term.ts", import.meta.url), "utf8");
-    assert.match(source, /\.\.\.\(named !== undefined && named !== null \? \{ statedProcesses: named\.processes \} : \{\}\)/);
+    assert.doesNotMatch(source, /options\.phrases|options\.facetSlots/);
+    assert.equal(source.match(/readAsPhrases\(input, country, options\.model\)/g)?.length, 2);
+  });
+
+  it("the facet step does not ask again for a phrase whose processes were named", () => {
+    const source = fs.readFileSync(new URL("../src/encode/residuals.ts", import.meta.url), "utf8");
+    assert.match(source, /ctx\.phraseProcesses\.get\(phrase\) \?\? namePhraseProcesses\(/);
   });
 });

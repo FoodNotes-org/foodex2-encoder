@@ -1,14 +1,13 @@
 /**
  * Encode every coded food in the FoodEx2 reference set and score the full code.
  *
- *   npm run reference-eval [-- --concurrency 8] [--source nevo-online-2025] [--only nevo-online-2025/819,...] [--no-phrases] [--one-route] [--audits <dir>]
+ *   npm run reference-eval [-- --concurrency 8] [--source nevo-online-2025] [--only nevo-online-2025/819,...] [--one-route] [--audits <dir>]
  *
  * Each food is scored against the set's code (the proposed code, else the
  * published one) on the base term and on the full code, facets included, and
  * against the source's own code where it published one.
  * Needs a configured model (see README Setup). A complete run over the whole
- * set writes eval/results/reference-set.json, or reference-set-no-phrases.json
- * with `--no-phrases` (the description not read as phrases), or
+ * set writes eval/results/reference-set.json, or
  * reference-set-one-route.json with `--one-route` (dishes read as phrases too,
  * with their name's defining contents added). `--audits` writes
  * each food's full result, audit included, to `<dir>/<source>-<id>.json`.
@@ -25,7 +24,7 @@ import { loadEnv } from "../src/env.js";
 import { defaultModel } from "../src/llm.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const routeName = (args: Args) => (args.oneRoute ? "one-route" : args.phrases ? "phrases" : "no-phrases");
+const routeName = (args: Args) => (args.oneRoute ? "one-route" : "phrases");
 const resultsPath = (route: string) =>
   join(ROOT, "eval", "results", route === "phrases" ? "reference-set.json" : `reference-set-${route}.json`);
 const RULE = "-".repeat(100);
@@ -42,20 +41,15 @@ interface Args {
   concurrency: number;
   source?: string;
   only?: Set<string>;
-  phrases: boolean;
   oneRoute: boolean;
   audits?: string;
 }
 
 function parseArgs(argv: string[]): Args {
-  const out: Args = { concurrency: 8, phrases: true, oneRoute: false };
+  const out: Args = { concurrency: 8, oneRoute: false };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     const value = argv[i + 1];
-    if (arg === "--no-phrases") {
-      out.phrases = false;
-      continue;
-    }
     if (arg === "--one-route") {
       out.oneRoute = true;
       continue;
@@ -205,7 +199,7 @@ async function main(): Promise<void> {
   async function worker(): Promise<void> {
     while (!stoppedForInfra && next < foods.length) {
       const i = next++;
-      const result = await evaluateReferenceFood(foods[i]!, { phrases: args.phrases, oneRoute: args.oneRoute });
+      const result = await evaluateReferenceFood(foods[i]!, { oneRoute: args.oneRoute });
       slots[i] = result;
       if (args.audits !== undefined) {
         mkdirSync(args.audits, { recursive: true });

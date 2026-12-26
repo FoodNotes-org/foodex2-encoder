@@ -96,10 +96,18 @@ describe("dishFacetTerms", () => {
     assert.ok(terms.every((term) => term.scope !== ""));
   });
 
-  it("offers intended uses that tell foods apart, not those about bacterial risk", () => {
+  it("offers intended uses that tell foods apart, not those about bacterial risk or that also say raw", () => {
     const codes = new Set(dishFacetTerms(cat, "A03XX", "F24").map((term) => term.code));
-    for (const code of ["A07VS", "A07VV", "A0F3B"]) assert.equal(codes.has(code), true, code);
-    for (const code of ["A07VP", "A07VQ", "A16XX", "A16XY"]) assert.equal(codes.has(code), false, code);
+    for (const code of ["A07VS", "A07VR", "A0F3B"]) assert.equal(codes.has(code), true, code);
+    for (const code of ["A07VP", "A07VQ", "A16XX", "A16XY", "A07VV", "A07VT"]) {
+      assert.equal(codes.has(code), false, code);
+    }
+  });
+
+  it("offers a dish Raw and no generic process label", () => {
+    const codes = new Set(dishFacetTerms(cat, "A03XX", "F28").map((term) => term.code));
+    assert.equal(codes.has("A07HS"), true);
+    for (const code of ["A0C0R", "A0CHR", "A0CHS", "A0C0S", "A0CHV"]) assert.equal(codes.has(code), false, code);
   });
 
   it("has no deprecated descriptors and no repeats", () => {

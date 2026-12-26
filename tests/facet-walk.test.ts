@@ -7,6 +7,7 @@ import { describe, it } from "node:test";
 import { Catalogue } from "../src/catalogue.js";
 import {
   FACET_WALK_SKIP_HEADERS,
+  groupDescriptors,
   hierarchyDescriptorsHeldBack,
   leafTerms,
   nearestFacetSeeds,
@@ -162,5 +163,21 @@ describe("systemLeaf and leafTerms", () => {
     assert.equal(stripAttributePhrases("Asperge groene gekookt", ["groene", "gekookt"]), "Asperge");
     assert.equal(stripAttributePhrases("Potatoes, fried in oil", ["fried", "fried in oil"]), "Potatoes");
     assert.equal(stripAttributePhrases("Beef steak, well done", ["well done"]), "Beef steak");
+  });
+});
+
+describe("groupDescriptors", () => {
+  it("lists every descriptor under a group, at any depth, without the group", () => {
+    assert.deepEqual(
+      groupDescriptors(cat, "F28", "A0C0Q").sort(),
+      ["A066E", "A07HS", "A0C0R", "A0C0S", "A0CHR", "A0CHS", "A0CHV"]
+    );
+  });
+
+  it("leaves out a descriptor that is not accepted, and still looks under it", () => {
+    assert.deepEqual(
+      groupDescriptors(cat, "F28", "A0C0Q", (_header, code) => code !== "A0C0R" && code !== "A07HS").sort(),
+      ["A066E", "A0C0S", "A0CHR", "A0CHS", "A0CHV"]
+    );
   });
 });

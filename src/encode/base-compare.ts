@@ -1,15 +1,12 @@
 /**
- * The processes and parts a food description states, named from the whole
- * catalogue process list and part list, each with the words that state it.
- * They are placed as facets. The base term is searched for and chosen on the
- * description as given: no word is taken out of it here.
+ * The catalogue's processes and parts as the questions about a phrase are
+ * shown them and as their answers are checked: the process list and tree,
+ * the part list, and the reply parser. The questions are in `phrases.ts`.
+ * Also the phrase cutter the facet step uses.
  */
 
 import { Catalogue } from "../catalogue.js";
 import { isHierarchyTerm } from "../rules/check.js";
-import { countryParagraph } from "../country.js";
-import { catalogueSenses, COUNTRY_GIVEN, DEFINITION_CONTEXT, LOOKUP_GOAL } from "./definition.js";
-import { chatJson } from "../llm.js";
 
 const PROCESS_HIERARCHY = "process";
 const PART_HIERARCHY = "partcon";
@@ -20,16 +17,54 @@ export interface StatedProcess {
   phrase: string | null;
 }
 
+let cachedListedProcessCodes: Set<string> | null = null;
 let cachedProcessCodes: Set<string> | null = null;
 let cachedPartCodes: Set<string> | null = null;
 
-/** Every process term the catalogue still uses. */
+/**
+ * The catalogue's group Generic process descriptors: Raw, Unprocessed,
+ * Processed, Preserved, Semi-preserved. They sit in the process facet and
+ * state a condition of the food, not something done to it (BT-11).
+ */
+export const CONDITION_GROUP = "A0C0Q";
+
+/** In the condition group: the group itself or a descriptor under it. */
+export function isCondition(cat: Catalogue, code: string): boolean {
+  return cat.isAncestor(CONDITION_GROUP, code, PROCESS_HIERARCHY);
+}
+
+/**
+ * The process terms a question is shown: every one the catalogue still uses,
+ * its headings included, so a stated process can be placed where it belongs.
+ * The condition group is left out: a condition is matched like any other
+ * attribute.
+ */
+export function listedProcessCodes(cat: Catalogue): ReadonlySet<string> {
+  if (cachedListedProcessCodes !== null) return cachedListedProcessCodes;
+  cachedListedProcessCodes = new Set(
+    Object.entries(cat.data.terms)
+      .filter(
+        ([code, term]) =>
+          term.status !== "DEPRECATED" && cat.belongsTo(code, PROCESS_HIERARCHY) && !isCondition(cat, code)
+      )
+      .map(([code]) => code)
+  );
+  return cachedListedProcessCodes;
+}
+
+/**
+ * The process terms a stated process is recorded by: the listed ones without
+ * the headings. A hierarchy term groups processes for browsing and is not
+ * used in coding (guidance Table 12), so a process placed under a heading
+ * alone is not recorded.
+ */
 export function processCodes(cat: Catalogue): ReadonlySet<string> {
   if (cachedProcessCodes !== null) return cachedProcessCodes;
   cachedProcessCodes = new Set(
-    Object.entries(cat.data.terms)
-      .filter(([code, term]) => term.status !== "DEPRECATED" && cat.belongsTo(code, PROCESS_HIERARCHY))
-      .map(([code]) => code)
+    [...listedProcessCodes(cat)].filter((code) => {
+      const term = cat.term(code);
+      return term !== undefined && !isHierarchyTerm(term);
+    })
   );
   return cachedProcessCodes;
 }
@@ -77,51 +112,7 @@ export function parseStatedProcesses(
   return out;
 }
 
-export function systemStatedProcesses(withCountry: boolean): string {
-  return `You are an expert in food classification.
-
-${DEFINITION_CONTEXT}
-
-${LOOKUP_GOAL}
-
-A process denotes the class of foods it has been applied to.
-
-Task: list the processes the description denotes, each the narrowest process whose class the food the description denotes falls within. A disjunction in the description ("x or y") denotes the union of the classes its alternatives denote.
-
-Given:
-- \`description\`: the food description.
-${withCountry ? `${COUNTRY_GIVEN}\n` : ""}- \`processes\`: the catalogue's processes, each with a \`code\`, a \`name\`, a \`note\` when the catalogue defines it, and \`otherNames\` when it gives any.
-
-Reply with JSON only:
-{"processes":[{"code":"<code>","phrase":"<words>"}]}
-
-\`phrase\` is the words of the description that denote the process, copied exactly; they are left out when the food itself is looked up. An empty list means the description denotes no process.
-
-${catalogueSenses(withCountry)}`;
-}
-
-export function systemStatedParts(withCountry: boolean): string {
-  return `You are an expert in food classification.
-
-Task: name which of these parts, if any, the description names explicitly, and the words that name each.
-
-Given:
-- \`description\`: the food description.
-- \`parts\`: each has a \`code\` and a \`name\`, and \`otherNames\` when the catalogue gives any.
-${countryParagraph(withCountry, "description")}
-Words that say what the food is packed in do not say whether that medium is eaten.
-
-For each part, \`phrase\` is the whole run of words from the description that states it. Parts stated together share one phrase. A phrase never includes the words that name the food.
-
-Reply with JSON only:
-{"parts":[{"code":"<code>","phrase":"<text>"}]}
-
-An empty list means the description states none of these parts.
-
-${catalogueSenses(withCountry)}`;
-}
-
-/** Processes and parts a foodstuff's description states, named once from the full catalogue lists. */
+/** The processes and parts one phrase of a description states. */
 export interface NamedFacets {
   processes: StatedProcess[];
   parts: StatedProcess[];
@@ -146,6 +137,40 @@ export function listedProcesses(
       };
     })
     .sort((a, b) => a.code.localeCompare(b.code));
+}
+
+/** A listed process with the listed processes directly under it. */
+export interface ProcessNode {
+  code: string;
+  name: string;
+  note?: string;
+  otherNames?: string[];
+  narrower?: ProcessNode[];
+}
+
+let cachedProcessTree: ProcessNode[] | null = null;
+
+/**
+ * The listed processes as the catalogue arranges them: each top group with
+ * its narrower processes under it, headings included. A question that places
+ * a stated process is shown this, so a process and the ones under it are not
+ * read as a flat list of alternatives.
+ */
+export function processTree(cat: Catalogue): readonly ProcessNode[] {
+  if (cachedProcessTree !== null) return cachedProcessTree;
+  const listed = listedProcessCodes(cat);
+  const entries = new Map(listedProcesses(cat, listed, true).map((entry) => [entry.code, entry]));
+  const under = (parent: string): ProcessNode[] =>
+    cat
+      .children(parent, PROCESS_HIERARCHY)
+      .filter((code) => listed.has(code))
+      .sort()
+      .map((code) => {
+        const narrower = under(code);
+        return { ...entries.get(code)!, ...(narrower.length > 0 ? { narrower } : {}) };
+      });
+  cachedProcessTree = under("root");
+  return cachedProcessTree;
 }
 
 const WORD_CHAR = /[\p{L}\p{N}]/u;
@@ -195,33 +220,4 @@ export function removePhrases(
     .filter((part) => part !== "")
     .join(", ");
   return cleaned === "" ? { text: description, removed: [] } : { text: cleaned, removed };
-}
-
-/** Name the processes and parts a description states, without deciding the base term. */
-export async function nameStatedFacets(
-  description: string,
-  country: string | null,
-  model: string
-): Promise<NamedFacets> {
-  const cat = Catalogue.load();
-  const withCountry = country !== null && country !== "";
-  const countryField = withCountry ? { country } : {};
-  const [statedCall, partsCall] = await Promise.all([
-    chatJson({
-      model,
-      system: systemStatedProcesses(withCountry),
-      userPrefix: JSON.stringify({ processes: listedProcesses(cat, processCodes(cat), true) }, null, 2),
-      user: JSON.stringify({ description, ...countryField }, null, 2),
-    }),
-    chatJson({
-      model,
-      system: systemStatedParts(withCountry),
-      userPrefix: JSON.stringify({ parts: listedProcesses(cat, partCodes(cat)) }, null, 2),
-      user: JSON.stringify({ description, ...countryField }, null, 2),
-    }),
-  ]);
-  return {
-    processes: parseStatedProcesses(statedCall.content, processCodes(cat)) ?? [],
-    parts: parseStatedProcesses(partsCall.content, partCodes(cat), "parts") ?? [],
-  };
 }

@@ -3,8 +3,8 @@
  *
  * The walk compares the description as given, so a commodity and a dish can
  * both be collected. It is not told whether the description is a foodstuff or
- * a dish. The processes and parts the description states are named beside
- * the walk, for the facets; the walk reads the description itself.
+ * a dish. The processes the description states are named beside the walk,
+ * by the caller; the walk reads the description itself.
  *
  * Embeddings tip the walk toward opaque branches: a few high cosine hits contribute
  * their expo parents as extra seeds. A seed is where the search landed, not a
@@ -29,7 +29,6 @@ import {
 import { chatJson, defaultModel, LlmError } from "../llm.js";
 import { vectorIndexAvailable, vectorSearchBase } from "../search/vector.js";
 import { parseClassifications } from "./answers.js";
-import { nameStatedFacets } from "./base-compare.js";
 import { renderEmbeddingQuery, type EmbeddingQuery } from "./embed-query.js";
 import {
   LADDER_LABELS,
@@ -710,9 +709,6 @@ export async function collectTraversalCandidates(
   const seedLimit = options.embeddingSeedLimit ?? DEFAULT_EMBEDDING_SEED_LIMIT;
   const searchEmbeddings = seedLimit > 0 && vectorIndexAvailable();
   const compareAs = input;
-  // Named while the walk runs. A failure surfaces when it is awaited below.
-  const namedPromise = nameStatedFacets(input, country, model);
-  namedPromise.catch(() => {});
   const wholeSystem = routeWalkSystem(country !== null);
   const rendered = searchEmbeddings
     ? await renderEmbeddingQuery(compareAs, country, model)
@@ -738,15 +734,6 @@ export async function collectTraversalCandidates(
     },
     state
   );
-
-  const named = await namedPromise;
-  audit.push({
-    step: "stated_facets",
-    detail: {
-      processes: named.processes.map((process) => process.code),
-      parts: named.parts.map((part) => part.code),
-    },
-  });
 
   const collectedRefs = toCandidateRefs(cat, state.collected);
   const candidates = collectedRefs.filter((c) => cat.isReportable(c.code, DEFAULT_HIERARCHY));
@@ -779,7 +766,6 @@ export async function collectTraversalCandidates(
     candidates,
     descriptionKind: null,
     compareAs,
-    named,
     walks: state.walks,
     steps: state.steps,
     audit,

@@ -46,7 +46,8 @@ import {
   parseOriginRole,
   orAlternatives,
   rawNoHeatOnRawCommodity,
-  rawStatedCovers,
+  acceptClosedDescriptor,
+  conditionPick,
   saidByBase,
   recallIngredF04,
   siblingChildrenForF26,
@@ -275,21 +276,24 @@ describe("rawNoHeatOnRawCommodity", () => {
   });
 });
 
-describe("rawStatedCovers", () => {
-  const raw = [{ code: "A07HS", phrase: "rauw" }];
-
-  it("settles the words that state raw on a raw commodity", () => {
-    assert.equal(rawStatedCovers("r", raw, "rauw"), true);
+describe("conditionPick", () => {
+  it("offers the condition group of the process facet by its catalogue name and descriptors", () => {
+    const pick = conditionPick(cat, () => true);
+    assert.equal(pick?.code, "A0C0Q");
+    assert.equal(pick?.name, "Generic process descriptors");
+    assert.deepEqual(pick?.covers.split("; ").sort(), [
+      "Preserved (unspecified method)",
+      "Processed",
+      "Raw, no heat treatment",
+      "Semi-preserved (unspecified method)",
+      "Unprocessed",
+    ]);
   });
 
-  it("leaves raw on a derivative, and any other process, to be looked up", () => {
-    assert.equal(rawStatedCovers("d", raw, "rauw"), false);
-    assert.equal(rawStatedCovers("r", [{ code: "A07KY", phrase: "ground" }], "ground"), false);
-  });
-
-  it("leaves a phrase with words beyond those that state raw", () => {
-    assert.equal(rawStatedCovers("r", raw, "rauw gehakt"), false);
-    assert.equal(rawStatedCovers("r", [{ code: "A07HS", phrase: null }], "rauw"), false);
+  it("leaves out a descriptor the base term does not take, and is null when none is left", () => {
+    const pick = conditionPick(cat, (_header, code) => code !== "A07HS");
+    assert.equal(pick?.covers.includes("Raw"), false);
+    assert.equal(conditionPick(cat, () => false), null);
   });
 });
 
@@ -927,13 +931,44 @@ describe("cleanupFacets", () => {
     assert.equal(dropped[0]?.reason, "broader_than_added");
   });
 
-  it("drops raw from an intended use on a raw primary commodity", () => {
+  it("does not record an intended use that also says raw, on any base", () => {
     const rawCooked: FacetDescriptorRef = { header: "F24", code: "A07VV", name: "Raw but intended to be eaten cooked" };
-    const onRaw = cleanupFacets(cat, [rawCooked], new Set(), { baseTermType: "r" });
-    assert.deepEqual(onRaw.facets.map((facet) => facet.code), ["A07VS"]);
-    assert.equal(onRaw.dropped[0]?.reason, "raw_on_rpc");
-    const onDerivative = cleanupFacets(cat, [rawCooked], new Set(), { baseTermType: "d" });
-    assert.deepEqual(onDerivative.facets.map((facet) => facet.code), ["A07VV"]);
+    for (const baseTermType of ["r", "d", "c"]) {
+      const { facets, dropped } = cleanupFacets(cat, [rawCooked], new Set(), { baseTermType });
+      assert.deepEqual(facets, [], baseTermType);
+      assert.equal(dropped[0]?.reason, "other_domain", baseTermType);
+    }
+  });
+
+  it("offers the plain intended uses and not the two that also say raw", () => {
+    for (const code of ["A07VS", "A07VR"]) {
+      assert.equal(acceptClosedDescriptor(cat, "F24", code, new Set()), "keep", code);
+    }
+    for (const code of ["A07VV", "A07VT"]) {
+      assert.equal(acceptClosedDescriptor(cat, "F24", code, new Set()), "other_domain", code);
+    }
+  });
+
+  it("does not offer the generic process labels; Raw and Semi-preserved stay", () => {
+    for (const code of ["A0C0R", "A0CHR", "A0CHS", "A0C0S", "A0CHV"]) {
+      assert.equal(acceptClosedDescriptor(cat, "F28", code, new Set()), "other_domain", code);
+    }
+    for (const code of ["A07HS", "A066E"]) {
+      assert.equal(acceptClosedDescriptor(cat, "F28", code, new Set()), "keep", code);
+    }
+    const accept = (header: string, code: string) =>
+      acceptClosedDescriptor(cat, header, code, new Set()) === "keep";
+    assert.deepEqual(conditionPick(cat, accept)?.covers.split("; ").sort(), [
+      "Raw, no heat treatment",
+      "Semi-preserved (unspecified method)",
+    ]);
+  });
+
+  it("still recognises a generic label the base term builds in", () => {
+    // Preserved tomatoes not concentrated builds in Preserved (unspecified method).
+    const implied = new Set(cat.impliedFacets("A00ZB"));
+    assert.ok(implied.has("F28.A0CHV"));
+    assert.equal(acceptClosedDescriptor(cat, "F28", "A0CHV", implied), "restate");
   });
 
   it("keeps only the narrower of a process and its own group", () => {

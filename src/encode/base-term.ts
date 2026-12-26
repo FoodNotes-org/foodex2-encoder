@@ -4,6 +4,10 @@
  *
  *   search → identical wording? → residuals
  *   else → expo traversal on the description as given → selection → residuals
+ *
+ * Beside the search the description is split into phrases and each phrase is
+ * asked, once, whether it states a process and which catalogue process that
+ * is: the selection and the residuals use the answer.
  */
 
 import { Catalogue } from "../catalogue.js";
@@ -13,9 +17,14 @@ import { sameContentTokenSet } from "../search/content-match.js";
 import { LlmError } from "../llm.js";
 import { formatFoodEx2Code } from "./foodex2-code.js";
 import { evaluateLexicalAccept } from "./lexical-accept.js";
-import type { NamedFacets } from "./base-compare.js";
+import type { StatedProcess } from "./base-compare.js";
 import type { DescriptionKind } from "./types.js";
-import { splitDescription } from "./phrases.js";
+import {
+  namePhrasesProcesses,
+  splitDescription,
+  statedByPhrases,
+  type PhraseProcesses,
+} from "./phrases.js";
 import { assignResiduals, isDishKind } from "./residuals.js";
 import { configuredLabelLookup, type LabelLookupService } from "../label/config.js";
 import type { LabelLookup } from "../label/lookup.js";
@@ -62,13 +71,6 @@ export interface EncodeBaseTermOptions {
   model?: string;
   /** ISO 3166-1 alpha-2 code of the country the description comes from. */
   country: string;
-  /** False uses the legacy residual path. Default is attribute slots. */
-  facetSlots?: boolean;
-  /**
-   * Read the description once: split it into phrases for facet assignment.
-   * Not for dishes. Default true, except on the legacy residual path.
-   */
-  phrases?: boolean;
   /** Dishes too are read as phrases, with their name's defining contents added. Under test. */
   oneRoute?: boolean;
   /**
@@ -80,22 +82,61 @@ export interface EncodeBaseTermOptions {
   lookUpLabel?: boolean;
 }
 
-/** The phrases, being split, and the country they are read in. */
+/** The description read as phrases: the split, and the processes its phrases state. */
 interface Split {
   result: Promise<{ model: string; phrases: string[] }>;
-  country: string;
+  /** Named once, when the split returns. The base term and the facets both use the answer. */
+  processes: Promise<PhraseProcesses[]>;
+}
+
+/** Started beside the catalogue search. A failure surfaces where a result is awaited. */
+function readAsPhrases(input: string, country: string, model?: string): Split {
+  const result = splitDescription(input, country, model);
+  const processes = result.then(({ phrases }) => namePhrasesProcesses(input, phrases, country, model));
+  result.catch(() => {});
+  processes.catch(() => {});
+  return { result, processes };
+}
+
+/** The processes a description states, as the choice of base term is given them. */
+interface Stated {
+  processes: StatedProcess[];
+  detail: Record<string, unknown>;
+}
+
+/** The processes the phrases state, each once, and what each phrase answered. */
+async function nameStated(split: Split): Promise<Stated> {
+  const byPhrase = await split.processes;
+  const processes = statedByPhrases(byPhrase);
+  const cat = Catalogue.load();
+  return {
+    processes,
+    detail: {
+      processes: processes.map(({ code }) => code),
+      phrases: byPhrase.map((item) => ({
+        phrase: item.phrase,
+        statesProcess: item.statesProcess,
+        processes: item.processes.map(({ code }) => code),
+        // A stated process placed under a heading is recorded by no process.
+        ...(item.heading !== undefined
+          ? { heading: { code: item.heading, name: cat.term(item.heading)?.name ?? item.heading } }
+          : {}),
+      })),
+    },
+  };
 }
 
 /**
- * Attribute slots from the split description; null on the old route.
+ * Attribute slots from the split description; null for a dish, whose facets
+ * are not placed from phrases.
  * Every phrase is recalled; implied facets and the adds gate select for precision.
  */
 async function leftoverSlots(
   base: Omit<EncodeOk, "facets" | "freeText" | "code">,
-  split: Split | null,
+  split: Split,
   oneRoute: boolean
 ): Promise<string[] | null> {
-  if (split === null || (!oneRoute && isDishKind(base.descriptionKind ?? null))) return null;
+  if (!oneRoute && isDishKind(base.descriptionKind ?? null)) return null;
   const { model: splitModel, phrases } = await split.result;
   base.audit.push({
     step: "phrases",
@@ -104,6 +145,7 @@ async function leftoverSlots(
   return [...phrases];
 }
 
+/** The facets from the phrases of `split`; a null `split` gives the base term alone. */
 async function withFacets(
   input: string,
   base: Omit<EncodeOk, "facets" | "freeText" | "code">,
@@ -111,10 +153,9 @@ async function withFacets(
   country: string | null,
   split: Split | null,
   label: Promise<LabelLookup> | null,
-  minorFoods?: string[],
-  named?: NamedFacets | null
+  minorFoods?: string[]
 ): Promise<EncodeResult> {
-  if (options.baseOnly) {
+  if (split === null) {
     return {
       ...base,
       facets: [],
@@ -125,6 +166,7 @@ async function withFacets(
 
   try {
     const slots = await leftoverSlots(base, split, options.oneRoute === true);
+    const phraseProcesses = slots !== null ? await split.processes : null;
     const assigned = await assignResiduals(input, base.baseTerm, {
       model: options.model,
       fit: base.fit ?? null,
@@ -132,11 +174,9 @@ async function withFacets(
       descriptionKind: base.descriptionKind ?? null,
       country,
       ...(minorFoods !== undefined && minorFoods.length > 0 ? { minorFoods } : {}),
-      ...(options.facetSlots === false ? { facetSlots: false } : {}),
       ...(slots !== null ? { attributeSlots: slots } : {}),
       ...(options.oneRoute === true ? { oneRoute: true } : {}),
-      ...(slots === null && named !== undefined && named !== null ? { named } : {}),
-      ...(named !== undefined && named !== null ? { statedProcesses: named.processes } : {}),
+      ...(phraseProcesses !== null ? { phraseProcesses } : {}),
       ...(label !== null ? { label } : {}),
     });
     base.audit.push(...assigned.audit);
@@ -200,12 +240,6 @@ export async function encodeBaseTerm(
   }
   const country = resolved.name;
   audit.push({ step: "input", detail: { input, country: resolved.code } });
-  let split: Split | null = null;
-  const phrases = options.phrases ?? options.facetSlots !== false;
-  if (phrases && !options.baseOnly && input.length > 0 && input.length <= MAX_ENCODE_INPUT_CHARS) {
-    split = { result: splitDescription(input, country, options.model), country };
-    split.result.catch(() => {});
-  }
 
   if (input.length === 0) {
     return {
@@ -255,6 +289,8 @@ export async function encodeBaseTerm(
       "lexical",
       audit
     );
+    // The wording settled the base term: the phrases serve the facets only.
+    const split = options.baseOnly ? null : readAsPhrases(input, country, options.model);
     return withFacets(input, base, options, country, split, label);
   }
 
@@ -267,7 +303,13 @@ export async function encodeBaseTerm(
     };
   }
 
+  // The phrases serve the choice of base term and the facets.
+  const split = readAsPhrases(input, country, options.model);
+
   try {
+    // Read while the walk runs. A failure surfaces when it is awaited below.
+    const naming = nameStated(split);
+    naming.catch(() => {});
     const collected = await collectTraversalCandidates(input, {
       model: options.model,
       country,
@@ -276,6 +318,8 @@ export async function encodeBaseTerm(
         : {}),
     });
     audit.push(...collected.audit);
+    const stated = await naming;
+    audit.push({ step: "stated_facets", detail: stated.detail });
     const candidates = collected.candidates;
     if (candidates.length === 0) {
       return {
@@ -289,7 +333,7 @@ export async function encodeBaseTerm(
     const selection = await scoreTraversalCandidates(input, candidates, {
       model: options.model,
       country,
-      statedProcesses: collected.named.processes,
+      statedProcesses: stated.processes,
     });
     audit.push(...selection.audit);
     const { pick, pickKind } = selection;
@@ -312,7 +356,7 @@ export async function encodeBaseTerm(
       walks: collected.walks,
       steps: collected.steps,
     });
-    return withFacets(input, base, options, country, split, label, selection.minorFoods, collected.named);
+    return withFacets(input, base, options, country, options.baseOnly ? null : split, label, selection.minorFoods);
   } catch (err: unknown) {
     return rejectFromError(err, audit);
   }

@@ -24,17 +24,10 @@ function courgette(overrides: Partial<EncodeOk> = {}): EncodeOk {
         },
       },
       {
-        step: "residuals_named",
-        detail: {
-          named: { processes: [{ code: "A07GR", phrase: "fried in corn oil" }], parts: [] },
-          placed: [frying],
-        },
-      },
-      {
         step: "residuals_place",
         detail: {
           from: "slots",
-          resolutions: [{ phrase: "fried in corn oil", placed: "facet", facet: maizeOil }],
+          resolutions: [{ phrase: "fried in corn oil", placed: "facet", facets: [frying, maizeOil] }],
         },
       },
     ],

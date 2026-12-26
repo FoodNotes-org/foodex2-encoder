@@ -107,32 +107,6 @@ export function buildLedger(result: EncodeOk): LedgerRow[] {
     });
   }
 
-  for (const named of entries(audit, "residuals_named")) {
-    const processes = isRecord(named.named) ? list(named.named.processes) : [];
-    const phraseOf = new Map<string, string>();
-    for (const process of processes) {
-      if (isRecord(process) && typeof process.code === "string" && typeof process.phrase === "string") {
-        phraseOf.set(process.code, process.phrase);
-      }
-    }
-    for (const raw of list(named.placed)) {
-      const facet = asFacet(raw);
-      if (facet === null) continue;
-      rows.push({ words: phraseOf.get(facet.code) ?? null, outcome: "facet", facet, by: "named" });
-    }
-    for (const raw of list(named.skipped)) {
-      const facet = asFacet(raw);
-      if (facet === null || !isRecord(raw)) continue;
-      rows.push({
-        words: phraseOf.get(facet.code) ?? null,
-        outcome: "dropped",
-        facet,
-        by: "named",
-        droppedBy: typeof raw.reason === "string" ? raw.reason : "skipped",
-      });
-    }
-  }
-
   for (const step of ["residuals_place", "residuals_dish_ingredients"]) {
     for (const place of entries(audit, step)) {
       for (const raw of list(place.resolutions)) {

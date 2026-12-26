@@ -43,6 +43,7 @@ import {
   openFacetDimensions,
   pickFacets,
   hierarchyDescriptorsHeldBack,
+  resolveFacetGroup,
   resolveFacetWalk,
   selectStatedFacet,
   type StatedFacetTerm,
@@ -76,8 +77,8 @@ import {
   parseNumericContent,
   type NumericContentClaim,
 } from "./numeric-facets.js";
-import { removePhrases, type NamedFacets, type StatedProcess } from "./base-compare.js";
-import { namePhraseFacets } from "./phrases.js";
+import { CONDITION_GROUP, removePhrases, type NamedFacets, type StatedProcess } from "./base-compare.js";
+import { namePhraseParts, namePhraseProcesses, type PhraseProcesses } from "./phrases.js";
 import { catalogueSenses } from "./definition.js";
 import { consumptionDescriptor, consumptionFacet } from "./consumption-domain.js";
 import type {
@@ -109,12 +110,6 @@ const F28 = "F28";
 const F20 = "F20";
 /** Process facet "Raw, no heat treatment". Redundant on a raw primary commodity. */
 const RAW_NO_HEAT = "A07HS";
-const F24 = "F24";
-/** Intended uses that also say raw, mapped to the same use without it. */
-const RAW_INTENDED_USE = new Map([
-  ["A07VV", "A07VS"],
-  ["A07VT", "A07VR"],
-]);
 const F21 = "F21";
 const F09 = "F09";
 const F10 = "F10";
@@ -254,6 +249,26 @@ const SOURCE_PICK: FacetPickExtra = {
   name: "Source",
   covers: "the plant, animal or commodity this food is, or is made from",
 };
+
+/**
+ * The condition group of the process facet (Raw, Unprocessed, Preserved and
+ * the like) as a picker option of its own, for when a phrase's processes are
+ * named from the list and the process facet is not walked. Null when the base
+ * term leaves none of its descriptors to record.
+ */
+export function conditionPick(
+  cat: Catalogue,
+  accept: (header: string, code: string) => boolean
+): FacetPickExtra | null {
+  const hierarchy = cat.facetCategory(F28)?.hierarchyCode;
+  if (hierarchy === undefined) return null;
+  const names = cat
+    .children(CONDITION_GROUP, hierarchy)
+    .filter((code) => !cat.isDeprecated(code) && accept(F28, code))
+    .map((code) => cat.term(code)?.name ?? code);
+  if (names.length === 0) return null;
+  return { code: CONDITION_GROUP, name: cat.term(CONDITION_GROUP)?.name ?? CONDITION_GROUP, covers: names.join("; ") };
+}
 
 const ORIGIN_PICKS: FacetPickExtra[] = [
   SOURCE_PICK,
@@ -659,20 +674,13 @@ export interface AssignResidualsOptions {
    * False keeps the legacy residual path, which dishes always take. Default true on this branch.
    */
   facetSlots?: boolean;
-  /**
-   * A foodstuff's stated processes (F28) and parts (F20), already named from
-   * the full lists. They are placed as given; attributes do not search those
-   * facets again.
-   */
-  named?: NamedFacets;
-  /**
-   * The processes the whole description states, each with the words that state
-   * it. They place nothing: a phrase within the words of one the base term
-   * already says is not looked up. Defaults to the processes of `named`.
-   */
-  statedProcesses?: StatedProcess[];
   /** Attribute phrases already split from the description; skips listing them. */
   attributeSlots?: string[];
+  /**
+   * The processes each of those phrases states, named before the base term
+   * was chosen. They are not asked again.
+   */
+  phraseProcesses?: readonly PhraseProcesses[];
   /**
    * Every food, dishes included, takes the attribute-slot route, and the
    * ingredients and processes its name stands for come from the
@@ -739,10 +747,8 @@ interface PlaceContext {
   minorFoods: readonly string[];
   /** Facet keys kept beside a more precise source. Inclusion may not drop them. */
   protectedFacets: Set<string>;
-  /** Stated processes and parts named before placement; null when not given. */
-  named: NamedFacets | null;
-  /** The processes the whole description states, with their words; see `statedCoversPhrase`. */
-  stated: readonly StatedProcess[];
+  /** The processes of each phrase that were named before the base term was chosen. */
+  phraseProcesses: ReadonlyMap<string, StatedProcess[]>;
   /** Each phrase's processes and parts are named from the catalogue lists, not walked. */
   namePhraseParts: boolean;
   /**
@@ -1069,7 +1075,7 @@ export function acceptF04Descriptor(
   return "keep";
 }
 
-function acceptClosedDescriptor(
+export function acceptClosedDescriptor(
   cat: Catalogue,
   header: string,
   code: string,
@@ -1083,9 +1089,11 @@ function acceptClosedDescriptor(
   | "contradicts_implied"
   | "not_descriptor"
   | "other_domain" {
-  if (!consumptionDescriptor(header, code)) return "other_domain";
+  // What the base term builds in is recognised first: Preserved tomatoes
+  // builds in Preserved (unspecified method), which is not offered otherwise.
   const relation = impliedRelation(catalogueLookup(cat), header, code, [...implied]);
   if (relation === "repeats") return "restate";
+  if (!consumptionDescriptor(header, code)) return "other_domain";
 
   const hierarchy = cat.facetCategory(header)?.hierarchyCode;
   if (hierarchy === undefined || !cat.belongsTo(code, hierarchy) || cat.isDeprecated(code)) {
@@ -2411,12 +2419,7 @@ export function cleanupFacets(
   const dropped: CleanupDrop[] = [];
 
   let kept: FacetDescriptorRef[] = [];
-  for (const placed of facets) {
-    const facet = rawIntendedUseOnRawCommodity(cat, options.baseTermType ?? null, placed);
-    if (facet !== placed) {
-      dropped.push({ facet: placed, reason: "raw_on_rpc" });
-      if (kept.some((other) => other.header === facet.header && other.code === facet.code)) continue;
-    }
+  for (const facet of facets) {
     const verdict = acceptPlacedFacet(cat, facet, implied, impliedF04, options);
     if (verdict !== "keep") {
       dropped.push({ facet, reason: verdict });
@@ -2604,20 +2607,6 @@ export function rawNoHeatOnRawCommodity(
   facet: { header: string; code: string }
 ): boolean {
   return baseTermType === "r" && facet.header === F28 && facet.code === RAW_NO_HEAT;
-}
-
-/**
- * An intended use that also says raw, on a raw primary commodity, which is
- * raw already: the same use without raw. Any other descriptor is returned as is.
- */
-export function rawIntendedUseOnRawCommodity(
-  cat: Catalogue,
-  baseTermType: string | null,
-  facet: FacetDescriptorRef
-): FacetDescriptorRef {
-  const code = baseTermType === "r" && facet.header === F24 ? RAW_INTENDED_USE.get(facet.code) : undefined;
-  if (code === undefined) return facet;
-  return { header: F24, code, name: cat.term(code)?.name ?? code };
 }
 
 /** Why `addFacet` would not record this descriptor, or null when it would. */
@@ -3968,24 +3957,38 @@ async function collectSlotCandidates(
   const walkAccept = (header: string, code: string): boolean =>
     acceptClosedDescriptor(ctx.cat, header, code, ctx.implied) === "keep";
 
-  const listed = ctx.named !== null || ctx.namePhraseParts;
+  // Processes and parts named from the lists are not walked again. The
+  // process list leaves the condition group out, so it is offered here.
+  const listed = ctx.namePhraseParts;
   const dimensions = facetDimensions(ctx.cat).filter(
     (dimension) => !listed || (dimension.header !== F28 && dimension.header !== F20)
   );
+  const condition = listed ? conditionPick(ctx.cat, walkAccept) : null;
   const madeFrom = madeFromLookup(
     ctx.baseTermType,
     ctx.descriptionKind,
     impliedSourceOf(ctx.cat, ctx.baseCode) !== null
   );
 
+  // The phrase's processes were named before the base term was chosen; a
+  // phrase that was not among those is asked here.
+  const namePhrase = async (): Promise<NamedFacets> => {
+    const [processes, parts] = await Promise.all([
+      ctx.phraseProcesses.get(phrase) ?? namePhraseProcesses(ctx.input, phrase, ctx.country, ctx.model),
+      namePhraseParts(ctx.input, phrase, ctx.country, ctx.model),
+    ]);
+    return { processes, parts };
+  };
+
   const [named, picked, addition, fortification, numeric] = await Promise.all([
-    ctx.namePhraseParts ? namePhraseFacets(ctx.input, phrase, ctx.country, ctx.model) : null,
-    pickFacets(ctx.cat, phrase, dimensions, madeFrom === "picked" ? [SOURCE_PICK] : [], {
-      model: ctx.model,
-      accept: walkAccept,
-      food,
-      country: ctx.country,
-    }),
+    ctx.namePhraseParts ? namePhrase() : null,
+    pickFacets(
+      ctx.cat,
+      phrase,
+      dimensions,
+      [...(madeFrom === "picked" ? [SOURCE_PICK] : []), ...(condition !== null ? [condition] : [])],
+      { model: ctx.model, accept: walkAccept, food, country: ctx.country }
+    ),
     askAddedIngredient(ctx, phrase),
     askFortification(ctx, phrase),
     askNumericContent(ctx, phrase),
@@ -4012,10 +4015,10 @@ async function collectSlotCandidates(
     return { facets, attempts: originAttempts };
   };
 
-  const [walks, origin, agents] = await Promise.all([
+  const [walks, conditions, origin, agents] = await Promise.all([
     Promise.all(
       picked.codes
-        .filter((header) => header !== SOURCE_PICK.code)
+        .filter((header) => header !== SOURCE_PICK.code && header !== CONDITION_GROUP)
         .map((header) =>
           resolveFacetWalk(ctx.cat, phrase, [header], {
             model: ctx.model,
@@ -4025,6 +4028,14 @@ async function collectSlotCandidates(
           })
         )
     ),
+    picked.codes.includes(CONDITION_GROUP)
+      ? resolveFacetGroup(ctx.cat, phrase, F28, CONDITION_GROUP, {
+          model: ctx.model,
+          accept: walkAccept,
+          food,
+          country: ctx.country,
+        })
+      : null,
     lookUpOrigin(),
     Promise.all(
       (fortification.claim.status === "agents" ? fortification.claim.agents : []).map((agent) =>
@@ -4052,6 +4063,10 @@ async function collectSlotCandidates(
     attempts.push(walked.detail);
     for (const facet of walked.facets) keepFacetCandidate(ctx, facet, candidates);
   }
+  if (conditions !== null) {
+    attempts.push(conditions.detail);
+    for (const facet of conditions.facets) keepFacetCandidate(ctx, facet, candidates);
+  }
 
   attempts.push(addition.detail, ...origin.attempts);
   for (const facet of origin.facets) keepFacetCandidate(ctx, facet, candidates);
@@ -4076,40 +4091,11 @@ async function collectSlotCandidates(
   return { candidates, attempts, implied };
 }
 
-function namedPhrases(ctx: PlaceContext): string[] {
-  if (ctx.named === null) return [];
-  return [...ctx.named.processes, ...ctx.named.parts]
-    .map((item) => item.phrase)
-    .filter((phrase): phrase is string => phrase !== null && phrase.trim() !== "");
-}
-
-/**
- * Every content word of `phrase` sits inside the words that state raw on a raw
- * commodity, which is raw already, so the phrase is settled without a lookup.
- */
-export function rawStatedCovers(
-  baseTermType: string | null,
-  stated: readonly StatedProcess[],
-  phrase: string
-): boolean {
-  return stated.some(
-    (item) =>
-      item.phrase !== null &&
-      rawNoHeatOnRawCommodity(baseTermType, { header: F28, code: item.code }) &&
-      wordsWithin(phrase, item.phrase)
-  );
-}
-
-function statedCoversPhrase(ctx: PlaceContext, phrase: string): boolean {
-  return rawStatedCovers(ctx.baseTermType, ctx.stated, phrase);
-}
-
 /**
  * An attribute no facet records. A phrase stating a process or part the base
- * term already says is not repeated as free text, nor are words that share a
- * named process or part. Free text written here is provisional: the finished
- * code is asked about it in `askPhrasesAdd`. Returns what to log: the free
- * text, or the reason there is none.
+ * term already says is not repeated as free text. Free text written here is
+ * provisional: the finished code is asked about it in `askPhrasesAdd`.
+ * Returns what to log: the free text, or the reason there is none.
  */
 function unplacedAttribute(
   ctx: PlaceContext,
@@ -4117,45 +4103,11 @@ function unplacedAttribute(
   implied: readonly FacetDescriptorRef[] = []
 ):
   | { freeText: FreeTextEntry }
-  | { reason: "named_phrase" }
   | { reason: "implied_by_base"; implied: readonly FacetDescriptorRef[] } {
   markUnplaced(ctx, phrase);
   if (implied.length > 0) return { reason: "implied_by_base", implied };
-  const overlaps = namedPhrases(ctx).some(
-    (named) => wordsWithin(named, phrase) || wordsWithin(phrase, named)
-  );
-  if (overlaps) return { reason: "named_phrase" };
   pushFreeText(ctx.freeText, ATTRIBUTE_LABEL, phrase);
   return { freeText: { label: ATTRIBUTE_LABEL, value: phrase.trim() } };
-}
-
-/**
- * Places the processes and parts named before placement. A descriptor the
- * base term already carries, or one broader than it, is not added.
- */
-function placeNamedFacets(ctx: PlaceContext, audit: AuditEntry[]): void {
-  if (ctx.named === null) return;
-  const placed: FacetDescriptorRef[] = [];
-  const skipped: Array<{ header: string; code: string; reason: string }> = [];
-  const items = [
-    ...ctx.named.processes.map((item) => ({ header: F28, code: item.code })),
-    ...ctx.named.parts.map((item) => ({ header: F20, code: item.code })),
-  ];
-  for (const { header, code } of items) {
-    const verdict = acceptClosedDescriptor(ctx.cat, header, code, ctx.implied);
-    if (verdict !== "keep") {
-      skipped.push({ header, code, reason: verdict });
-      continue;
-    }
-    const facet = { header, code, name: ctx.cat.term(code)?.name ?? code };
-    const refusal = facetRefusal(ctx, facet);
-    if (refusal === null && addFacet(ctx, facet)) placed.push(facet);
-    else skipped.push({ header, code, reason: refusal ?? "not_added" });
-  }
-  audit.push({
-    step: "residuals_named",
-    detail: { named: ctx.named, placed, ...(skipped.length > 0 ? { skipped } : {}) },
-  });
 }
 
 async function placeAttributeSlot(
@@ -4731,7 +4683,7 @@ async function assignResidualSlots(
     given !== undefined
       ? { attributes: given, omitted: [], model: "given" }
       : await listAttributeSlots(input, baseTerm, { model: ctx.model, country: ctx.country });
-  ctx.food = stripAttributePhrases(input, [...listed.attributes, ...namedPhrases(ctx)]);
+  ctx.food = stripAttributePhrases(input, listed.attributes);
   audit.push({
     step: "residuals_slots",
     detail: {
@@ -4742,7 +4694,6 @@ async function assignResidualSlots(
     },
   });
 
-  placeNamedFacets(ctx, audit);
   await placeDerivativeCommodity(ctx, audit);
 
   // Collecting records nothing and no phrase needs another's candidates, so
@@ -4751,9 +4702,6 @@ async function assignResidualSlots(
     listed.attributes.map(async (phrase) => {
       if (originCoversPhrase(phrase, ctx.originCovered)) {
         return { phrase, candidates: [], attempts: [{ via: "covered_origin" }], roleClaim: false };
-      }
-      if (statedCoversPhrase(ctx, phrase)) {
-        return { phrase, candidates: [], attempts: [{ via: "raw_on_rpc" }], roleClaim: false };
       }
       const collected = await collectSlotCandidates(ctx, phrase);
       return {
@@ -4830,10 +4778,6 @@ async function assignResidualSlots(
 
   const resolutions: Record<string, unknown>[] = [];
   for (const draft of drafts) {
-    if (statedCoversPhrase(ctx, draft.phrase)) {
-      resolutions.push({ phrase: draft.phrase, placed: "none", reason: "raw_on_rpc" });
-      continue;
-    }
     resolutions.push(
       await placeAttributeSlot(ctx, draft.phrase, {
         candidates: draft.candidates,
@@ -5042,8 +4986,9 @@ export async function assignResiduals(
     originCovered: [],
     minorFoods: options.minorFoods ?? [],
     protectedFacets: new Set(),
-    named: options.named ?? null,
-    stated: options.statedProcesses ?? options.named?.processes ?? [],
+    phraseProcesses: new Map(
+      (options.phraseProcesses ?? []).map(({ phrase, processes }) => [phrase, processes])
+    ),
     namePhraseParts: options.attributeSlots !== undefined,
     originMatches: new Map(),
     originGaps: new Set(),
@@ -5115,10 +5060,10 @@ export async function assignResiduals(
   // --- 2. Input vs base ---
   const gapInput = input;
   const properties = await listInputProperties();
-  ctx.food = stripAttributePhrases(input, [
-    ...properties.map((property) => property.phrase),
-    ...namedPhrases(ctx),
-  ]);
+  ctx.food = stripAttributePhrases(
+    input,
+    properties.map((property) => property.phrase)
+  );
 
   const passes: FacetsPass[] = [];
   for (const property of properties) passes.push(await placeFacetsPass(ctx, property, "freeText"));

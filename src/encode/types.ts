@@ -6,8 +6,6 @@
  * chat clients see — code, base term, facets, free text, method.
  */
 
-import type { NamedFacets } from "./base-compare.js";
-
 export type EncodeMethod = "lexical" | "traversal";
 
 export interface BaseTermRef {
@@ -184,8 +182,6 @@ export interface TraverseCollectResult {
   descriptionKind: DescriptionKind | null;
   /** The description the walk compared, in full. */
   compareAs: string;
-  /** The processes and parts the description states, named for the facets. */
-  named: NamedFacets;
   walks: WalkSummary[];
   /** Every classify call in order, across walks. */
   steps: WalkStep[];

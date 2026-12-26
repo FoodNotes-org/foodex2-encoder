@@ -893,3 +893,49 @@ export async function resolveFacetWalk(
     },
   };
 }
+
+/** Every descriptor under `group` in the facet's hierarchy that may be returned. */
+export function groupDescriptors(
+  cat: Catalogue,
+  header: string,
+  group: string,
+  accept?: FacetWalkAccept
+): string[] {
+  const hierarchy = hierarchyFor(cat, header);
+  if (hierarchy === null) return [];
+  const out: string[] = [];
+  const queue = [...cat.children(group, hierarchy)];
+  while (queue.length > 0) {
+    const code = queue.shift()!;
+    if (cat.isDeprecated(code)) continue;
+    queue.push(...cat.children(code, hierarchy));
+    if (accept === undefined || accept(header, code)) out.push(code);
+  }
+  return out;
+}
+
+/**
+ * One group of a facet, small enough to be shown whole: the precision select
+ * over the descriptors under it, without a walk. The phrase did not open the
+ * group, so a sole descriptor is still asked about.
+ */
+export async function resolveFacetGroup(
+  cat: Catalogue,
+  phrase: string,
+  header: string,
+  group: string,
+  options: FacetWalkOptions
+): Promise<{ facets: FacetDescriptorRef[]; detail: Record<string, unknown> }> {
+  const steps: WalkStep[] = [];
+  const pool = groupDescriptors(cat, header, group, options.accept).map((code) => ({ header, code }));
+  const picked = await selectAmong(cat, phrase, pool, { ...options, roots: [group] }, steps, "select");
+  const facets: FacetDescriptorRef[] = picked.map((candidate) => ({
+    header: candidate.header,
+    code: candidate.code,
+    name: cat.term(candidate.code)?.name ?? candidate.code,
+  }));
+  return {
+    facets,
+    detail: { phrase, via: "facet_group", header, group, resolved: facets.map((facet) => facet.code), steps },
+  };
+}
