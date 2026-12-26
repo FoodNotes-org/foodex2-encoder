@@ -70,14 +70,29 @@ rules:
         says: >-
           The implicit facets build the food list in a fixed order: part-nature (type
           of food), then source, source-commodities or ingredients, then process.
+      - source: guidance 2015, 5.1.5
+        says: >-
+          "the coder should first of all consider the unprocessed 'raw' material, and
+          then consider the fact that only some treatments can be applied to the raw
+          commodities with the FoodEx2 code, namely those for which a specific
+          derivative group has not been created in the system".
+      - source: guidance 2015, Figure 2
+        says: >-
+          The decision chart asks whether the food is a composite first, and only then
+          whether a nature-changing treatment was applied to a raw commodity.
     verdict: >-
-      Judge the type of food and its origin first, and the treatments after. A
-      treatment judgement ranks the shelves the walk found. It never overrules the
-      classification of the food.
+      Judge the type of food and its origin first, and the processes after. A process
+      judgement chooses among the terms the class question accepted, together with
+      the term each stated process was applied to. That term is a candidate even when
+      the class question did not accept it.
     why: >-
       EFSA states the order for building groups. Reading a description in the same
-      order is our application. Judging treatments first is what let frying attach to
-      a sausage and a late override replace Canned sprats with Smoked fish.
+      order is our application. Judging processes first is what let frying attach to
+      a sausage and a late override replace Canned sprats with Smoked fish. The class
+      question is asked of the food as described, process words included, so it can
+      refuse Chicken fresh meat for stir-fried chicken strips. EFSA codes that food as
+      the raw commodity with the process as a facet (BT-03), so the term the process
+      was applied to has to be a candidate.
     families: [F1, F3, F4]
 
   - id: BT-02
@@ -484,12 +499,13 @@ rules:
 
   - id: BT-18
     topic: Carrying a treatment is not a score
-    status: proposed
-    decision_by: engineering
+    status: settled
     ours: true
     sources:
-      - source: encode/select.ts
-        says: A broad group that carries any treatment gets +3, stated or not.
+      - source: encode/select.ts, until 2026-12-26
+        says: >-
+          A broad group that carried any treatment got +3, stated or not. The choice
+          stopped using the score when the process rule came in; the code is removed.
     verdict: >-
       Carrying a treatment counts only when the description states it and it creates
       a new food for this food (BT-02, BT-07). It does not count for a treatment that

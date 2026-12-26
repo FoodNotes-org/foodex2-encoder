@@ -59,11 +59,6 @@ export function fitPoints(fit: CandidateFit | null | undefined): number {
  * Applied only within the same selectable fit class.
  */
 export const DETAIL_LEVEL_BONUS = 2;
-/**
- * A broad shelf that already carries a process. Once, however many processes
- * it lists. Larger than the detail bonus, so the process stands over core.
- */
-export const PROCESS_BONUS = 3;
 const DETAIL_LEVELS = ["C", "E", "P"];
 
 function detailLevelBonus(detailLevel: string | null | undefined): number {
@@ -119,30 +114,6 @@ export interface SelectResult {
 
 function isCoreOrExtended(detailLevel: string | null): boolean {
   return detailLevel === "C" || detailLevel === "E";
-}
-
-/** True when the term already carries a process, declared or inherited. */
-export function carriesProcess(cat: Catalogue, code: string): boolean {
-  return cat.impliedFacets(code).some((facet) => facet.startsWith("F28."));
-}
-
-/**
- * Score for choosing among broad shelves: fit, detail level, and one process
- * bonus. An exact match is scored without the process bonus.
- */
-export function broadShelfScore(
-  cat: Catalogue,
-  code: string
-): { score: number; fitPoints: number; detailLevelBonus: number; processBonus: number } {
-  const points = fitPoints("broad");
-  const detail = detailLevelBonus(cat.term(code)?.detailLevel ?? null);
-  const process = carriesProcess(cat, code) ? PROCESS_BONUS : 0;
-  return {
-    score: points + detail + process,
-    fitPoints: points,
-    detailLevelBonus: detail,
-    processBonus: process,
-  };
 }
 
 /** The nearest generic group above `code` in the exposure hierarchy, or `code` itself when it is generic. */
@@ -438,7 +409,6 @@ function toScored(
     score: number;
     fitPoints: number;
     detailLevelBonus: number;
-    processBonus?: number;
   }
 ): ScoredCandidate {
   const term = cat.term(candidate.code);
@@ -453,7 +423,6 @@ function toScored(
     score: scoreParts.score,
     fitPoints: scoreParts.fitPoints,
     detailLevelBonus: scoreParts.detailLevelBonus,
-    ...(scoreParts.processBonus !== undefined ? { processBonus: scoreParts.processBonus } : {}),
     shortlisted,
     ...(shortlisted
       ? {

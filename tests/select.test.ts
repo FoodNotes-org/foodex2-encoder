@@ -12,11 +12,9 @@ import {
   tieBreakRank,
   selectScore,
   fitPoints,
-  broadShelfScore,
   nearestGenericGroup,
   sameNatureGroup,
   parseMinorAdditions,
-  PROCESS_BONUS,
   DETAIL_LEVEL_BONUS,
   narrowestTerms,
   shelfCandidates,
@@ -420,38 +418,6 @@ describe("product-kind prompt", () => {
     assert.equal(spreads.directSubcategories?.includes("Marmalade"), true);
     const generic = productKindPayload(cat, { code: "A025J", name: "Cooked sausages (generic)" } as BaseTermCandidate);
     assert.equal("directSubcategories" in generic, false);
-  });
-});
-
-describe("broadShelfScore", () => {
-  const cat = Catalogue.load();
-
-  it("puts a generic shelf that carries a process above a core shelf that does not", () => {
-    const smokedFish = broadShelfScore(cat, "A0EYS");
-    const sturgeon = broadShelfScore(cat, "A029E");
-    assert.equal(smokedFish.processBonus, PROCESS_BONUS);
-    assert.equal(sturgeon.processBonus, 0);
-    assert.ok(smokedFish.score > sturgeon.score);
-  });
-
-  it("keeps a core shelf above a generic shelf when both carry a process", () => {
-    const milled = broadShelfScore(cat, "A0C0Z");
-    const groats = broadShelfScore(cat, "A0BY1");
-    assert.equal(milled.processBonus, PROCESS_BONUS);
-    assert.equal(groats.processBonus, PROCESS_BONUS);
-    assert.ok(milled.score > groats.score);
-  });
-
-  it("scores two core shelves that each carry one process as equal", () => {
-    const confectionery = broadShelfScore(cat, "A034R");
-    const candied = broadShelfScore(cat, "A01PS");
-    assert.equal(confectionery.score, candied.score);
-  });
-
-  it("counts several processes once", () => {
-    const pepperoni = broadShelfScore(cat, "A025B");
-    const smokedFish = broadShelfScore(cat, "A0EYS");
-    assert.equal(pepperoni.processBonus, smokedFish.processBonus);
   });
 });
 
