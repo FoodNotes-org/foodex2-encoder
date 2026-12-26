@@ -515,13 +515,62 @@ rules:
       into one of them.
     families: [F2, F7]
 
+  - id: BT-19
+    topic: Which processes a description states
+    status: settled
+    ours: true
+    sources:
+      - source: guidance 2015, 3.1.6
+        says: >-
+          Food groups follow the sequence "'type of food' → 'from what' → 'which
+          other treatments make the difference'". The process facet holds the
+          processing "not implicitly included in the part-nature facet".
+      - source: guidance 2015, 5.4
+        says: >-
+          The question "What type of food is this?" "refers to the nature of the food
+          itself and should never be confused with the question of its origin".
+      - source: guidance 2015, 5.4.2
+        says: >-
+          "The choice of a derivative/ingredient group already implicitly refers to the
+          treatment, so this need not be mentioned in the code. Additional treatments
+          may be added as well as other facets."
+      - source: guidance 2015, Table 25, F28 Process
+        says: >-
+          "Partly implicit, partly to be added. Only the treatments 'making the
+          difference' have to be mentioned".
+      - source: guidance 2015, 5.14.3
+        says: >-
+          "assumptions (based on the knowledge of the national market) are made to
+          allow a more detailed term to be chosen". Said of the base term.
+      - source: Jorn, 2026-12-26
+        says: >-
+          Wording confirmed. The description is natural language, so we encode what
+          it commonly means.
+    verdict: >-
+      A description states a process where its words say what was done to a food.
+      The name of a food states no process. How a named food is made comes with
+      its catalogue term, as the processes the catalogue builds into that term.
+      A stated process is read in the sense the description commonly has in its
+      country's food nomenclature.
+    why: >-
+      EFSA asks for the type of food first and adds only the other treatments. A
+      process read from a name is a memory of how the food is made, and it can
+      differ from what the catalogue records on the term. A stated process is
+      different: what was done is said, and the common meaning says which kind.
+      US "ground" on meat is mincing, and "fried" at a chip shop is deep frying.
+    families: [F5]
+    examples:
+      - { input: "Pork, mince, stewed", base: A04AC, note: "mince names the food; stewed is the stated process" }
+      - { input: "Stroop appel- peren", base: A033Z, note: "a syrup by name; no process is stated" }
+      - { input: "Frites voorgebakken diepvries onbereid", base: A0BYV, facets: [F28.A07GV], note: "voorgebakken on frozen fries commonly means pre-fried by immersion in oil" }
+
 # The families of cases the fixture covers, and the rules each tests.
 families:
   - { id: F1, name: "A treatment creates a new food, so its group is the base", rules: [BT-01, BT-02, BT-04, BT-07, BT-14] }
   - { id: F2, name: "A treatment creates no new food, so it is a facet only", rules: [BT-03, BT-05, BT-16, BT-18] }
   - { id: F3, name: "A treatment counts only for some foods", rules: [BT-01, BT-02, BT-04] }
   - { id: F4, name: "Several new-food treatments, ranked by Table 6", rules: [BT-01, BT-06] }
-  - { id: F5, name: "A word that looks like a treatment but is not", rules: [BT-02, BT-11] }
+  - { id: F5, name: "A word that looks like a treatment but is not", rules: [BT-02, BT-11, BT-19] }
   - { id: F6, name: "Treatments show what form the food is in", rules: [BT-12, BT-13] }
   - { id: F7, name: "A legacy group carries a Table 22 treatment", rules: [BT-03, BT-05, BT-15, BT-16, BT-18] }
   - { id: F8, name: "Treatments in no table", rules: [BT-07, BT-08, BT-09, BT-14] }
