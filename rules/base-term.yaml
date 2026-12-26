@@ -542,27 +542,44 @@ rules:
         says: >-
           "assumptions (based on the knowledge of the national market) are made to
           allow a more detailed term to be chosen". Said of the base term.
+      - source: guidance 2015, 2.1.1
+        says: >-
+          "coding is always performed at the most detailed possible level [...] to
+          keep as much of the information available at the time of coding as
+          possible".
+      - source: guidance 2015, Table 12
+        says: >-
+          Hierarchy terms "represent aggregated groups and are used for browsing the
+          system and for summarising data analysis results in the different food
+          safety domains. These terms should not be used in data collection".
       - source: Jorn, 2026-12-26
         says: >-
           Wording confirmed. The description is natural language, so we encode what
-          it commonly means.
+          it commonly means. The sentence on alternatives confirmed the same day.
     verdict: >-
       A description states a process where its words say what was done to a food.
       The name of a food states no process. How a named food is made comes with
       its catalogue term, as the processes the catalogue builds into that term.
       A stated process is read in the sense the description commonly has in its
-      country's food nomenclature.
+      country's food nomenclature. Where a description gives alternatives, it
+      states the process the alternatives have in common, and none when they have
+      none in common. A stated process is recorded by a process of the catalogue,
+      not by a heading that groups processes.
     why: >-
       EFSA asks for the type of food first and adds only the other treatments. A
       process read from a name is a memory of how the food is made, and it can
       differ from what the catalogue records on the term. A stated process is
       different: what was done is said, and the common meaning says which kind.
       US "ground" on meat is mincing, and "fried" at a chip shop is deep frying.
+      With alternatives, the information available is what holds whichever
+      alternative is true: "boiled or baked" is cooked, and "link or ground" has
+      no process in common, because a link is a shape.
     families: [F5]
     examples:
       - { input: "Pork, mince, stewed", base: A04AC, note: "mince names the food; stewed is the stated process" }
       - { input: "Stroop appel- peren", base: A033Z, note: "a syrup by name; no process is stated" }
       - { input: "Frites voorgebakken diepvries onbereid", base: A0BYV, facets: [F28.A07GV], note: "voorgebakken on frozen fries commonly means pre-fried by immersion in oil" }
+      - { input: "Sausage, pork, chorizo, link or ground, cooked, pan-fried", base: A024G, facets: [F28.A07GS], note: "link or ground: two forms with no process in common; the base builds in Mincing" }
 
 # The families of cases the fixture covers, and the rules each tests.
 families:
