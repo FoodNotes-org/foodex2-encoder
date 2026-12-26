@@ -1,0 +1,306 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Catalogue } from "../src/catalogue.js";
+import {
+  applyProcessRules,
+  buildsInProcess,
+  canCarry,
+  COATING_PROCESSES,
+  decidingProcesses,
+  madeFrom,
+  type AppliedProcess,
+  type ProcessRuleName,
+} from "../src/encode/process-rule.js";
+import { catalogueLookup } from "../src/rules/catalogue-lookup.js";
+import { isTable22Process } from "../src/rules/processes.js";
+
+const cat = Catalogue.load();
+const lookup = catalogueLookup(cat);
+
+// Terms
+const PIG_FRESH_MEAT = "A01RG";
+const PIG_MINCED_MEAT = "A04AC";
+const MAMMALS_AND_BIRDS_MEAT = "A0EYH";
+const FRESH_RAW_SAUSAGES = "A024G";
+const PRESERVED_SAUSAGES = "A0EYP";
+const COOKED_SAUSAGES = "A025J";
+const FRANKFURTER = "A026C";
+const ALMONDS = "A014D";
+const CHOCOLATE_COATED_CONFECTIONERY = "A034R";
+const CANDIED_FRUITS = "A01PS";
+const CITRUS_FRUIT_PEEL = "A01QE";
+const CANNED_LEGUMES = "A01AZ";
+const LIMA_BEANS_DRY = "A013A";
+const CANNED_SPRATS = "A0FBY";
+const SMOKED_FISH = "A0EYS";
+const SPRAT = "A02DH";
+const STURGEON = "A029E";
+const MACKEREL = "A02CT";
+const SMOKED_MACKEREL = "A16EM";
+const SALTED_SEAFOOD = "A0EYX";
+const DRIED_SEAFOOD = "A0EYY";
+const SMOKED_SEAFOOD = "A0EYZ";
+const FERMENTED_FISH = "A16FA";
+const HEN_EGGS = "A031G";
+const BOILED_EGGS = "A032B";
+
+// Processes
+const MINCING = "A07KY";
+const GRINDING = "A07LA";
+const RAW = "A07HS";
+const STEWING = "A07GM";
+const COOKING = "A0BA1";
+const PAN_FRYING = "A07GS";
+const BOILING = "A07GL";
+const GRILLING = "A0EJY";
+const REHEATING = "A07HD";
+const SMOKING = "A07JV";
+const CANNING = "A0BYP";
+const SALTING = "A07JP";
+const DRYING = "A07KG";
+const FERMENTATION = "A0CQZ";
+const CANDYING = "A07JR";
+const CHOCOLATE_COATING = "A07HP";
+
+function decide(
+  terms: readonly string[],
+  applied: readonly AppliedProcess[]
+): { base: string[]; rules: ProcessRuleName[] } {
+  const result = applyProcessRules(
+    cat,
+    terms.map((code) => ({ code })),
+    applied
+  );
+  return { base: result.candidates.map((term) => term.code), rules: result.steps.map((step) => step.rule) };
+}
+
+test("every term and process used here exists", () => {
+  for (const code of [
+    PIG_FRESH_MEAT, PIG_MINCED_MEAT, MAMMALS_AND_BIRDS_MEAT, FRESH_RAW_SAUSAGES, PRESERVED_SAUSAGES,
+    COOKED_SAUSAGES, FRANKFURTER, ALMONDS, CHOCOLATE_COATED_CONFECTIONERY, CANDIED_FRUITS, CITRUS_FRUIT_PEEL,
+    CANNED_LEGUMES, LIMA_BEANS_DRY, CANNED_SPRATS, SMOKED_FISH, SPRAT, STURGEON, MACKEREL, SMOKED_MACKEREL,
+    SALTED_SEAFOOD, DRIED_SEAFOOD, SMOKED_SEAFOOD, FERMENTED_FISH, HEN_EGGS, BOILED_EGGS, MINCING, GRINDING, RAW,
+    STEWING, COOKING, PAN_FRYING, BOILING, GRILLING, REHEATING, SMOKING, CANNING, SALTING, DRYING, FERMENTATION,
+    CANDYING, CHOCOLATE_COATING,
+  ]) {
+    assert.ok(cat.term(code), `${code} missing`);
+  }
+});
+
+test("the coatings are Table 22 processes", () => {
+  assert.equal(COATING_PROCESSES.size, 6);
+  for (const code of COATING_PROCESSES) {
+    assert.ok(cat.term(code), `${code} missing`);
+    assert.ok(isTable22Process(lookup, code), `${code} not in Table 22`);
+  }
+});
+
+test("buildsInProcess: a built-in process covers the narrower ones under it", () => {
+  assert.equal(buildsInProcess(cat, FRANKFURTER, PAN_FRYING), true);
+  assert.equal(buildsInProcess(cat, PIG_MINCED_MEAT, MINCING), true);
+  assert.equal(buildsInProcess(cat, PIG_MINCED_MEAT, GRINDING), false);
+  assert.equal(buildsInProcess(cat, FRESH_RAW_SAUSAGES, COOKING), false);
+});
+
+test("madeFrom: the one source commodity, else the parent", () => {
+  assert.equal(madeFrom(cat, PIG_MINCED_MEAT), PIG_FRESH_MEAT);
+  assert.equal(madeFrom(cat, SMOKED_MACKEREL), MACKEREL);
+  assert.equal(madeFrom(cat, COOKED_SAUSAGES), PRESERVED_SAUSAGES);
+});
+
+test("canCarry: a process that makes a new food of the term cannot be added to it", () => {
+  assert.equal(canCarry(cat, PIG_FRESH_MEAT, MINCING, [MINCING]), false);
+  assert.equal(canCarry(cat, PIG_MINCED_MEAT, MINCING, [MINCING]), true);
+  assert.equal(canCarry(cat, PIG_FRESH_MEAT, GRINDING, [GRINDING]), true);
+  assert.equal(canCarry(cat, HEN_EGGS, BOILING, [BOILING]), false);
+});
+
+test("canCarry: Table 6 lets a canned term carry smoking, and not a smoked term canning", () => {
+  const stated = [SMOKING, CANNING];
+  assert.equal(canCarry(cat, CANNED_SPRATS, SMOKING, stated), true);
+  assert.equal(canCarry(cat, SMOKED_FISH, CANNING, stated), false);
+});
+
+test("decidingProcesses: a built-in Table 22 process decides only where it is an exception", () => {
+  assert.deepEqual(decidingProcesses(cat, PIG_MINCED_MEAT, [MINCING]), [MINCING]);
+  assert.deepEqual(decidingProcesses(cat, COOKED_SAUSAGES, [COOKING, PAN_FRYING]), []);
+  assert.deepEqual(decidingProcesses(cat, CHOCOLATE_COATED_CONFECTIONERY, [CHOCOLATE_COATING]), []);
+  assert.deepEqual(decidingProcesses(cat, SMOKED_MACKEREL, [SMOKING]), [SMOKING]);
+});
+
+test("no stated process: nothing is dropped", () => {
+  assert.deepEqual(decide([PIG_FRESH_MEAT, PIG_MINCED_MEAT], []), {
+    base: [PIG_FRESH_MEAT, PIG_MINCED_MEAT],
+    rules: [],
+  });
+});
+
+test("Pork, ground, raw: mincing makes a new food of pig meat", () => {
+  assert.deepEqual(
+    decide(
+      [PIG_MINCED_MEAT, PIG_FRESH_MEAT],
+      [
+        { code: MINCING, appliedTo: PIG_FRESH_MEAT },
+        { code: RAW, appliedTo: PIG_MINCED_MEAT },
+      ]
+    ),
+    { base: [PIG_MINCED_MEAT], rules: ["carry"] }
+  );
+});
+
+test("Pork, mince, stewed: stewing is a facet on the minced meat", () => {
+  assert.deepEqual(
+    decide(
+      [PIG_MINCED_MEAT, PIG_FRESH_MEAT],
+      [
+        { code: MINCING, appliedTo: PIG_FRESH_MEAT },
+        { code: STEWING, appliedTo: PIG_MINCED_MEAT },
+      ]
+    ),
+    { base: [PIG_MINCED_MEAT], rules: ["carry"] }
+  );
+});
+
+test("grinding is a facet on pig meat: the term it was applied to is the base", () => {
+  assert.deepEqual(decide([PIG_MINCED_MEAT, PIG_FRESH_MEAT], [{ code: GRINDING, appliedTo: PIG_FRESH_MEAT }]), {
+    base: [PIG_FRESH_MEAT],
+    rules: ["applied_to"],
+  });
+});
+
+test("no term can carry the process: nothing is dropped", () => {
+  assert.deepEqual(
+    decide([PIG_FRESH_MEAT, MAMMALS_AND_BIRDS_MEAT], [{ code: MINCING, appliedTo: PIG_FRESH_MEAT }]),
+    { base: [PIG_FRESH_MEAT, MAMMALS_AND_BIRDS_MEAT], rules: [] }
+  );
+});
+
+test("chorizo, cooked, pan-fried: cooking a fresh sausage at home leaves it a fresh sausage", () => {
+  assert.deepEqual(
+    decide(
+      [FRESH_RAW_SAUSAGES, PRESERVED_SAUSAGES, COOKED_SAUSAGES],
+      [
+        { code: COOKING, appliedTo: FRESH_RAW_SAUSAGES },
+        { code: PAN_FRYING, appliedTo: FRESH_RAW_SAUSAGES },
+      ]
+    ),
+    { base: [FRESH_RAW_SAUSAGES], rules: ["applied_to"] }
+  );
+});
+
+test("Frankfurter, pan-fried: the sausage as sold is the base", () => {
+  assert.deepEqual(
+    decide([FRESH_RAW_SAUSAGES, FRANKFURTER], [{ code: PAN_FRYING, appliedTo: FRANKFURTER }]),
+    { base: [FRANKFURTER], rules: ["applied_to"] }
+  );
+});
+
+test("Smoked mackerel, grilled: smoking makes the new food, grilling is a facet on it", () => {
+  assert.deepEqual(
+    decide(
+      [MACKEREL, SMOKED_MACKEREL],
+      [
+        { code: SMOKING, appliedTo: MACKEREL },
+        { code: GRILLING, appliedTo: SMOKED_MACKEREL },
+      ]
+    ),
+    { base: [SMOKED_MACKEREL], rules: ["carry"] }
+  );
+});
+
+test("smoked sturgeon: the smoked term over the fish", () => {
+  assert.deepEqual(decide([STURGEON, SMOKED_FISH], [{ code: SMOKING, appliedTo: STURGEON }]), {
+    base: [SMOKED_FISH],
+    rules: ["carry"],
+  });
+});
+
+test("hen egg, boiled: cooking an egg makes a new food (a Table 22 exception)", () => {
+  assert.deepEqual(decide([HEN_EGGS, BOILED_EGGS], [{ code: BOILING, appliedTo: null }]), {
+    base: [BOILED_EGGS],
+    rules: ["carry"],
+  });
+});
+
+test("butter beans, canned, re-heated: canning makes the new food", () => {
+  assert.deepEqual(
+    decide(
+      [LIMA_BEANS_DRY, CANNED_LEGUMES],
+      [
+        { code: CANNING, appliedTo: LIMA_BEANS_DRY },
+        { code: REHEATING, appliedTo: CANNED_LEGUMES },
+      ]
+    ),
+    { base: [CANNED_LEGUMES], rules: ["carry"] }
+  );
+});
+
+test("smoked sprats in a can: canned before smoked (Table 6)", () => {
+  assert.deepEqual(
+    decide(
+      [SPRAT, SMOKED_FISH, CANNED_SPRATS],
+      [
+        { code: SMOKING, appliedTo: SPRAT },
+        { code: CANNING, appliedTo: CANNED_SPRATS },
+      ]
+    ),
+    { base: [CANNED_SPRATS], rules: ["carry"] }
+  );
+});
+
+test("salted, dried seafood: salted before dried (Table 6): the dried term cannot carry the salting", () => {
+  assert.deepEqual(
+    decide(
+      [DRIED_SEAFOOD, SALTED_SEAFOOD],
+      [
+        { code: SALTING, appliedTo: null },
+        { code: DRYING, appliedTo: null },
+      ]
+    ),
+    { base: [SALTED_SEAFOOD], rules: ["carry"] }
+  );
+});
+
+test("fermented fish, smoked: both terms can carry both processes, fermented before smoked (Table 6)", () => {
+  assert.deepEqual(
+    decide(
+      [SMOKED_SEAFOOD, FERMENTED_FISH],
+      [
+        { code: FERMENTATION, appliedTo: null },
+        { code: SMOKING, appliedTo: FERMENTED_FISH },
+      ]
+    ),
+    { base: [FERMENTED_FISH], rules: ["table_6"] }
+  );
+});
+
+test("chocolate-coated almonds: the term that builds in the coating", () => {
+  assert.deepEqual(
+    decide([ALMONDS, CHOCOLATE_COATED_CONFECTIONERY], [{ code: CHOCOLATE_COATING, appliedTo: ALMONDS }]),
+    { base: [CHOCOLATE_COATED_CONFECTIONERY], rules: ["coating"] }
+  );
+});
+
+test("candied citrus peel, chocolate-coated: candying makes the new food, before the coating counts", () => {
+  assert.deepEqual(
+    decide(
+      [CITRUS_FRUIT_PEEL, CHOCOLATE_COATED_CONFECTIONERY, CANDIED_FRUITS],
+      [
+        { code: CANDYING, appliedTo: CITRUS_FRUIT_PEEL },
+        { code: CHOCOLATE_COATING, appliedTo: CANDIED_FRUITS },
+      ]
+    ),
+    { base: [CANDIED_FRUITS], rules: ["built_in"] }
+  );
+});
+
+test("each step records what it kept and dropped", () => {
+  const result = applyProcessRules(
+    cat,
+    [{ code: ALMONDS }, { code: CHOCOLATE_COATED_CONFECTIONERY }],
+    [{ code: CHOCOLATE_COATING, appliedTo: ALMONDS }]
+  );
+  assert.deepEqual(result.steps, [
+    { rule: "coating", kept: [CHOCOLATE_COATED_CONFECTIONERY], dropped: [ALMONDS] },
+  ]);
+});
