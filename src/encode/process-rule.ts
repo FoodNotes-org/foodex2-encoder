@@ -4,23 +4,28 @@
  * (rules/efsa-processes.yaml) and the catalogue's implied facets decide.
  *
  * Each stated process comes with the candidate it was applied to, when one
- * is: for "Pork, ground, raw", Mincing was applied to Pig fresh meat.
+ * is: for "Pork, ground, raw", Mincing was applied to Pig fresh meat. The
+ * tables then say what the process is for that food: it makes a new food of
+ * it, or it is a detail (a facet).
  *
  * In this order:
- * 1. Carry. A term stays when it can carry each stated process: the process is
- *    built into the term, or the tables do not make it a new food for that
- *    term, so it can be added as a facet, or the term builds in another stated
- *    process that Table 6 ranks higher. Mincing makes a new food of Pig fresh
- *    meat, so that term goes and Pig minced meat stays. When no term can carry
- *    them all, none is dropped.
+ * 1. Carry. A raw commodity term goes when the tables make a stated process a
+ *    new food of it and the term does not build that process in (business
+ *    rule BR19). Mincing makes a new food of Pig fresh meat, so that term
+ *    goes and Pig minced meat stays. A derivative or composite term can take
+ *    further processes (guidance 5.4.2). When every term would go, none is
+ *    dropped.
  * 2. Built in. A term that builds in a stated process is the base over terms
- *    that do not (guidance 5.4.2, 5.14.4), unless Table 22 lists the process
- *    as one that makes no new food. Table 22's exceptions count: they are
- *    judged for the food the term is made from.
+ *    that do not (guidance 5.4.2, 5.14.4), unless the tables class the
+ *    process as a facet on the food it was applied to. Pickling read from
+ *    "Piccalilly" was applied to Piccalilly pickle, where it is a facet, so
+ *    Pickled vegetables does not become the base. A process in no table
+ *    counts: the catalogue made a group for it. When the food the process
+ *    was applied to is not known, the process counts unless Table 22 lists
+ *    it; Table 22's exceptions are then judged for the food the term is made
+ *    from.
  * 3. Table 6. Among several such terms, Table 6's order decides (guidance
- *    3.1.3): fermented before smoked. Step 1 has already dropped a term for
- *    which the tables make the other process a new food, so this step decides
- *    only where they do not.
+ *    3.1.3): canned before smoked.
  * 4. Coating. When step 2 finds no term, a term that builds in a stated
  *    coating is the base: it is the specific group that guidance 3.1.9
  *    (Table 10) asks for before the coating is recorded as an ingredient.
@@ -31,10 +36,12 @@
 
 import { Catalogue, DEFAULT_HIERARCHY } from "../catalogue.js";
 import { catalogueLookup } from "../rules/catalogue-lookup.js";
+import { REPORTING_HIERARCHY } from "../rules/check.js";
 import { isTable22Process, judgeTreatment, treatmentPriority } from "../rules/processes.js";
 import type { TermLookup } from "../rules/types.js";
 
 const PROCESS_HIERARCHY = "process";
+const RAW_COMMODITY = "r";
 const PROCESS_FACET = "F28.";
 const SOURCE_FACET = "F27.";
 
@@ -100,32 +107,58 @@ export function madeFrom(cat: Catalogue, term: string): string {
 }
 
 /** Step 1 for one term and one stated process. */
-export function canCarry(cat: Catalogue, term: string, process: string, stated: readonly string[]): boolean {
-  const lookup = catalogueLookup(cat);
+export function canCarry(cat: Catalogue, term: string, process: string): boolean {
+  if (cat.term(term)?.termType !== RAW_COMMODITY) return true;
   if (buildsInProcess(cat, term, process)) return true;
-  if (judgeTreatment(lookup, process, term).kind !== "new_food") return true;
-  const rank = treatmentPriority(lookup, process);
-  if (rank === null) return false;
-  return stated.some((other) => {
-    const otherRank = treatmentPriority(lookup, other);
-    return other !== process && otherRank !== null && otherRank < rank && buildsInProcess(cat, term, other);
-  });
+  return judgeTreatment(catalogueLookup(cat), process, term).kind !== "new_food";
 }
 
-/** The built-in processes of a term that a stated process is, or falls under. */
-function builtInStated(cat: Catalogue, term: string, stated: readonly string[]): string[] {
+/**
+ * The food a stated process was applied to, when the tables can judge the
+ * process for it. Null when no term was named, when the tables' food groups
+ * cannot place the term (it is outside the reporting hierarchy), or when the
+ * term builds the process in, so that it is not the food before the process.
+ */
+export function foodBefore(cat: Catalogue, process: AppliedProcess): string | null {
+  const named = process.appliedTo;
+  if (named === null) return null;
+  if (catalogueLookup(cat).term(named)?.hierarchies[REPORTING_HIERARCHY] === undefined) return null;
+  return buildsInProcess(cat, named, process.code) ? null : named;
+}
+
+/**
+ * Step 2 for one term: its built-in processes that decide the base. A
+ * built-in process counts when a stated process is it, or falls under it.
+ * It decides unless the tables class that stated process as a facet on the
+ * food it was applied to. When that food is not known, it decides unless
+ * Table 22 lists it; Table 22's exceptions are then judged for the food the
+ * term is made from.
+ */
+export function decidingProcesses(cat: Catalogue, term: string, applied: readonly AppliedProcess[]): string[] {
+  const lookup = catalogueLookup(cat);
+  const builtIn = builtInProcesses(cat, term);
+  const deciding = new Set<string>();
+  for (const process of applied) {
+    const chain = processChain(lookup, process.code);
+    const food = foodBefore(cat, process);
+    for (const code of builtIn.filter((candidate) => chain.includes(candidate))) {
+      const decides =
+        food !== null
+          ? judgeTreatment(lookup, process.code, food).kind !== "facet"
+          : !isTable22Process(lookup, code) ||
+            judgeTreatment(lookup, code, madeFrom(cat, term)).kind === "new_food";
+      if (decides) deciding.add(code);
+    }
+  }
+  return builtIn.filter((code) => deciding.has(code));
+}
+
+/** Step 4 for one term: it builds in a coating that a stated process is, or falls under. */
+function buildsInStatedCoating(cat: Catalogue, term: string, stated: readonly string[]): boolean {
   const lookup = catalogueLookup(cat);
   const chains = stated.map((process) => processChain(lookup, process));
-  return builtInProcesses(cat, term).filter((builtIn) => chains.some((chain) => chain.includes(builtIn)));
-}
-
-/** Step 2 for one term: its built-in stated processes that decide the base. */
-export function decidingProcesses(cat: Catalogue, term: string, stated: readonly string[]): string[] {
-  const lookup = catalogueLookup(cat);
-  return builtInStated(cat, term, stated).filter(
-    (process) =>
-      !isTable22Process(lookup, process) ||
-      judgeTreatment(lookup, process, madeFrom(cat, term)).kind === "new_food"
+  return builtInProcesses(cat, term).some(
+    (builtIn) => COATING_PROCESSES.has(builtIn) && chains.some((chain) => chain.includes(builtIn))
   );
 }
 
@@ -153,10 +186,10 @@ export function applyProcessRules<T extends { code: string }>(
 
   narrow(
     "carry",
-    current.filter((term) => stated.every((process) => canCarry(cat, term.code, process, stated)))
+    current.filter((term) => stated.every((process) => canCarry(cat, term.code, process)))
   );
 
-  const deciding = new Map(current.map((term) => [term.code, decidingProcesses(cat, term.code, stated)]));
+  const deciding = new Map(current.map((term) => [term.code, decidingProcesses(cat, term.code, applied)]));
   const builtIn = current.filter((term) => deciding.get(term.code)!.length > 0);
   if (builtIn.length > 0) {
     narrow("built_in", builtIn);
@@ -172,9 +205,7 @@ export function applyProcessRules<T extends { code: string }>(
   } else {
     narrow(
       "coating",
-      current.filter((term) =>
-        builtInStated(cat, term.code, stated).some((process) => COATING_PROCESSES.has(process))
-      )
+      current.filter((term) => buildsInStatedCoating(cat, term.code, stated))
     );
   }
 

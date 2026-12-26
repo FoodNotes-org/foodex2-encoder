@@ -1,7 +1,7 @@
 {
   "_provenance": {
     "generated_by": "scripts/build-rules.ts",
-    "generated_at": "2026-12-23T16:17:19.368Z",
+    "generated_at": "2026-12-26T12:14:36.592Z",
     "sources": [
       "rules/cardinality.yaml",
       "rules/conflicts.yaml",
@@ -1036,9 +1036,11 @@
           "A07XJ",
           "A0BY3"
         ],
-        "alsoGroups": [],
+        "alsoGroups": [
+          "A01QE"
+        ],
         "efsaCode": null,
-        "note": null
+        "note": "Citrus fruit peel sits beside the validator's fruit groups, not under them. Guidance 5.13 codes candied citrus peel as Candied fruits (A01PS)."
       },
       {
         "code": "A07KG",

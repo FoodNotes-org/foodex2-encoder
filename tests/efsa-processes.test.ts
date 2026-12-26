@@ -89,6 +89,8 @@ const CASES: Array<[string, string, string, string]> = [
   ["A07HC", "A0D9J", "new_food", "toasted coffee beans"],
   ["A07LC", "A031G", "new_food", "egg out of its shell"],
   ["A07HP", "A014D", "facet", "chocolate-coated almonds: Table 22"],
+  ["A07JR", "A01QE", "new_food", "candied citrus peel: EFSA's own example (guidance 5.13)"],
+  ["A07KC", "A045Z", "facet", "pickling on Piccalilly pickle: the column names vegetables, not a relish"],
   ["A0C0G", "A000R", "judge", "gelling: EFSA's words only"],
   ["A07LK", "A001D", "unlisted", "parboiled rice: in no table"],
 ];

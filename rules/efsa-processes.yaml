@@ -29,7 +29,13 @@ new_food:
   - { code: A07KD, table: 4, process: Curing, applied_to: "Meat, milk", leads_to: "Sausages and other charcuterie products, cheese" }
   - { code: A0C6F, table: 4, process: Ripening, applied_to: "Meat, milk", leads_to: "Sausages and other charcuterie products, cheese" }
   - { code: A07JP, table: 4, process: Preserving by salt, applied_to: "Vegetables, meat, fish, seafood", leads_to: "Salt preserves" }
-  - { code: A07JQ, table: 4, process: Preserving by sugars, applied_to: "Fruit, chestnuts. Candying is included", leads_to: "Sugar preserves, candied materials and similar" }
+  - code: A07JQ
+    table: 4
+    process: Preserving by sugars
+    applied_to: "Fruit, chestnuts. Candying is included"
+    leads_to: "Sugar preserves, candied materials and similar"
+    also_groups: [A01QE]
+    note: Citrus fruit peel sits beside the validator's fruit groups, not under them. Guidance 5.13 codes candied citrus peel as Candied fruits (A01PS).
   - { code: A07KG, table: 4, process: Drying (dehydration), applied_to: "Meat, fish, seafood, milk, egg, vegetables, legumes, fruit. Spices and infusion materials are considered default", leads_to: "Dried food" }
   - { code: A07JT, table: 4, process: Marinating, applied_to: "Meat, fish, seafood", leads_to: "Marinated meat, fish or seafood" }
   - { code: A07KC, table: 4, process: Pickling, applied_to: Vegetables, leads_to: "Pickled vegetables" }
