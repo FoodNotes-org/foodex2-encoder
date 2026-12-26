@@ -5,16 +5,18 @@
  * Classify against the full input. Residuals also see that input.
  *
  * 1. One model pass: fit class per candidate (exact|broad|narrow|related|none).
- * 2. Exact and broad are both shelves. A term that contains another accepted
- *    shelf is dropped. Narrow, related, and none stay on the audit.
+ *    Beside it, one question per stated process: which candidate denotes the
+ *    food the process was applied to (applied-to.ts).
+ * 2. Exact and broad terms are shelves, and so is a term a stated process was
+ *    applied to. EFSA's process tables then say which of them can be the base
+ *    (process-rule.ts). A term that contains another shelf is dropped. Narrow,
+ *    related, and none stay on the audit.
  * 3. A generic group the named foods share is the base when the walk already
  *    accepted it: a same-nature mix. A strict majority is enough when every
  *    food outside that group is a minor addition.
- * 4. When more than one shelf remains, the model chooses the term that best
- *    describes the food. Stated process rules are shown beside the terms.
- *    Only when it gives no usable answer does fit, then detail level, then
- *    the deterministic tie-break decide. A process a term already carries
- *    does not decide.
+ * 4. When more than one shelf remains, the model chooses the term that names
+ *    most closely what type of food it is. Only when it gives no usable answer
+ *    does fit, then detail level, then the deterministic tie-break decide.
  * 5. pickKind / residual fit is the chosen term's class (exact|broad).
  */
 
@@ -22,8 +24,11 @@ import { Catalogue, DEFAULT_HIERARCHY } from "../catalogue.js";
 import { chatJson, defaultModel } from "../llm.js";
 import { contentTokens } from "../search/content-match.js";
 import { assessSelectClassify, pickProductKind } from "./select-classify.js";
+import { appliedProcesses } from "./applied-to.js";
+import type { StatedProcess } from "./base-compare.js";
 import { COMPOSITE_DISHES } from "./classify-ladder.js";
 import { catalogueSenses } from "./definition.js";
+import { applyProcessRules, type AppliedProcess, type ProcessRuleStep } from "./process-rule.js";
 import type {
   AuditEntry,
   BaseTermCandidate,
@@ -91,6 +96,8 @@ export interface SelectOptions {
   model?: string;
   /** English name of the country the description comes from. */
   country?: string | null;
+  /** The processes the description states, each with the words that state it. */
+  statedProcesses?: readonly StatedProcess[];
 }
 
 export interface SelectResult {
@@ -304,22 +311,50 @@ export function narrowestTerms(
   return pool.filter((c) => descendantsInSet(cat, c.code, codes).length === 0);
 }
 
+export interface Shelves {
+  /** The terms the base is chosen from. */
+  shelves: BaseTermCandidate[];
+  /**
+   * The fit class of each term, as the choice uses it: the membership pass's
+   * answer, and broad for a term a stated process was applied to that the
+   * pass did not accept. Such a term with the process as a facet describes
+   * the food, so the term contains it.
+   */
+  fits: Map<string, CandidateFit>;
+  /** Accepted hierarchy terms left out because another term was accepted too. */
+  hierarchyHeldBack: string[];
+  /** What each process rule that dropped a term kept and dropped. */
+  processSteps: ProcessRuleStep[];
+}
+
 /**
- * Exact and broad candidates, after a term that contains another of them is
- * dropped. Hierarchy terms already held back are left out.
+ * The shelves: exact and broad candidates and the candidates a stated process
+ * was applied to, without held-back hierarchy terms; then the terms that
+ * remain under the process rules; then without a term that contains another.
  */
 export function shelfCandidates(
   cat: Catalogue,
   pool: readonly BaseTermCandidate[],
-  byCode: Map<string, CandidateFit>,
-  heldBack: readonly string[]
-): BaseTermCandidate[] {
-  const held = new Set(heldBack);
-  const accepted = pool.filter((candidate) => {
-    const fit = byCode.get(candidate.code) ?? "none";
-    return (fit === "exact" || fit === "broad") && !held.has(candidate.code);
-  });
-  return narrowestTerms(cat, accepted);
+  byCode: ReadonlyMap<string, CandidateFit>,
+  applied: readonly AppliedProcess[] = []
+): Shelves {
+  const fits = new Map(byCode);
+  const isShelf = (code: string) => (SELECTABLE_FITS as CandidateFit[]).includes(fits.get(code) ?? "none");
+  const inPool = new Set(pool.map((candidate) => candidate.code));
+  for (const process of applied) {
+    const target = process.appliedTo;
+    if (target !== null && inPool.has(target) && !isShelf(target)) fits.set(target, "broad");
+  }
+  const hierarchyHeldBack = hierarchyTermsHeldBack(cat, fits, [...pool]);
+  const held = new Set(hierarchyHeldBack);
+  const accepted = pool.filter((candidate) => isShelf(candidate.code) && !held.has(candidate.code));
+  const ruled = applyProcessRules(cat, accepted, applied);
+  return {
+    shelves: narrowestTerms(cat, ruled.candidates),
+    fits,
+    hierarchyHeldBack,
+    processSteps: ruled.steps,
+  };
 }
 
 /** Prefer exact, else broad. Empty if neither present. */
@@ -461,9 +496,31 @@ export async function scoreTraversalCandidates(
     };
   }
 
-  const assessed = await assessSelectClassify(input, pool, options);
+  // The applied-to question reads the description in its country's food
+  // nomenclature. Without a country it is not asked and the process rules
+  // drop nothing.
+  const country = options.country?.trim() ?? "";
+  const stated = country === "" ? [] : (options.statedProcesses ?? []);
+  const [assessed, applied] = await Promise.all([
+    assessSelectClassify(input, pool, options),
+    appliedProcesses(input, country, stated, pool, options.model?.trim() || undefined),
+  ]);
   audit.push(...assessed.audit);
   const byCode = assessed.byCode;
+  if (applied.length > 0) {
+    audit.push({
+      step: "select_applied_to",
+      detail: {
+        processes: applied.map((process, index) => ({
+          code: process.code,
+          name: cat.term(process.code)?.name ?? process.code,
+          phrase: stated[index]?.phrase ?? null,
+          appliedTo: process.appliedTo,
+          appliedToName: process.appliedTo === null ? null : (cat.term(process.appliedTo)?.name ?? null),
+        })),
+      },
+    });
+  }
 
   const scores = new Map(
     pool.map((c) => {
@@ -472,8 +529,10 @@ export async function scoreTraversalCandidates(
     })
   );
 
-  const hierarchyHeldBack = hierarchyTermsHeldBack(cat, byCode, pool);
-  const shelves = shelfCandidates(cat, pool, byCode, hierarchyHeldBack);
+  const { shelves, fits, hierarchyHeldBack, processSteps } = shelfCandidates(cat, pool, byCode, applied);
+  if (processSteps.length > 0) {
+    audit.push({ step: "select_process_rules", detail: { steps: processSteps } });
+  }
   if (shelves.length === 0) {
     const scored = pool
       .map((candidate) =>
@@ -510,10 +569,10 @@ export async function scoreTraversalCandidates(
   let parentPickVia: "model" | "tie_break" | "narrowest" | "same_nature" | "over_composite" | null = null;
   let shelfPool: BaseTermCandidate[] | null = null;
   let minorFoods: string[] | undefined;
-  let winningFit: SelectFit = (byCode.get(shelves[0]!.code) ?? "broad") as SelectFit;
+  let winningFit: SelectFit = (fits.get(shelves[0]!.code) ?? "broad") as SelectFit;
 
   const sameNature =
-    sameNatureMayApply(cat, shelves, byCode)
+    sameNatureMayApply(cat, shelves, fits)
       ? sameNatureGroup(
           cat,
           input,
@@ -572,7 +631,7 @@ export async function scoreTraversalCandidates(
     maxScore = scores.get(candidate.code)!.score;
     shelfPool = shelves;
     parentPickVia = via;
-    winningFit = (byCode.get(candidate.code) ?? "broad") as SelectFit;
+    winningFit = (fits.get(candidate.code) ?? "broad") as SelectFit;
   }
 
   if (sameNaturePick !== null) {
@@ -589,7 +648,7 @@ export async function scoreTraversalCandidates(
     take(shelves[0]!, null);
   } else {
     shelfPool = shelves;
-    const kindShelves = foodShelvesOverComposite(cat, shelves, byCode);
+    const kindShelves = foodShelvesOverComposite(cat, shelves, fits);
     if (kindShelves.length < shelves.length) {
       audit.push({
         step: "select_over_composite",
@@ -624,7 +683,7 @@ export async function scoreTraversalCandidates(
       shortlist = ranked.filter((c) => shortlistCodes.has(c.code));
       maxScore = scores.get(top.code)!.score;
       parentPickVia = "tie_break";
-      winningFit = (byCode.get(shortlist[0]!.code) ?? "broad") as SelectFit;
+      winningFit = (fits.get(shortlist[0]!.code) ?? "broad") as SelectFit;
     }
   }
 

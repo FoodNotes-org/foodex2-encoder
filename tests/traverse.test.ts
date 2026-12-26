@@ -134,6 +134,13 @@ describe("entailedProperties", () => {
     );
   });
 
+  it("leaves out the legislative class of Courgettes and Duck fresh meat", () => {
+    for (const code of ["A00JR", "A01SR"]) {
+      assert.ok(cat.impliedFacets(code).some((facet) => facet.startsWith("F33.")), `${code} has no legislative class`);
+      assert.ok(!entailedProperties(cat, code).some((property) => /legislative/i.test(property.kind)), code);
+    }
+  });
+
   it("is empty when the term is unknown", () => {
     assert.deepEqual(entailedProperties(cat, "NOPE"), []);
   });
@@ -166,6 +173,8 @@ describe("classifySystemPrompt", () => {
     assert.equal(prompt.includes("skip the other"), false);
     assert.equal(prompt.includes("strict sense"), false);
     assert.equal(prompt.includes("`treatments`"), false);
+    assert.ok(prompt.includes(`${compare}\n\nFor each term, assign one match.`));
+    assert.equal(/\bprocess/i.test(prompt), false);
     assert.equal(prompt.includes("`parts`"), false);
   });
 

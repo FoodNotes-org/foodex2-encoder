@@ -289,6 +289,7 @@ export async function encodeBaseTerm(
     const selection = await scoreTraversalCandidates(input, candidates, {
       model: options.model,
       country,
+      statedProcesses: collected.named.processes,
     });
     audit.push(...selection.audit);
     const { pick, pickKind } = selection;

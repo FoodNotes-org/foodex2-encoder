@@ -214,7 +214,7 @@ describe("shelfCandidates", () => {
     ]);
     const pool = [fit("A03VJ", "Potatoes and meat meal", "exact"), fit("A00ZT", "Potatoes", "broad")];
     assert.deepEqual(
-      shelfCandidates(cat, pool, byCode, []).map((c) => c.code).sort(),
+      shelfCandidates(cat, pool, byCode).shelves.map((c) => c.code).sort(),
       ["A00ZT", "A03VJ"]
     );
   });
@@ -226,9 +226,69 @@ describe("shelfCandidates", () => {
     ]);
     const pool = [fit("A011N", "Fries (finger chips)", "broad"), fit("A0BYV", "French fries from cut potato", "exact")];
     assert.deepEqual(
-      shelfCandidates(cat, pool, byCode, []).map((c) => c.code),
+      shelfCandidates(cat, pool, byCode).shelves.map((c) => c.code),
       ["A0BYV"]
     );
+  });
+
+  it("leaves out an accepted hierarchy term when another term is accepted", () => {
+    const byCode = new Map<string, CandidateFit>([
+      ["A01QR", "broad"],
+      ["A01SR", "broad"],
+    ]);
+    const pool = [fit("A01QR", "Meat and meat products", "broad"), fit("A01SR", "Duck fresh meat", "broad")];
+    const result = shelfCandidates(cat, pool, byCode);
+    assert.deepEqual(result.shelves.map((c) => c.code), ["A01SR"]);
+    assert.deepEqual(result.hierarchyHeldBack, ["A01QR"]);
+  });
+
+  it("Duck, roasted: the term the roasting was applied to is a shelf, as broad, though rated related", () => {
+    const byCode = new Map<string, CandidateFit>([
+      ["A01QR", "broad"],
+      ["A01SR", "related"],
+    ]);
+    const pool = [fit("A01QR", "Meat and meat products", "broad"), fit("A01SR", "Duck fresh meat", "broad")];
+    const result = shelfCandidates(cat, pool, byCode, [{ code: "A07GY", appliedTo: "A01SR" }]);
+    assert.deepEqual(result.shelves.map((c) => c.code), ["A01SR"]);
+    assert.equal(result.fits.get("A01SR"), "broad");
+    assert.equal(byCode.get("A01SR"), "related");
+    assert.deepEqual(result.hierarchyHeldBack, ["A01QR"]);
+  });
+
+  it("Pork, ground, raw: mincing makes a new food, so the minced term is the only shelf", () => {
+    const byCode = new Map<string, CandidateFit>([
+      ["A04AC", "exact"],
+      ["A01RG", "broad"],
+    ]);
+    const pool = [fit("A04AC", "Pig minced meat", "exact"), fit("A01RG", "Pig fresh meat", "broad")];
+    const result = shelfCandidates(cat, pool, byCode, [
+      { code: "A07KY", appliedTo: "A01RG" },
+      { code: "A07HS", appliedTo: "A04AC" },
+    ]);
+    assert.deepEqual(result.shelves.map((c) => c.code), ["A04AC"]);
+    assert.deepEqual(result.processSteps, [{ rule: "carry", kept: ["A04AC"], dropped: ["A01RG"] }]);
+  });
+
+  it("chorizo, pan-fried: the fresh sausage the frying was applied to, over the accepted preserved one", () => {
+    const byCode = new Map<string, CandidateFit>([
+      ["A0EYP", "broad"],
+      ["A024G", "related"],
+    ]);
+    const pool = [
+      fit("A0EYP", "Preserved or partly preserved sausages", "broad"),
+      fit("A024G", "Fresh raw sausages", "broad"),
+    ];
+    const result = shelfCandidates(cat, pool, byCode, [{ code: "A07GS", appliedTo: "A024G" }]);
+    assert.deepEqual(result.shelves.map((c) => c.code), ["A024G"]);
+    assert.deepEqual(result.processSteps.map((step) => step.rule), ["applied_to"]);
+  });
+
+  it("a term outside the pool that a process was applied to is not a shelf", () => {
+    const byCode = new Map<string, CandidateFit>([["A01SR", "broad"]]);
+    const pool = [fit("A01SR", "Duck fresh meat", "broad")];
+    const result = shelfCandidates(cat, pool, byCode, [{ code: "A07GY", appliedTo: "A01RG" }]);
+    assert.deepEqual(result.shelves.map((c) => c.code), ["A01SR"]);
+    assert.equal(result.fits.has("A01RG"), false);
   });
 });
 
