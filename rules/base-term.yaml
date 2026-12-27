@@ -494,8 +494,14 @@ rules:
 
   - id: BT-17
     topic: Tie-break among hierarchy terms
-    status: proposed
-    decision_by: jorn
+    status: retired
+    retired: >-
+      Jorn, 2026-12-27. No case: in 707 saved choices over the reference foods a
+      term of another detail level was accepted beside the hierarchy terms each
+      time, so BT-10 set them aside. Where only hierarchy terms are accepted, one
+      that contains another goes, and among the rest EFSA's question decides, as
+      for any other terms (BT-01: what type of food is this). Counting building
+      facets is ours and would overrule that question.
     ours: true
     sources:
       - source: MTX 17.1 catalogue data
