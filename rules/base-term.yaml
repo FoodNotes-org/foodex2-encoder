@@ -496,8 +496,7 @@ rules:
 
   - id: BT-16
     topic: Composite groups, and other groups that carry a treatment that only transforms
-    status: proposed
-    decision_by: jorn
+    status: settled
     ours: true
     sources:
       - source: maintenance 2015, 3.4
@@ -518,9 +517,21 @@ rules:
       part of it (Cooked sausages, Risotto). A group of any type that carries a
       treatment that only transforms the food is chosen only when the food itself is
       that product by the group's scope note, never because it carries the treatment.
+    built: >-
+      A case of the process rule, with no function of its own. Closed with Jorn,
+      2026-12-27. The rule was written against a score: until 2026-12-26 a term got
+      points for carrying any treatment, so "cooked" drew a pan-fried fresh sausage to
+      Cooked sausages. The score is gone (BT-18). A process the tables class as a
+      facet leaves the food it was applied to as the base (BT-03;
+      src/encode/process-rule.ts), and the class question accepts a term by its scope
+      note. Tested in tests/process-rule.test.ts (the pan-fried chorizo, the pan-fried
+      Frankfurter). Of the 197 reference foods, 17 have a base term of this kind; no
+      saved encode chose such a term for the process it carries.
     why: >-
       Cooked sausages is scoped to sausages cooked during production, so it does not
       cover a sausage pan-fried in a kitchen. US ground chorizo is fresh and not cured.
+      The catalogue's notes say so: Cooked sausages holds "sausages cooked during the
+      production process", Fresh raw sausages are "intended to be cooked".
     families: [F2, F7]
     examples:
       - { input: "Sausage, pork, chorizo, link or ground, cooked, pan-fried", base: A024G, note: "fresh, not cured; pan-fried in the kitchen (Jorn, 2026-11-12)" }
