@@ -3,10 +3,13 @@
  * encodes, several runs per case, scored on the treatment judgements and the
  * base picked.
  *
- *   npm run base-eval [-- --runs 3 --concurrency 12 --only id,id --full]
+ *   npm run base-eval [-- --runs 3 --concurrency 12 --only id,id --full --stop 3]
  *
  * --full runs the whole encode, facets included, and also scores the process
  * and part facets of each code against the case's `facets`.
+ *
+ * --stop <usd> ends the run once the model spend passes that amount, or can
+ * no longer be told. Checked twice a second. No results are written then.
  *
  * Needs a configured model (see README Setup).
  * On a complete run of every case, writes eval/results/base-attributes.json,
@@ -30,7 +33,7 @@ import {
   type BaseAttributeFacts,
 } from "../src/eval/base-attributes.js";
 import { loadEnv } from "../src/env.js";
-import { defaultModel, isProviderInfraReason, withUsageScope } from "../src/llm.js";
+import { defaultModel, isProviderInfraReason, llmUsageTotals, withUsageScope } from "../src/llm.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CASES_PATH = join(ROOT, "eval", "base-attributes.yaml");
@@ -57,6 +60,28 @@ function positiveInt(argv: string[], flag: string, fallback: number): number {
   const n = Number(raw);
   if (!Number.isInteger(n) || n < 1) throw new Error(`${flag} needs a whole number of at least 1`);
   return n;
+}
+
+function positiveAmount(argv: string[], flag: string): number | null {
+  const raw = arg(argv, flag);
+  if (raw === undefined) return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) throw new Error(`${flag} needs an amount above 0`);
+  return n;
+}
+
+/** End the process once the model spend passes `stopUsd`, or can no longer be told. */
+function stopAtSpend(stopUsd: number): void {
+  setInterval(() => {
+    const spent = llmUsageTotals().costUsd;
+    if (spent !== null && spent <= stopUsd) return;
+    console.log(
+      spent === null
+        ? "Stopped: a model call came back without a price, so the spend cannot be told. No results written."
+        : `Stopped at $${spent.toFixed(2)}, above $${stopUsd.toFixed(2)}. No results written.`
+    );
+    process.exit(1);
+  }, 500).unref();
 }
 
 function gitState(): { commit: string | null; dirty: string[] } {
@@ -222,6 +247,7 @@ async function main(): Promise<void> {
   const concurrency = positiveInt(argv, "--concurrency", 12);
   const only = arg(argv, "--only")?.split(",").map((s) => s.trim());
   const full = argv.includes("--full");
+  const stopUsd = positiveAmount(argv, "--stop");
   const resultsPath = full ? FULL_RESULTS_PATH : RESULTS_PATH;
 
   const cat = Catalogue.load();
@@ -231,8 +257,9 @@ async function main(): Promise<void> {
   if (cases.length === 0) throw new Error("No cases selected");
   const model = defaultModel();
   console.log(
-    `Base attribute eval${full ? ", full encode" : ""} (${cases.length} cases × ${runs} runs, MTX v${cat.version}, model ${model})\n`
+    `Base attribute eval${full ? ", full encode" : ""} (${cases.length} cases × ${runs} runs, MTX v${cat.version}, model ${model}${stopUsd !== null ? `, stop at $${stopUsd.toFixed(2)}` : ""})\n`
   );
+  if (stopUsd !== null) stopAtSpend(stopUsd);
 
   const jobs = cases.flatMap((c) => Array.from({ length: runs }, (_, run) => ({ c, run })));
   const results = new Map<string, RunResult[]>(cases.map((c) => [c.id, []]));
