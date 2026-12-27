@@ -281,6 +281,22 @@ describe("shelfCandidates", () => {
     assert.deepEqual(result.processSteps.map((step) => step.rule), ["applied_to"]);
   });
 
+  it("Kabeljauw gekookt: boiling applied to Cod leaves Cod, atlantic, the accepted term inside it, as the shelf", () => {
+    const byCode = new Map<string, CandidateFit>([
+      ["A02BX", "broad"],
+      ["A029R", "broad"],
+      ["A02BV", "broad"],
+    ]);
+    const pool = [
+      fit("A02BX", "Cod, atlantic", "broad"),
+      fit("A029R", "Marine fish", "broad"),
+      fit("A02BV", "Cod", "broad"),
+    ];
+    const result = shelfCandidates(cat, pool, byCode, [{ code: "A07GL", appliedTo: "A02BV" }]);
+    assert.deepEqual(result.shelves.map((c) => c.code), ["A02BX"]);
+    assert.deepEqual(result.processSteps, [{ rule: "applied_to", kept: ["A02BX", "A02BV"], dropped: ["A029R"] }]);
+  });
+
   it("a term outside the pool that a process was applied to is not a shelf", () => {
     const byCode = new Map<string, CandidateFit>([["A01SR", "broad"]]);
     const pool = [fit("A01SR", "Duck fresh meat", "broad")];

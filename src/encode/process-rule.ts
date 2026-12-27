@@ -31,7 +31,10 @@
  *    (Table 10) asks for before the coating is recorded as an ingredient.
  * 5. Applied to. A term that a stated process was applied to is the base when
  *    the tables class that process as a facet on it: pan-frying on Fresh raw
- *    sausages.
+ *    sausages. A term inside that term stays with it when it builds in no
+ *    further process: it names the same food more precisely. Boiling applied
+ *    to Cod keeps Cod, atlantic; grinding applied to Pig fresh meat does not
+ *    keep Pig minced meat.
  */
 
 import { Catalogue, DEFAULT_HIERARCHY } from "../catalogue.js";
@@ -153,6 +156,24 @@ export function decidingProcesses(cat: Catalogue, term: string, applied: readonl
   return builtIn.filter((code) => deciding.has(code));
 }
 
+/**
+ * Step 5 for one term and one stated process: the term denotes the food the
+ * process was applied to, and the tables class the process as a facet on it.
+ * The term denotes that food when it is the term named, or a term inside the
+ * named one that builds in no process the named one lacks.
+ */
+export function isFoodAppliedTo(cat: Catalogue, term: string, process: AppliedProcess): boolean {
+  const named = process.appliedTo;
+  if (named === null) return false;
+  const lookup = catalogueLookup(cat);
+  const isFacetOn = (food: string) => judgeTreatment(lookup, process.code, food).kind === "facet";
+  if (!isFacetOn(named)) return false;
+  if (term === named) return true;
+  if (!cat.isAncestor(named, term, DEFAULT_HIERARCHY)) return false;
+  const builtIntoNamed = builtInProcesses(cat, named);
+  return builtInProcesses(cat, term).every((code) => builtIntoNamed.includes(code)) && isFacetOn(term);
+}
+
 /** Step 4 for one term: it builds in a coating that a stated process is, or falls under. */
 function buildsInStatedCoating(cat: Catalogue, term: string, stated: readonly string[]): boolean {
   const lookup = catalogueLookup(cat);
@@ -211,12 +232,7 @@ export function applyProcessRules<T extends { code: string }>(
 
   narrow(
     "applied_to",
-    current.filter((term) =>
-      applied.some(
-        (process) =>
-          process.appliedTo === term.code && judgeTreatment(lookup, process.code, term.code).kind === "facet"
-      )
-    )
+    current.filter((term) => applied.some((process) => isFoodAppliedTo(cat, term.code, process)))
   );
 
   return { candidates: current, steps };

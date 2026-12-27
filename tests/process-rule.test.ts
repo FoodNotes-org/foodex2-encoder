@@ -8,6 +8,7 @@ import {
   COATING_PROCESSES,
   decidingProcesses,
   foodBefore,
+  isFoodAppliedTo,
   madeFrom,
   type AppliedProcess,
   type ProcessRuleName,
@@ -53,6 +54,9 @@ const VEGETABLES_AND_VEGETABLE_PRODUCTS = "A00FJ";
 const VEGETABLE_JUICES = "A04PQ";
 const STOCKFISH = "A02JR";
 const DRIED_FISH = "A02JP";
+const COD = "A02BV";
+const COD_ATLANTIC = "A02BX";
+const MARINE_FISH = "A029R";
 
 // Processes
 const MINCING = "A07KY";
@@ -95,7 +99,7 @@ test("every term and process used here exists", () => {
     CANNED_LEGUMES, LIMA_BEANS_DRY, CANNED_SPRATS, SMOKED_FISH, SPRAT, STURGEON, MACKEREL, SMOKED_MACKEREL,
     SALTED_SEAFOOD, DRIED_SEAFOOD, SMOKED_SEAFOOD, FERMENTED_FISH, HEN_EGGS, BOILED_EGGS, FRUIT_COMPOTE_APPLE,
     PICCALILLY_PICKLE, PICKLES, PICKLED_VEGETABLES, CUCUMBERS, VEGETABLES_AND_VEGETABLE_PRODUCTS, VEGETABLE_JUICES,
-    STOCKFISH, DRIED_FISH, MINCING, GRINDING, RAW, STEWING, COOKING, PAN_FRYING, BOILING, GRILLING, REHEATING,
+    STOCKFISH, DRIED_FISH, COD, COD_ATLANTIC, MARINE_FISH, MINCING, GRINDING, RAW, STEWING, COOKING, PAN_FRYING, BOILING, GRILLING, REHEATING,
     SMOKING, CANNING, SALTING, DRYING, FERMENTATION, CANDYING, CHOCOLATE_COATING, MASHING, PICKLING, JUICING,
     SOAKING,
   ]) {
@@ -213,6 +217,24 @@ test("grinding is a facet on pig meat: the term it was applied to is the base", 
     base: [PIG_FRESH_MEAT],
     rules: ["applied_to"],
   });
+});
+
+test("Kabeljauw gekookt: boiling applied to Cod keeps Cod, atlantic, a term inside it", () => {
+  assert.deepEqual(
+    decide([COD_ATLANTIC, MARINE_FISH, DRIED_FISH, COD], [{ code: BOILING, appliedTo: COD }]),
+    { base: [COD_ATLANTIC, COD], rules: ["applied_to"] }
+  );
+});
+
+test("isFoodAppliedTo: the term named, and a term inside it that builds in no further process", () => {
+  const boiled = { code: BOILING, appliedTo: COD };
+  assert.equal(isFoodAppliedTo(cat, COD, boiled), true);
+  assert.equal(isFoodAppliedTo(cat, COD_ATLANTIC, boiled), true);
+  assert.equal(isFoodAppliedTo(cat, MARINE_FISH, boiled), false);
+  assert.equal(isFoodAppliedTo(cat, DRIED_FISH, boiled), false);
+  assert.equal(isFoodAppliedTo(cat, PIG_MINCED_MEAT, { code: GRINDING, appliedTo: PIG_FRESH_MEAT }), false);
+  assert.equal(isFoodAppliedTo(cat, COD_ATLANTIC, { code: BOILING, appliedTo: null }), false);
+  assert.equal(isFoodAppliedTo(cat, COD_ATLANTIC, { code: DRYING, appliedTo: COD }), false);
 });
 
 test("no term can carry the process: nothing is dropped", () => {
