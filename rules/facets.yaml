@@ -1,0 +1,321 @@
+# Facet rules: what a FoodEx2 code says beside its base term, in which facet, and
+# what it leaves out. The counterpart of base-term.yaml, which says how the base
+# term is chosen.
+#
+# DRAFT, 2026-12-27. Hand-maintained. Nothing reads this file. It gathers, in one
+# place, EFSA's rules and the decisions taken since November (D0 to D8 of the
+# reference round, the reference set's descriptor rules, BT-20). It does not yet
+# say what the code does: each rule is set against the existing functions in the
+# next step, as was done for the base-term rules.
+#
+# Left out on purpose: EFSA's advice to a human coder on which details are worth
+# recording ("only when it makes the difference", guidance 2015, 5.5 and Table
+# 25). The author of a description has already chosen what to say (FC-02).
+#
+# Source precedence, statuses, `ours`, `decision_by` and the source labels are
+# those of base-term.yaml. Read for this list: the 2015 guidance in full for
+# chapters 3.1 and 5; the maintenance reports of 2015 to 2025 by a search for
+# coding instructions on facets (one found: maintenance 2020, 3.8, in FC-18).
+
+rules:
+  # ── A. What a code may say ────────────────────────────────────────────────
+
+  - id: FC-01
+    topic: Where a descriptor may come from
+    status: settled
+    ours: true
+    sources:
+      - guidance 2015, 5.1.3. An added facet describes "a characteristic of a specific food item, making it slightly different from others within the same food group".
+      - BT-20 (base-term.yaml). What the name of a food adds.
+      - Jorn, 2026-11-30 (decision D1). Jorn, 2026-12-22 (nothing unstated). Jorn, 2026-12-27. Wording confirmed.
+    verdict: >-
+      A descriptor comes from one of three places. The words of the description.
+      The name of the food, when the catalogue has no term for it (BT-20). The
+      label, when the description names a branded product. The encoder adds
+      nothing else about the food, however likely.
+    note: >-
+      Replaces the reference set's rule 4 ("a descriptor the description does not
+      name may be added when it holds for this food"), which let in qualities read
+      into a food.
+    examples:
+      - "Chorizo, pan-fried: no 'Meat inside well done'. Nothing says how far it was cooked."
+      - "Boeuf bourguignon: beef and red wine, from the name (no term for it; coded from Meat stew)."
+
+  - id: FC-02
+    topic: What the description states is coded
+    status: settled
+    ours: true
+    sources:
+      - Jorn, 2026-11-30 (decision D1, rule 2). "The source named it for a reason; no judgement on whether it matters."
+      - Jorn, 2026-12-27. "If the food description (the coder's area of responsibility) has it, there must be a reason for it."
+    verdict: >-
+      Every attribute the description states gets a descriptor, unless a rule below
+      leaves it out. Whether the attribute matters is not weighed.
+    examples:
+      - "Goat milk, whole: 'whole' is coded."
+      - "Tuna, wild caught: Wild or gathered or hunted."
+
+  - id: FC-03
+    topic: Only by a descriptor that says what the words say
+    status: settled
+    ours: true
+    sources:
+      - Jorn, 2026-11-30 (decision D1, rule 2). Jorn, 2026-12-16 (a code as a set of statements).
+      - guidance 2015, 5.6.2, 5.6.5, 5.6.6. What cannot be coded is recorded in a text field.
+    verdict: >-
+      A stated attribute is coded by a descriptor that is true of the food in the
+      role of its facet. When no descriptor says it, the words go to free text. A
+      descriptor that says something else is never used in its place.
+    examples:
+      - "'Raw' pork is not 'Raw but intended to be eaten cooked'. The description says raw, no more."
+      - "'Zoet' (sweet) states a taste: Sweet / mild, not sugar as an ingredient."
+      - "Eagle egg: Whole eggs, with 'eagle' as free text. The catalogue has no eagle."
+
+  # ── B. Which facet ────────────────────────────────────────────────────────
+
+  - id: FC-04
+    topic: What a food is made from goes by the type of its base term
+    status: settled
+    ours: false
+    sources:
+      - guidance 2015, 3.1.5, Table 8. Raw commodity, Source (F01). Derivative, Source-commodities (F27). Composite, Ingredient (F04).
+      - guidance 2015, 3.1.5. The direct origin, not one further back.
+      - guidance 2015, 3.2.9, Table 20. EFSA business rules BR03 and BR12.
+    verdict: >-
+      A raw commodity names the plant or animal it comes from (F01). A derivative
+      names the raw commodity it is made from (F27). A composite names its
+      ingredients (F04). Always the direct origin. Code decides the facet from the
+      base term's type; it is not a judgement.
+    examples:
+      - "Kangaroo fat tissue: Mammals fat tissue, source Kangaroo (F01)."
+      - "Quinoa flour: Cereal and cereal-like flours, source commodity Quinoa grain (F27)."
+      - "White bread is made from wheat flour, not from wheat grain or the wheat plant."
+
+  - id: FC-05
+    topic: A small addition to a raw commodity or derivative
+    status: settled
+    ours: false
+    sources:
+      - guidance 2015, 3.1.9, Table 10. "Ingredients added in very small proportions, mostly for flavouring and/or decoration purposes."
+      - guidance 2015, 5.13. Flavourings and coatings; the coating is also a process.
+      - EFSA business rule BR12 (a warning on every such code).
+    verdict: >-
+      An ingredient added in a small amount for taste, decoration or as a coating
+      is an Ingredient (F04) on a raw commodity or derivative. It does not make the
+      food a composite. This is the only use of F04 there.
+    examples:
+      - "Candied citrus peel, chocolate-coated: Candied fruits, source commodity citrus peel, ingredient chocolate, process Chocolate coating."
+      - "Salted peanuts. Cheese with herbs."
+
+  - id: FC-06
+    topic: A mixture of foods of one kind
+    status: settled
+    ours: false
+    sources:
+      - guidance 2015, 3.1.10, Table 11; 5.7.1; 5.7.2; 5.12.
+      - Jorn, 2026-12-03 (decision D8). Mixing and Blending add nothing there.
+    verdict: >-
+      A mixture of foods of one kind is the general term for that kind, with each
+      food as a source commodity (F27), also when they are raw commodities. A
+      component of another kind in a negligible amount is an ingredient (F04). The
+      construction already says "mixed", so Mixing and Blending are left out.
+    examples:
+      - "Mixed leafy vegetables: Leafy vegetables with four source commodities."
+      - "Milk of goat, sheep and camel: Milk with three source commodities."
+
+  - id: FC-07
+    topic: The plant or animal behind a derivative
+    status: settled
+    ours: false
+    sources:
+      - guidance 2015, 5.6.4. The raw commodity has no term, the animal has.
+      - guidance 2015, 5.11. One source commodity whose exact animal or plant is known.
+      - EFSA business rule BR03; conflicts.yaml, applicability-BR03. Never on a composite.
+    verdict: >-
+      A Source (F01) on a derivative is allowed in two cases. The raw commodity it
+      is made from has no term, but its plant or animal has. Or the code names one
+      source commodity and the description names its exact plant or animal. Never
+      on a composite.
+    examples:
+      - "Dried kangaroo meat: Mammals or birds dried meat, source Kangaroo."
+      - "Smoked Adriatic sturgeon: Smoked fish, source commodity Sturgeon, source Adriatic sturgeon."
+
+  - id: FC-08
+    topic: The ingredients of a composite
+    status: settled
+    ours: false
+    sources:
+      - guidance 2015, 5.13. Characterising ingredients, not the recipe. A taste ingredient is reported as its raw commodity.
+      - guidance 2015, 5.14.5. A flavoured product names the food that gives the flavour.
+      - Jorn, 2026-12-21. "X or Y" takes the term that covers both (ours).
+    verdict: >-
+      A composite gets the ingredients the description states, and those its name
+      adds (BT-20): the ones that make it different from the rest of its group,
+      never the recipe. An ingredient used for taste is coded as its raw commodity,
+      also when it was added dried or prepared. A food named as a flavour is coded
+      as that food. Alternatives ("x or y") take the term that covers both.
+    examples:
+      - "Risotto with asparagus: Risotto, ingredient Asparagus. No rice, no butter."
+      - "Strawberry yoghurt: ingredient Strawberries."
+
+  - id: FC-09
+    topic: A cooking medium
+    status: settled
+    ours: true
+    sources:
+      - Jorn, 2026-12-01 (decision D4).
+      - guidance 2015, 3.1.9 and 5.13 (F04); 5.5, Table 25 (Surrounding-medium is for packaged food).
+    verdict: >-
+      What a food was cooked in is not coded itself. What it adds to the food is,
+      when the description names it. Salted or unsalted water gives With or Without
+      added salt. A named frying oil is a small addition (FC-05) on a raw commodity
+      or derivative. On a composite it is not coded.
+    examples:
+      - "Courgette, fried in corn oil: ingredient Maize oil."
+      - "Rissoles, fried in sunflower oil: no oil."
+
+  - id: FC-10
+    topic: Stated processes
+    status: settled
+    ours: false
+    sources:
+      - BT-01, BT-03, BT-19 (base-term.yaml). guidance 2015, Table 25, F28 Process.
+    verdict: >-
+      The base-term rules decide whether a stated process makes a new food. One
+      that does not is a Process descriptor (F28). Several may be stated.
+    examples:
+      - "Courgette, fried: Courgettes with Frying."
+
+  - id: FC-11
+    topic: Light, diet and zero
+    status: retired
+    ours: false
+    sources:
+      - guidance 2015, 5.8. Light (F10) is the standard descriptor. Low fat, Fat free, Skimmed, Sugar free, Low or reduced sugar, Without added sugar and the lactose descriptors "should not be reported without also using" Light. Given "to avoid a different use of these opportunities by the different coders".
+      - catalogue 17.1. The four base terms that build in Low fat or Skimmed also build in Light (Cow milk, skimmed).
+      - EFSA's checker and its data hold no rule on Light. The maintenance reports of 2015 to 2025 do not mention it.
+      - Jorn, 2026-12-27. No special treatment.
+    verdict: >-
+      No rule of its own. "Light", "diet" or "zero" in a description is Light, and
+      "low fat" is Low fat, by FC-02 and FC-03. Light is not added to a food whose
+      description says only low fat or sugar free. EFSA asks for it to keep human
+      coders alike. It would be a descriptor nothing states (FC-01), and for some
+      foods an untrue one: lactose-free yoghurt has no less energy.
+    note: >-
+      The cost: a search on Light finds Cow milk, skimmed, where the catalogue
+      builds it in, and not a skyr coded with Skimmed. The five gold rows with such
+      a descriptor and no Light stand.
+
+  - id: FC-12
+    topic: A physical state changed by a mechanical action
+    status: settled
+    ours: false
+    sources:
+      - guidance 2015, 5.9. "It is suggested that coders report both the treatment and the new physical state."
+      - BT-13 (base-term.yaml). The catalogue's own term for the changed food comes first.
+    verdict: >-
+      When cutting, mashing, stirring or the like changes the state of a food and
+      the catalogue has no term for the changed food, the code gets the process
+      and the new physical state.
+    examples:
+      - "Chicken breast, strips: Dicing and stripe-cutting (process) and Dices / sticks (physical state)."
+
+  - id: FC-13
+    topic: Facets of other domains
+    status: settled
+    ours: true
+    sources:
+      - guidance 2015, 5.5, Table 25 (specialised facets).
+      - Jorn, 2026-11-30 (decisions D0, D2, D6).
+    verdict: >-
+      Codes are for food consumption and composition data. Risky-ingredient (F25)
+      and the live-animal facets (F29 to F32) are not used. Intended-use (F24) only
+      when stated and it tells foods apart. Ready-to-eat goes in Qualitative-info
+      (F10).
+    examples:
+      - "Cooking gooseberries: intended use. Raw pork: none."
+
+  # ── C. Not twice, and not against the base term ───────────────────────────
+
+  - id: FC-14
+    topic: What the catalogue builds in is not repeated
+    status: settled
+    ours: true
+    sources:
+      - guidance 2015, 5.1.3. "Never report implicit facets in coded datasets."
+      - guidance 2015, 5.11, 5.12. A more detailed child of the implied descriptor is added.
+      - Jorn, 2026-12-16 (each facet answers its own question). Jorn, 2026-12-21 (a name or scope note does not count).
+      - EFSA business rule BR16; our own rules "repeats" and "broader than implied" (efsa-business-rules.md).
+    verdict: >-
+      A descriptor is left out when the catalogue builds the same or a more
+      specific one into the base term or into another descriptor of the code, or
+      when a more specific one of the same facet is already in the code. A more
+      specific descriptor than the built-in one stays. A name or scope note that
+      mentions it does not count. Descriptors of different facets never make each
+      other redundant.
+    examples:
+      - "Pig minced meat: no Mincing."
+      - "Flour of glutinous rice: Rice flour keeps the more specific source commodity."
+      - "Pepper, green: Green stays. The catalogue builds no colour into the term."
+      - "Candied peel keeps chocolate (F04) beside Chocolate coating (F28)."
+
+  - id: FC-15
+    topic: A descriptor that contradicts the base term
+    status: settled
+    ours: true
+    sources:
+      - Jorn, 2026-12-21. What the base term builds in is a statement of the code too.
+      - our own rule "contradicts an implied facet" (efsa-business-rules.md).
+    verdict: >-
+      A descriptor that contradicts what the base term builds in is never added.
+      The contradiction means the base term does not fit the food. The remedy is
+      the base term, not the facet.
+    examples:
+      - "Stewed pork is not Cured ham with Stewing."
+
+  - id: FC-16
+    topic: Raw
+    status: settled
+    ours: true
+    sources:
+      - Jorn, 2026-11-30 (decision D1, rule 1). Jorn, 2026-12-14. Jorn, 2026-12-27.
+    verdict: >-
+      "Raw, no heat treatment" is never added to a raw commodity, which is raw
+      already. On other foods "raw" describes the food as bought, before any
+      cooking in the kitchen, and is coded as stated.
+    examples:
+      - "Pork chop, raw: none. Bulgur, dry, raw: Raw, no heat treatment."
+
+  - id: FC-17
+    topic: One descriptor where the facet takes one
+    status: settled
+    ours: false
+    sources:
+      - guidance 2015, 3.2.9, Table 20. EFSA business rule BR25. cardinality.yaml.
+    verdict: >-
+      A facet that takes one descriptor gets one. Source-commodities takes several
+      only in a mixture (FC-06).
+
+  # ── D. The generic term ───────────────────────────────────────────────────
+
+  - id: FC-18
+    topic: Other and Unspecified (F26)
+    status: settled
+    ours: false
+    sources:
+      - maintenance 2020 (EFSA supporting publication 2021:EN-6507), 3.8. A food not listed is coded from the parent term with Source, Source-commodities or Ingredient by its type. "If the consumed/analysed food cannot be further specified with these three facets, the facet 'F26.A07XE – GENERIC TERM = Other' should be added."
+      - guidance 2015, 5.6 and 5.6.1 to 5.6.6. Older wording, Other on every food coded from its group. The 2020 wording is newer and wins. 5.6.2, an origin with no term goes to a text field.
+      - catalogue 17.1, scope notes. Other, "none of the more detailed items corresponded to the available information". Unspecified, "the information available did not allow to identify a more detailed item".
+      - guidance 2015, 3.1.7; 5.5, Table 25 (generic terms). Jorn, 2026-12-27, as recalled.
+    verdict: >-
+      Other: the food has no term of its own, and the code cannot say which food
+      it is with its source, source commodity or ingredient. The catalogue has
+      that origin only more broadly, or not at all. When those facets do say it,
+      no Other. A group named for what is not listed ("Other cucurbits") already
+      says it. Unspecified: the base term is a general group, above core and
+      extended level, with more detailed terms under it, and the description does
+      not say which. A code has one of the two at most; Other is decided first.
+    examples:
+      - "Bitterbal: Meat based dishes with beef and white sauce. The ingredients say which dish: no Other."
+      - "Eagle egg: Whole eggs with Other, and 'eagle' as free text."
+      - "Cheese, kind not stated: Unspecified. Vinegar, kind not stated: none. Vinegar is a core term."
