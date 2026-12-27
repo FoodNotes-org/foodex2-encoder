@@ -645,6 +645,67 @@ rules:
       - { input: "Frites voorgebakken diepvries onbereid", base: A0BYV, facets: [F28.A07GV], note: "voorgebakken on frozen fries commonly means pre-fried by immersion in oil" }
       - { input: "Sausage, pork, chorizo, link or ground, cooked, pan-fried", base: A024G, facets: [F28.A07GS], note: "link or ground: two forms with no process in common; the base builds in Mincing" }
 
+  - id: BT-20
+    topic: What the name of a food adds
+    status: settled
+    ours: true
+    sources:
+      - source: guidance 2015, 3.1.6
+        says: >-
+          A food group is built in the sequence "'type of food' → 'from what' →
+          'which other treatments make the difference'". The implicit facets "are
+          descriptors of the information implicated by the definition of a food
+          group".
+      - source: guidance 2015, 3.1.5, Table 8
+        says: >-
+          "From what" has one facet for each type of food: source for a raw
+          commodity, source-commodities for a derivative, ingredients for a
+          composite. "The same logic must be applied when describing, from generic
+          groups, those food groups not included in the food list."
+      - source: guidance 2015, 5.13
+        says: >-
+          On a composite the ingredient facet holds the characterising ingredients,
+          "those ingredients that, within a composite food group, make this food
+          product different from the others". It is "not intended to provide the
+          full qualitative recipe"; "only one or a few descriptors are expected".
+      - source: guidance 2015, 5.6.6
+        says: >-
+          For a composite without a group: the right branch, a base term that is
+          conceptually similar, and the characterising ingredients.
+      - source: guidance 2015, Table 25, F28 Process
+        says: >-
+          "Only the treatments 'making the difference' have to be mentioned".
+      - source: Jorn, 2026-12-27
+        says: Wording confirmed.
+    verdict: >-
+      When the catalogue has a term for the named food, the name adds nothing: the
+      term carries what the name means. When it has none, the food is coded from the
+      group it belongs to, and the name adds what a term for that food would build
+      in: what it is made from, by the facet for its type of food, and then the
+      processes that set it apart from the rest of the group. Nothing the group
+      already carries, and no recipe.
+    why: >-
+      EFSA builds each term from its type, its origin and the treatments that make
+      the difference, and asks for the same when a food is not in the list. BT-19 is
+      the first case: how a named food is made comes with its term. The reference
+      set's rule "code what the description names, in its words or by the meaning of
+      a dish or product name" is the second. A name moves no base term: the class
+      question says what type of food it is, and the name's meaning follows as
+      facets.
+    built: >-
+      Not built as written, 2026-12-27. The default decides by the type of the base
+      term, not by whether the food has its own term: a composite base whose name is
+      not the whole description is read as a dish (assignDishRoute in
+      src/encode/residuals.ts), with descriptors recalled from every facet list and
+      no use of the phrases. Other foods get from their name only what they are made
+      from. The switched-off one-route code (askDefiningContents) asks one question
+      on the name when the base is not an exact fit, for ingredients and processes;
+      it offers ingredients for every type of food and has no end-to-end test.
+    examples:
+      - { input: "Pork, mince, stewed", base: A04AC, note: "Pig minced meat carries Mincing; the name adds nothing" }
+      - { input: "Bitterbal bereid in oven", base: A03VV, facets: [F04.A01QV, F04.A0F1N, F28.A07HK, F28.A07GX], note: "no term for a bitterbal: a meat dish, its ragout as beef and white sauce, and its crumb coat; Baking is stated" }
+      - { input: "Rissoles, vegetable, fried in sunflower oil", base: A03XX, facets: [F28.A07HK, F28.A07GR], note: "no term for rissoles: Breading sets them apart from other vegetable dishes; Frying is stated" }
+
 # The families of cases the fixture covers, and the rules each tests.
 families:
   - { id: F1, name: "A treatment creates a new food, so its group is the base", rules: [BT-01, BT-02, BT-04, BT-07, BT-14] }
