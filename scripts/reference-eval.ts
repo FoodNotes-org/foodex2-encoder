@@ -5,7 +5,9 @@
  *
  * Each food is scored against the set's code (the proposed code, else the
  * published one) on the base term and on the full code, facets included, and
- * against the source's own code where it published one.
+ * against the source's own code where it published one. The report also
+ * lists the codes in which EFSA's business rules find something they do not
+ * find in the set's code.
  * Needs a configured model (see README Setup). A complete run over the whole
  * set writes eval/results/reference-set.json, or
  * reference-set-one-route.json with `--one-route` (dishes read as phrases too,
@@ -18,7 +20,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Catalogue } from "../src/catalogue.js";
-import { evaluateReferenceFood, type CodeComparison, type ReferenceCaseResult } from "../src/eval/reference.js";
+import {
+  evaluateReferenceFood,
+  findingReport,
+  type CodeComparison,
+  type ReferenceCaseResult,
+} from "../src/eval/reference.js";
 import { loadReferenceSet, REFERENCE_SET_DIR, type ReferenceFood } from "../src/eval/reference-set.js";
 import { loadEnv } from "../src/env.js";
 import { defaultModel } from "../src/llm.js";
@@ -152,6 +159,7 @@ function writeResults(results: ReferenceCaseResult[], model: string, mtxVersion:
       scored: scored.length,
       base_pass: scored.filter((r) => r.vsCode?.base === true).length,
       full_pass: scored.filter((r) => r.vsCode?.full === true).length,
+      codes_with_own_finding: scored.filter((r) => r.findings.some((f) => !f.inExpected)).length,
       total_cost_usd: Number(
         results.reduce((a, r) => a + (r.usage.costUsd ?? 0), 0).toFixed(4)
       ),
@@ -168,6 +176,12 @@ function writeResults(results: ReferenceCaseResult[], model: string, mtxVersion:
       free_text: r.freeText,
       vs_code: comparison(r.vsCode),
       vs_published: comparison(r.vsPublished),
+      findings: r.findings.map((f) => ({
+        severity: f.severity,
+        rule: f.rule,
+        terms: f.terms,
+        in_expected: f.inExpected,
+      })),
       infra: r.infra,
       reason: r.reason ?? null,
       ms: r.elapsedMs,
@@ -219,6 +233,12 @@ async function main(): Promise<void> {
 
   console.log("");
   printMisses(results);
+  console.log(RULE);
+  const report = findingReport(
+    results.map((r) => ({ id: r.food.id, description: r.food.description, code: r.code, findings: r.findings })),
+    (code) => cat.term(code)?.name ?? code
+  );
+  for (const line of report) console.log(line);
   summarize(results);
   if (stoppedForInfra) console.log("Stopped early after a provider infrastructure error.");
   else if (foods.length === all.length) writeResults(results, model, cat.version, routeName(args));

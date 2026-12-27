@@ -19,19 +19,21 @@ export function checkFinishedCode(cat: Catalogue, code: string): Finding[] {
   return checkCode(code, catalogueLookup(cat)).findings;
 }
 
+const STEP = "code_check";
+
+/** A finding as the audit records it. */
+export type RecordedFinding = Pick<Finding, "severity" | "rule" | "by" | "message" | "terms">;
+
 /** The audit entry for the check: each finding with its rule, its wording and the terms it is about. */
 export function codeCheckEntry(cat: Catalogue, code: string): AuditEntry {
-  return {
-    step: "code_check",
-    detail: {
-      code,
-      findings: checkFinishedCode(cat, code).map(({ severity, rule, by, message, terms }) => ({
-        severity,
-        rule,
-        by,
-        message,
-        terms,
-      })),
-    },
-  };
+  const findings: RecordedFinding[] = checkFinishedCode(cat, code).map(
+    ({ severity, rule, by, message, terms }) => ({ severity, rule, by, message, terms })
+  );
+  return { step: STEP, detail: { code, findings } };
+}
+
+/** The findings an encode recorded for its code; empty when it recorded none or gave no code. */
+export function recordedFindings(audit: readonly AuditEntry[]): RecordedFinding[] {
+  const entry = audit.findLast((e) => e.step === STEP);
+  return entry === undefined ? [] : (entry.detail.findings as RecordedFinding[]);
 }
