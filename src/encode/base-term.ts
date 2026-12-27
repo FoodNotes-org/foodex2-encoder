@@ -8,6 +8,9 @@
  * Beside the search the description is split into phrases and each phrase is
  * asked, once, whether it states a process and which catalogue process that
  * is: the selection and the residuals use the answer.
+ *
+ * The finished code is checked against EFSA's business rules, and what they
+ * find is recorded in the audit (code-check.ts).
  */
 
 import { Catalogue } from "../catalogue.js";
@@ -26,6 +29,7 @@ import {
   type PhraseProcesses,
 } from "./phrases.js";
 import { assignResiduals, isDishKind } from "./residuals.js";
+import { codeCheckEntry } from "./code-check.js";
 import { configuredLabelLookup, type LabelLookupService } from "../label/config.js";
 import type { LabelLookup } from "../label/lookup.js";
 import { isCompositeFood, scoreTraversalCandidates } from "./select.js";
@@ -145,6 +149,12 @@ async function leftoverSlots(
   return [...phrases];
 }
 
+/** A finished result, with what EFSA's checks find in its code recorded in the audit. */
+function checked<T extends { code: string; audit: AuditEntry[] }>(result: T): T {
+  result.audit.push(codeCheckEntry(Catalogue.load(), result.code));
+  return result;
+}
+
 /** The facets from the phrases of `split`; a null `split` gives the base term alone. */
 async function withFacets(
   input: string,
@@ -156,12 +166,12 @@ async function withFacets(
   minorFoods?: string[]
 ): Promise<EncodeResult> {
   if (split === null) {
-    return {
+    return checked({
       ...base,
       facets: [],
       freeText: null,
       code: formatFoodEx2Code(base.baseTerm.code, []),
-    };
+    });
   }
 
   try {
@@ -188,24 +198,24 @@ async function withFacets(
         audit: base.audit,
       };
     }
-    return {
+    return checked({
       ...base,
       facets: assigned.facets,
       freeText: assigned.freeText,
       code: assigned.code,
-    };
+    });
   } catch (err: unknown) {
     if (err instanceof LlmError) {
       return rejectFromError(err, base.audit);
     }
     const message = err instanceof Error ? err.message : String(err);
     base.audit.push({ step: "residuals_error", detail: { message } });
-    return {
+    return checked({
       ...base,
       facets: [],
       freeText: null,
       code: formatFoodEx2Code(base.baseTerm.code, []),
-    };
+    });
   }
 }
 
