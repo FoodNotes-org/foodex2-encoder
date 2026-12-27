@@ -192,8 +192,9 @@ rules:
       A term that is not reportable in the exposure hierarchy is never a base
       candidate.
     why: >-
-      The catalogue already records EFSA's decision for the three terms it named. The
-      walk does not apply the flag today, so these terms can be chosen.
+      The catalogue already records EFSA's decision for the three terms it named. Both
+      ways to a base term leave such terms out: the search for identical wording
+      (isBaseCandidate) and the walk (reportableCandidates).
     families: [F2, F7]
     examples:
       - { input: "Rice grain, parboiled", base: A001D, facets: [F28.A07LK], note: "A003E is not reportable" }

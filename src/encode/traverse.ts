@@ -429,6 +429,23 @@ function toCandidateRefs(cat: Catalogue, raw: RawCandidate[]): BaseTermCandidate
   return [...byCode.values()];
 }
 
+/**
+ * The collected terms that can be a base term: those reportable in the
+ * exposure hierarchy (rules/base-term.yaml, BT-05). EFSA withdrew the others
+ * from reporting, such as Potato boiled, which is coded as Potatoes with
+ * Boiling (maintenance 2015, 3.4).
+ */
+export function reportableCandidates(
+  cat: Catalogue,
+  collected: readonly BaseTermCandidate[]
+): { candidates: BaseTermCandidate[]; notReportable: string[] } {
+  const reportable = (candidate: BaseTermCandidate) => cat.isReportable(candidate.code, DEFAULT_HIERARCHY);
+  return {
+    candidates: collected.filter(reportable),
+    notReportable: collected.filter((candidate) => !reportable(candidate)).map((candidate) => candidate.code),
+  };
+}
+
 /** One pool from walks over different texts of the same description. */
 export function mergeTraversalPools(
   collections: readonly TraverseCollectResult[]
@@ -735,11 +752,7 @@ export async function collectTraversalCandidates(
     state
   );
 
-  const collectedRefs = toCandidateRefs(cat, state.collected);
-  const candidates = collectedRefs.filter((c) => cat.isReportable(c.code, DEFAULT_HIERARCHY));
-  const notReportable = collectedRefs
-    .filter((c) => !cat.isReportable(c.code, DEFAULT_HIERARCHY))
-    .map((c) => c.code);
+  const { candidates, notReportable } = reportableCandidates(cat, toCandidateRefs(cat, state.collected));
   audit.push({
     step: "traversal_collect",
     detail: {
