@@ -65,8 +65,7 @@ ladder:
 rules:
   - id: BT-01
     topic: Order of reading a description
-    status: proposed
-    decision_by: engineering
+    status: settled
     ours: true
     sources:
       - source: guidance 2015, 3.1.6, Table 9
@@ -96,6 +95,15 @@ rules:
       refuse Chicken fresh meat for stir-fried chicken strips. EFSA codes that food as
       the raw commodity with the process as a facet (BT-03), so the term the process
       was applied to has to be a candidate.
+    tested: >-
+      Settled with Jorn, 2026-12-27. The order is code (tests/select.test.ts,
+      tests/process-rule.test.ts). The two model questions on 51 saved encodes of 44
+      reference foods (2026-12-26): the class question accepted the reference base
+      term in 18 of 21 counted encodes; of the three, one is the minor-addition rule's
+      job, one needs the product's label, and one is a miss (a tomato-vegetable
+      juice, one run). Where the class question refused the term a process was
+      applied to (5 encodes), that term was the base each time. The final pick chose
+      the reference base in 6 of 7; the one was fixed by our wording for A04MN.
     families: [F1, F3, F4]
 
   - id: BT-02
@@ -405,8 +413,7 @@ rules:
 
   - id: BT-14
     topic: Checks after coding
-    status: proposed
-    decision_by: engineering
+    status: settled
     ours: true
     sources:
       - source: guidance 2015, 5.14.4, Table 26
@@ -420,12 +427,16 @@ rules:
           derivative.
     verdict: >-
       Run both as checks on the result, not as part of choosing the base. A hit
-      re-asks the base question once and otherwise leaves a note.
+      leaves a note and does not change the result.
     built: >-
-      2026-12-27, the note: the finished code is checked against EFSA's business
-      rules (BR19 is Table 26's check) and what they find is recorded in the audit
-      (src/encode/code-check.ts). Asking the base question again is not built: one
-      hit in 197 saved codes.
+      2026-12-27: the finished code is checked against EFSA's business rules (BR19
+      is Table 26's check) and what they find is recorded in the audit
+      (src/encode/code-check.ts) and listed in the reference report
+      (src/eval/reference.ts). Tested in tests/code-check.test.ts and
+      tests/reference-eval.test.ts. Settled with Jorn, 2026-12-27: the base question
+      is not asked again on a hit (one hit in 197 saved codes). The checks were
+      written for a human coder's habits; a hit points to a function that did its
+      own job wrongly, and the remedy is there.
     why: EFSA suggests them as quality checks on a set of codes.
     families: [F1, F8]
 
