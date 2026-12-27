@@ -9,7 +9,6 @@ import { Catalogue } from "../src/catalogue.js";
 import {
   acceptF04Descriptor,
   alignsComponentToFoodTerm,
-  asUnsorted,
   bareFortifiedFacet,
   buildClosedPickPool,
   cleanupFacets,
@@ -19,28 +18,20 @@ import {
   dropIncludedDescriptors,
   narrowerThanImplied,
   decideF26,
-  facetDimensionCodeForTerm,
   facetDimensions,
   findDishSpan,
   headerForFacetDimension,
   isCategoryMember,
   memberTermTypes,
   originRolesForBaseType,
-  settleOriginCandidates,
   matchOriginEntry,
   limitFacetSelection,
   parsePhrasePresence,
   sharedGroups,
   sharedGroupsRead,
   parseFortification,
-  parseAttributeSlots,
-  parseGapOmitted,
-  parseGapProperties,
-  systemAttributeSlots,
   systemDefiningContents,
   definingLists,
-  phraseCoveredByFortification,
-  dropFortificationRestatements,
   isRemainderName,
   type F26Evidence,
   parseOriginRole,
@@ -51,11 +42,8 @@ import {
   saidByBase,
   recallIngredF04,
   siblingChildrenForF26,
-  parseFoodName,
   genusScope,
   parseDefiningContents,
-  parseDifferentiae,
-  parseOriginAnswer,
   parseRawCommodity,
   parseNaturalSource,
   originCoversPhrase,
@@ -65,9 +53,7 @@ import {
   sourceSearchedAsCommodity,
   systemRawCommodity,
   systemNaturalSource,
-  systemDifferentiae,
   wordsWithin,
-  type FortificationClaim,
 } from "../src/encode/residuals.js";
 import { parseAdds, systemDescriptorAdds } from "../src/encode/dish-route.js";
 import type { FacetDescriptorRef } from "../src/encode/types.js";
@@ -329,110 +315,6 @@ describe("orAlternatives", () => {
   });
 });
 
-describe("parseGapProperties", () => {
-  it("reads kind-tagged objects", () => {
-    assert.deepEqual(
-      parseGapProperties({
-        properties: [
-          { phrase: "chocolate flavour", kind: "ingredient" },
-          { phrase: "dried", kind: "process" },
-        ],
-      }),
-      [
-        { phrase: "chocolate flavour", kind: "ingredient" },
-        { phrase: "dried", kind: "process" },
-      ]
-    );
-  });
-
-  it("reads relation kinds with a lookup name, omitting a name equal to the phrase", () => {
-    assert.deepEqual(
-      parseGapProperties({
-        properties: [
-          { phrase: "salted", kind: "added", name: "salt" },
-          { phrase: "chocolate-coated", kind: "process", name: "chocolate coating" },
-          { phrase: "smoking", kind: "process", name: "smoking" },
-          { phrase: "citrus peel", kind: "made_from" },
-        ],
-      }),
-      [
-        { phrase: "salted", kind: "added", name: "salt" },
-        { phrase: "chocolate-coated", kind: "process", name: "chocolate coating" },
-        { phrase: "smoking", kind: "process" },
-        { phrase: "citrus peel", kind: "made_from" },
-      ]
-    );
-  });
-
-  it("falls back bare strings and unknown kinds to other", () => {
-    assert.deepEqual(parseGapProperties({ properties: ["cocoa", { phrase: "x", kind: "weird" }] }), [
-      { phrase: "cocoa", kind: "other" },
-      { phrase: "x", kind: "other" },
-    ]);
-  });
-});
-
-describe("parseAttributeSlots", () => {
-  it("keeps each attribute phrase and the omissions", () => {
-    assert.deepEqual(
-      parseAttributeSlots({
-        attributes: [{ phrase: "fried in oil" }, { phrase: "fried in oil" }, "frozen"],
-        omitted: [{ phrase: "potatoes", reason: "the food itself" }],
-      }),
-      {
-        attributes: ["fried in oil", "frozen"],
-        omitted: [{ phrase: "potatoes", reason: "the food itself" }],
-      }
-    );
-  });
-
-  it("states that a qualification stays inside its attribute", () => {
-    const prompt = systemAttributeSlots(false);
-    assert.match(prompt, /A detail that qualifies an attribute is part of that attribute/);
-    assert.match(prompt, /fried in oil/);
-  });
-});
-
-describe("asUnsorted", () => {
-  it("leaves category members for free text and sends the rest to the facet picker", () => {
-    assert.deepEqual(
-      asUnsorted([
-        { phrase: "in sunflower oil", kind: "other", name: "sunflower oil" },
-        { phrase: "lentils", kind: "member" },
-      ]),
-      [
-        { phrase: "in sunflower oil", kind: "unsorted", name: "sunflower oil" },
-        { phrase: "lentils", kind: "member" },
-      ]
-    );
-  });
-});
-
-describe("parseGapOmitted", () => {
-  it("reads phrase+reason and bare strings", () => {
-    assert.deepEqual(
-      parseGapOmitted({
-        omitted: [
-          { phrase: "mixed", reason: "implied by listing the nuts" },
-          "assortment",
-          { phrase: "  ", reason: "empty" },
-          { phrase: "plain", reason: "  " },
-        ],
-      }),
-      [
-        { phrase: "mixed", reason: "implied by listing the nuts" },
-        { phrase: "assortment", reason: null },
-        { phrase: "plain", reason: null },
-      ]
-    );
-  });
-
-  it("returns empty when absent", () => {
-    assert.deepEqual(parseGapOmitted({ properties: [] }), []);
-    assert.deepEqual(parseGapOmitted(null), []);
-  });
-});
-
 describe("parseFortification", () => {
   it("reads null as none", () => {
     assert.deepEqual(parseFortification({ fortification: null }), { status: "none" });
@@ -549,28 +431,6 @@ describe("derivative commodity question", () => {
   });
 });
 
-describe("parseFoodName", () => {
-  it("keeps a name found in the description", () => {
-    assert.equal(parseFoodName({ name: "breakfast cereal" }, "fortified breakfast cereal"), "breakfast cereal");
-    assert.equal(parseFoodName({ name: " Tuna " }, "tuna in brine, canned"), "Tuna");
-  });
-
-  it("rejects a name not in the description, empty or malformed", () => {
-    assert.equal(parseFoodName({ name: "cereal flakes" }, "fortified breakfast cereal"), null);
-    assert.equal(parseFoodName({ name: "" }, "tuna"), null);
-    assert.equal(parseFoodName({ name: 3 }, "tuna"), null);
-    assert.equal(parseFoodName(null, "tuna"), null);
-  });
-});
-
-describe("parseDifferentiae", () => {
-  it("reads trimmed phrases and drops anything else", () => {
-    assert.deepEqual(parseDifferentiae({ differentiae: [" Sweet ", "", 3, "Raw"] }), ["Sweet", "Raw"]);
-    assert.deepEqual(parseDifferentiae({ differentiae: "Sweet" }), []);
-    assert.deepEqual(parseDifferentiae(null), []);
-  });
-});
-
 describe("parseDefiningContents", () => {
   it("keeps only candidates that pass all four tests", () => {
     const pass = { defining: true, distinguishing: true, unstated: true, single: true };
@@ -609,76 +469,6 @@ describe("genusScope", () => {
     );
     assert.equal(genusScope("The group includes soy sauce."), "The group includes soy sauce.");
     assert.equal(genusScope(undefined), "");
-  });
-});
-
-describe("systemDifferentiae", () => {
-  it("names the country with the description when a country is given", () => {
-    const prompt = systemDifferentiae(true);
-    assert.match(prompt, /food nomenclature of: `country`/);
-    assert.match(prompt, /"the group" is this genus/);
-    assert.match(prompt, /"Any type of" this genus does not name a particular kind/);
-    assert.match(prompt, /\{"differentiae":\["<phrase>"\]\}/);
-  });
-
-  it("omits the country when none is given", () => {
-    const prompt = systemDifferentiae(false);
-    assert.equal(prompt.includes("`country`"), false);
-  });
-});
-
-describe("parseOriginAnswer", () => {
-  it("reads the definition and trimmed from entries", () => {
-    assert.deepEqual(
-      parseOriginAnswer({ definition: " Mozzarella made from water buffalo milk ", from: [" water buffalo milk "] }),
-      { definition: "Mozzarella made from water buffalo milk", from: ["water buffalo milk"] }
-    );
-    assert.deepEqual(parseOriginAnswer({ from: ["flour", "eggs"] }), { definition: null, from: ["flour", "eggs"] });
-  });
-
-  it("drops empty and non-string entries; malformed answers give nothing", () => {
-    assert.deepEqual(parseOriginAnswer({ definition: "", from: ["", 3, "milk"] }), { definition: null, from: ["milk"] });
-    assert.deepEqual(parseOriginAnswer({ from: "milk" }), { definition: null, from: [] });
-    assert.deepEqual(parseOriginAnswer(null), { definition: null, from: [] });
-  });
-});
-
-describe("phraseCoveredByFortification", () => {
-  const calcium: FortificationClaim = { status: "agents", agents: ["calcium"] };
-
-  it("drops phrases that restate a named agent", () => {
-    assert.equal(phraseCoveredByFortification("fortified with calcium", calcium), true);
-    assert.equal(phraseCoveredByFortification("calcium-fortified", calcium), true);
-    assert.equal(phraseCoveredByFortification("calcium", calcium), true);
-  });
-
-  it("drops generic fortification wording once a claim is placed", () => {
-    assert.equal(phraseCoveredByFortification("fortified", calcium), true);
-    assert.equal(phraseCoveredByFortification("enriched", { status: "bare" }), true);
-  });
-
-  it("keeps unrelated leftovers", () => {
-    assert.equal(phraseCoveredByFortification("sugar free", calcium), false);
-    assert.equal(phraseCoveredByFortification("organic", calcium), false);
-    assert.equal(phraseCoveredByFortification("calcium", { status: "none" }), false);
-  });
-
-  it("splits a property list", () => {
-    const { kept, dropped } = dropFortificationRestatements(
-      [
-        { phrase: "fortified with calcium", kind: "ingredient" },
-        { phrase: "sugar free", kind: "other" },
-      ],
-      calcium
-    );
-    assert.deepEqual(
-      kept.map((p) => p.phrase),
-      ["sugar free"]
-    );
-    assert.deepEqual(
-      dropped.map((p) => p.phrase),
-      ["fortified with calcium"]
-    );
   });
 });
 
@@ -782,15 +572,6 @@ describe("parseOriginRole / F01 / F27 lexical alignment", () => {
       matchOriginEntry("sunflower oil", [{ phrase: "in sunflower oil", roleClaim: true }]),
       { match: "role", phrase: "in sunflower oil" }
     );
-  });
-
-  it("keeps the type's origin when the same class is also found as an ingredient", () => {
-    const wholeMilk = { header: "F27", code: "A02LY", name: "Cow milk, whole" };
-    const asIngredient = { header: "F04", code: "A02LY", name: "Cow milk, whole" };
-    const fruit = { header: "F04", code: "A04RK", name: "Fruit used as fruit" };
-    assert.deepEqual(settleOriginCandidates([wholeMilk], [asIngredient]), [wholeMilk]);
-    assert.deepEqual(settleOriginCandidates([], [fruit]), [fruit]);
-    assert.deepEqual(settleOriginCandidates([wholeMilk], [fruit]), [wholeMilk, fruit]);
   });
 
   it("a made_from property gets the prescribed origin only, like source", () => {
@@ -1280,12 +1061,6 @@ describe("facetDimensions / headerForFacetDimension", () => {
     assert.equal(headers.has("F24"), true);
   });
 
-  it("maps descriptors up to their Facets dimension root", () => {
-    assert.equal(facetDimensionCodeForTerm(cat, "A0BYP"), "A0B95"); // Canning → Process
-    assert.equal(facetDimensionCodeForTerm(cat, "A07SE"), "A0B9A"); // Organic → Production-method
-    assert.equal(facetDimensionCodeForTerm(cat, "A077L"), "A0B93"); // Sugar free → Qualitative-info
-    assert.equal(facetDimensionCodeForTerm(cat, "A03AM"), null); // food term, not under Facets
-  });
 });
 
 describe("isCategoryMember", () => {

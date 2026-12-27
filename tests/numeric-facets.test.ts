@@ -7,7 +7,6 @@ import { describe, it } from "node:test";
 import { Catalogue } from "../src/catalogue.js";
 import {
   alcoholContentBuckets,
-  dropNumericRestatements,
   fatContentBuckets,
   nearestAlcoholFacet,
   nearestFatFacet,
@@ -15,7 +14,6 @@ import {
   parseNumericContent,
   parseNumericLeafName,
   parsePercentField,
-  phraseCoveredByNumeric,
   type NumericBucket,
 } from "../src/encode/numeric-facets.js";
 
@@ -97,32 +95,5 @@ describe("parseNumericContent", () => {
   it("parsePercentField rejects junk", () => {
     assert.equal(parsePercentField("nope"), null);
     assert.equal(parsePercentField(Number.NaN), null);
-  });
-});
-
-describe("phraseCoveredByNumeric", () => {
-  const fat = { fatPercent: 1.5, alcoholPercent: null as number | null };
-  const alc = { fatPercent: null as number | null, alcoholPercent: 40 };
-
-  it("drops quantitative restatements only", () => {
-    assert.equal(phraseCoveredByNumeric("1.5% fat", fat), true);
-    assert.equal(phraseCoveredByNumeric("40% volume", alc), true);
-    assert.equal(phraseCoveredByNumeric("low fat", fat), false);
-    assert.equal(phraseCoveredByNumeric("organic", fat), false);
-  });
-
-  it("splits property lists", () => {
-    const { kept, dropped } = dropNumericRestatements(
-      [{ phrase: "1.5% fat" }, { phrase: "organic" }],
-      fat
-    );
-    assert.deepEqual(
-      kept.map((p) => p.phrase),
-      ["organic"]
-    );
-    assert.deepEqual(
-      dropped.map((p) => p.phrase),
-      ["1.5% fat"]
-    );
   });
 });

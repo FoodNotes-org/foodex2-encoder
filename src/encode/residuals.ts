@@ -1,38 +1,23 @@
 /**
- * Residuals after the base term: fortification and numeric claims first, then
- * either the composite-dish route or foodstuff name meaning + input vs base.
+ * Facets after the base term. Two ways in:
  *
- * 1a. Composite dish — when route said dish/dish_type, after 1c and 1d: the
- *     principal characterising ingredients (F04 walk), one descriptor choice
- *     per facet in DISH_FACETS, then a gate over the whole code that drops the
- *     chosen descriptors an expert would infer from the rest. Then step 3 and
- *     the cleanup; foodstuff name meaning and input-vs-base do not run
- *     (dish-route.ts).
- * 1b. Foodstuff name meaning — when route said foodstuff and fit is broad:
- *     what the common name conventionally means that the locked base does not
- *     capture → same property shape, miss → drop (no not_in_input filter).
- * 1c. Fortification — before any ingredient/source placement: does the input
- *     claim fortification/enrichment/supplementation? Bare → F10 Fortified;
- *     named agents → F09 via the fortification-agent shortlist (A0EVE tree).
- *     Recorded in `covered` so input-vs-base does not re-list those as ingredient.
- * 1d. Numeric content — fat % (F07) / alcohol % v/v (F11): model reports values;
- *     code snaps to the nearest catalogue bucket. Soft claims without a number
- *     are left for later residual passes.
- * 2. Input vs base — non-dish only: what the input still expresses; covered
- *    includes step 1. A foodstuff also receives `called`, the name already
- *    resolved. Leftovers are unsorted: one facet pick per phrase over the Facets
- *    dimensions (excl. F07/F09/F11/F26) plus origin. A leftover is asked first
- *    whether it names something put into the food (`added` → F04); only if not
- *    does `made_from` run (F01/F27; F04 on a composite). That order stops a
- *    flavouring (fruit in yoghurt) being locked as the food's source commodity.
- *    F04 is also a top-down walk of `ingred`. Mix skips F26.
- * 3. F26 Generic-term — its own step after cleanup (chooseF26): Other when an
- *    origin facet is broader than the description or an origin has no term,
- *    else Unspecified on an H/M/P base that no origin facet narrows.
- * 4. Included characteristics — after the deterministic cleanup, when two or
- *    more descriptors remain besides generic-term: drop a descriptor whose
- *    characteristic another recorded descriptor already includes. Other and
- *    Unspecified stay out of that judgement.
+ * - From the phrases of the description (assignResidualSlots): every food
+ *   whose base term is not read as a dish, and every food under `oneRoute`.
+ *   A derivative's raw commodity first; then each phrase gets its candidate
+ *   descriptors (named processes and parts, the facet picker, an added
+ *   ingredient, fortification, fat % and alcohol %) and one placement. A
+ *   phrase no descriptor records is kept as free text. Under `oneRoute`, the
+ *   ingredients and processes the food's name stands for are asked once
+ *   (askDefiningContents).
+ * - The dish route (assignDishRoute, dish-route.ts): fortification and
+ *   fat % / alcohol % on the whole description, then the defining
+ *   ingredients, a recall of descriptors per facet, and one selection.
+ *
+ * Both end in finishResiduals: the label's fortification agents, the
+ * cleanup, F26 Generic-term (chooseF26: Other when an origin facet is
+ * broader than the description, else Unspecified on an H/M/P base that no
+ * origin facet narrows; a mix gets none), and the two questions whether a
+ * descriptor or a free-text phrase says anything the rest does not.
  */
 
 import type { LabelLookup } from "../label/lookup.js";
@@ -70,10 +55,8 @@ import {
   systemPhraseAdds,
 } from "./dish-route.js";
 import {
-  dropNumericRestatements,
   nearestAlcoholFacet,
   nearestFatFacet,
-  numericContentCovered,
   parseNumericContent,
   type NumericContentClaim,
 } from "./numeric-facets.js";
@@ -275,30 +258,6 @@ const ORIGIN_PICKS: FacetPickExtra[] = [
   { code: "added", name: "Ingredient", covers: "a food or substance added to this food" },
 ];
 
-/**
- * Differentiae of a foodstuff within the chosen genus. Each phrase is looked
- * up across the facet lists. A phrase that matches nothing is dropped.
- */
-export function systemDifferentiae(withCountry: boolean): string {
-  const description = withCountry
-    ? "- `description`: a food description, as understood in the food nomenclature of: `country`."
-    : "- `description`: a food description.";
-  const country = withCountry ? "- `country`: the country of the food description.\n" : "";
-  return `You are an expert in food classification.
-
-You are given:
-${description}
-${country}- \`genus\`: the catalogue term chosen for \`description\`, defined by its \`name\`, its \`descriptors\`, and its \`scope\`. In \`scope\`, "the group" is this genus.
-
-Task: name the differentiae, if any, of \`description\` within \`genus\`. Each is a short phrase for one characteristic \`description\` expresses and \`genus\` does not. A characteristic that only follows from a kind \`description\` names is not a differentia. "Any type of" this genus does not name a particular kind. A kind \`description\` names is a differentia when \`scope\` does not name it.
-
-Reply with JSON only:
-{"differentiae":["<phrase>"]}
-
-${catalogueSenses(withCountry)}
-`;
-}
-
 /** The facets a name's defining contents may fill, and the property kind each places as. */
 const DEFINING_LISTS: ReadonlyArray<{ header: string; kind: "ingredient" | "process" }> = [
   { header: "F04", kind: "ingredient" },
@@ -389,35 +348,6 @@ export function parseDefiningContents(
 
 export { genusScope };
 
-function stringList(raw: unknown): string[] {
-  return Array.isArray(raw)
-    ? raw.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter((x) => x !== "")
-    : [];
-}
-
-/** Phrases from a differentiae answer. */
-export function parseDifferentiae(content: unknown): string[] {
-  const body = content !== null && typeof content === "object" ? (content as Record<string, unknown>) : {};
-  return stringList(body.differentiae);
-}
-
-/** `from` entries of an origin or group-origin answer, plus the definition when given. */
-export function parseOriginAnswer(content: unknown): { definition: string | null; from: string[] } {
-  const body = content !== null && typeof content === "object" ? (content as Record<string, unknown>) : {};
-  const definition = typeof body.definition === "string" && body.definition.trim() !== "" ? body.definition.trim() : null;
-  return { definition, from: stringList(body.from) };
-}
-
-/** The answered name, or null when it is empty or not found in `description`. */
-export function parseFoodName(content: unknown, description: string): string | null {
-  const raw =
-    content !== null && typeof content === "object" ? (content as { name?: unknown }).name : null;
-  if (typeof raw !== "string") return null;
-  const name = raw.trim();
-  if (name === "" || !description.toLowerCase().includes(name.toLowerCase())) return null;
-  return name;
-}
-
 /**
  * Fortification / enrichment / supplementation — asked before ingredient/source
  * placement so those routes do not claim the same wording as F04.
@@ -472,126 +402,6 @@ function countryBlock(withCountry: boolean, textField = "input"): string {
   return countryParagraph(withCountry, textField);
 }
 
-/**
- * Leftovers for anything but a dish. The facet picker decides which facets
- * each phrase speaks to, so one phrase can carry several (in sunflower oil →
- * surrounding medium and ingredient). A foodstuff is asked which characterising
- * descriptors remain once `called` denotes the food.
- */
-export function systemInputRelations(
-  descriptionKind: DescriptionKind | null = null,
-  withCountry = false
-): string {
-  if (descriptionKind === "foodstuff") return systemFoodstuffInput(withCountry);
-  const aggregate = descriptionKind === "category";
-  const group = aggregate
-    ? "\n`input` is an aggregate term: it names a group of foods, not one food. A property is something every food in the group has; mark wording that says which foods the group includes with `\"kind\":\"member\"`.\n"
-    : "";
-  const shape = aggregate
-    ? '{"phrase":"<text>","name":"<text>","kind":"member"?}'
-    : '{"phrase":"<text>","name":"<text>"}';
-  return `You are an expert in food classification.
-
-You are given a food description (\`input\`) and what is already captured (\`baseTerm\`, \`implicits\`, \`covered\`).
-${countryBlock(withCountry)}${group}
-First, list the descriptors in the input that are not already expressed by \`baseTerm\`, \`implicits\` or \`covered\`. Put any other wording in \`omitted\`, with a short \`reason\`.
-
-Then, state each as a property of this food: the \`phrase\` from the input and, as \`name\`, a short catalogue-style name of the food, organism, substance, treatment or attribute it states.
-
-Give more than one property for a phrase only when the phrase itself states more than one.
-
-If nothing is left to keep, return an empty properties list.
-
-Reply with JSON only:
-{"properties":[${shape},...],"omitted":[{"phrase":"<text>","reason":"<text>"},...]}
-
-${catalogueSenses(withCountry)}
-`;
-}
-
-/** Foodstuff leftovers. `called` denotes the food; words inside it can still be further descriptors. */
-function systemFoodstuffInput(withCountry: boolean): string {
-  return `You are an expert in food classification.
-
-Which characterising descriptors does this food description still assert, so each one can be recorded?
-
-Given:
-- \`input\`: the food description, in full. Read every phrase in this context.
-- \`called\`: the part of \`input\` that denotes the food. This denotation has already been resolved.
-- \`baseTerm\`: the food group already chosen for it.
-- \`implicits\`: the descriptors that group already carries.
-- \`covered\`: the descriptors already recorded.
-${countryBlock(withCountry)}
-\`called\` denotes the food. A phrase that denotes that same food is not a further descriptor. A phrase that states a further descriptor is one, including when it is written inside \`called\`, unless \`baseTerm\`, \`implicits\`, or \`covered\` already record it.
-
-Omit wording that does not change the food. Put each omission in \`omitted\` with a short reason.
-
-For each descriptor kept, give \`phrase\` as written in \`input\`, and \`name\` as a short catalogue-style name of the food, organism, substance, treatment, or attribute it states.
-
-Give more than one property for a phrase only when that phrase states more than one descriptor.
-
-If none remain, \`properties\` is empty.
-
-Reply with JSON only:
-{"properties":[{"phrase":"<text>","name":"<text>"},...],"omitted":[{"phrase":"<text>","reason":"<text>"},...]}
-
-${catalogueSenses(withCountry)}
-`;
-}
-
-/**
- * One job: the attributes the description still states about the food, once
- * the base term is chosen. A qualification of an attribute stays inside it.
- */
-export function systemAttributeSlots(withCountry: boolean): string {
-  return `You are an expert in food classification.
-
-A food is coded as a base term plus descriptors. The base term for this food is already chosen. List the attributes in the description that carry information the base term and its implicits do not.
-
-Given:
-- \`description\`: the food description.
-- \`baseTerm\`: the term already chosen.
-- \`implicits\`: the descriptors that term already carries.
-${countryBlock(withCountry)}
-A detail that qualifies an attribute is part of that attribute. In "potatoes, fried in oil", "fried in oil" is one attribute: the oil qualifies the frying. "in oil" alone would make the oil belong to the potatoes.
-
-Return each attribute as \`phrase\`, the words from the description. Put wording you do not list in \`omitted\`, with a short \`reason\`.
-
-If none remain, \`attributes\` is empty.
-
-Reply with JSON only:
-{"attributes":[{"phrase":"<text>"},...],"omitted":[{"phrase":"<text>","reason":"<text>"},...]}
-
-${catalogueSenses(withCountry)}
-`;
-}
-
-export interface AttributeSlots {
-  attributes: string[];
-  omitted: GapOmitted[];
-}
-
-/** Parse the attribute-slot reply. Phrases are the words from the description. */
-export function parseAttributeSlots(content: unknown): AttributeSlots {
-  const omitted = parseGapOmitted(content);
-  if (content === null || typeof content !== "object") return { attributes: [], omitted };
-  const raw = (content as { attributes?: unknown }).attributes;
-  if (!Array.isArray(raw)) return { attributes: [], omitted };
-  const attributes: string[] = [];
-  for (const item of raw) {
-    const phrase =
-      typeof item === "string"
-        ? item.trim()
-        : item !== null && typeof item === "object" && typeof (item as { phrase?: unknown }).phrase === "string"
-          ? (item as { phrase: string }).phrase.trim()
-          : "";
-    if (phrase === "") continue;
-    if (attributes.some((a) => a.toLowerCase() === phrase.toLowerCase())) continue;
-    attributes.push(phrase);
-  }
-  return { attributes, omitted };
-}
-
 export function isDishKind(descriptionKind: DescriptionKind | null): boolean {
   return descriptionKind === "dish" || descriptionKind === "dish_type";
 }
@@ -616,17 +426,6 @@ export interface GapProperty {
   /** Catalogue-style name to look up; the phrase when the model gave none. */
   name?: string;
 }
-
-const GAP_KINDS = new Set<GapPropertyKind>([
-  "ingredient",
-  "source",
-  "made_from",
-  "added",
-  "process",
-  "side",
-  "member",
-  "other",
-]);
 
 /** Closed-facet pick (F01/F27/F09/…): same thing as a candidate, or null. */
 function systemClosedPick(withCountry: boolean): string {
@@ -656,10 +455,10 @@ export interface AssignResidualsOptions {
    */
   food?: string;
   /**
-   * From the traversal route. Dish essence runs for `dish` / `dish_type`.
-   * Foodstuff name meaning runs for `foodstuff` when fit is `broad`.
-   * `mix` places components as F27 on an RPC/derivative base and skips F26.
-   * Lexical auto-accept and missing route → skip dish / foodstuff essence.
+   * How the base-term step read the description. A dish takes the dish
+   * route, unless `oneRoute`; every other kind, and none, is placed from its
+   * phrases. `mix` places components as F27 on an RPC/derivative base and
+   * skips F26.
    */
   descriptionKind?: DescriptionKind | null;
   /**
@@ -670,11 +469,9 @@ export interface AssignResidualsOptions {
   /** English name of the country the description comes from. */
   country?: string | null;
   /**
-   * Attribute slots: one split, every route may propose, one gate chooses.
-   * False keeps the legacy residual path, which dishes always take. Default true on this branch.
+   * The phrases split from the description. Required, except for a dish
+   * outside `oneRoute`, whose facets are not placed from phrases.
    */
-  facetSlots?: boolean;
-  /** Attribute phrases already split from the description; skips listing them. */
   attributeSlots?: string[];
   /**
    * The processes each of those phrases states, named before the base term
@@ -996,25 +793,6 @@ export function facetDimensions(cat: Catalogue): FacetDimension[] {
   return out.sort((a, b) => a.name.localeCompare(b.name) || a.code.localeCompare(b.code));
 }
 
-/**
- * Walk MTX parents to the Facets (A0B8V) dimension root that owns this term.
- * Returns null when the term is not under Facets.
- */
-export function facetDimensionCodeForTerm(
-  cat: Catalogue,
-  termCode: string
-): string | null {
-  let current: string | null = termCode;
-  const seen = new Set<string>();
-  while (current !== null && !seen.has(current)) {
-    seen.add(current);
-    const parent = cat.parent(current, MTX_HIERARCHY);
-    if (parent === FACETS_ROOT) return current;
-    current = parent;
-  }
-  return null;
-}
-
 export type AcceptFacetOptions = {
   baseCode?: string;
   baseTermType?: string | null;
@@ -1116,36 +894,6 @@ export function narrowerThanImplied(
   return impliedRelation(catalogueLookup(cat), header, code, [...implied]) === "narrower";
 }
 
-export function parseGapProperties(content: unknown): GapProperty[] {
-  if (content === null || typeof content !== "object") return [];
-  const raw = (content as { properties?: unknown }).properties;
-  if (!Array.isArray(raw)) return [];
-  const out: GapProperty[] = [];
-  for (const item of raw) {
-    if (typeof item === "string") {
-      const phrase = item.trim();
-      if (phrase !== "") out.push({ phrase, kind: "other" });
-      continue;
-    }
-    if (item === null || typeof item !== "object") continue;
-    const body = item as { phrase?: unknown; kind?: unknown; name?: unknown };
-    const phrase = typeof body.phrase === "string" ? body.phrase.trim() : "";
-    if (phrase === "") continue;
-    const kindRaw = typeof body.kind === "string" ? body.kind.trim().toLowerCase() : "";
-    const kind = GAP_KINDS.has(kindRaw as GapPropertyKind)
-      ? (kindRaw as GapPropertyKind)
-      : "other";
-    const name = typeof body.name === "string" ? body.name.trim() : "";
-    out.push(name !== "" && name !== phrase ? { phrase, kind, name } : { phrase, kind });
-  }
-  return out;
-}
-
-/** Non-dish channels: every property but a category member goes to the facet picker. */
-export function asUnsorted(properties: GapProperty[]): GapProperty[] {
-  return properties.map((p) => (p.kind === "member" ? p : { ...p, kind: "unsorted" }));
-}
-
 /** Parse the fortification detection reply. Unknown shapes → none. */
 export function parseFortification(content: unknown): FortificationClaim {
   if (content === null || typeof content !== "object") return { status: "none" };
@@ -1172,50 +920,6 @@ export function parseFortification(content: unknown): FortificationClaim {
   }
   if (agents.length === 0) return { status: "bare" };
   return { status: "agents", agents };
-}
-
-function normalizeFortificationPhrase(value: string): string {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[-]/g, " ")
-    .replace(/\s+/g, " ");
-}
-
-const FORTIFICATION_CLAIM_RE =
-  /\b(fortif(?:y|ied|ication|ying)?|enrich(?:ed|ment)?|supplement(?:ed|s|ation)?)\b/;
-
-/**
- * True when a leftover phrase restates a fortification claim already placed
- * (named agent and/or generic fortified/enriched/supplemented wording).
- */
-export function phraseCoveredByFortification(
-  phrase: string,
-  claim: FortificationClaim
-): boolean {
-  if (claim.status === "none") return false;
-  const p = normalizeFortificationPhrase(phrase);
-  if (p === "") return false;
-  if (claim.status === "agents") {
-    for (const agent of claim.agents) {
-      const a = normalizeFortificationPhrase(agent);
-      if (a !== "" && p.includes(a)) return true;
-    }
-  }
-  return FORTIFICATION_CLAIM_RE.test(p);
-}
-
-export function dropFortificationRestatements(
-  properties: GapProperty[],
-  claim: FortificationClaim
-): { kept: GapProperty[]; dropped: GapProperty[] } {
-  const kept: GapProperty[] = [];
-  const dropped: GapProperty[] = [];
-  for (const property of properties) {
-    if (phraseCoveredByFortification(property.phrase, claim)) dropped.push(property);
-    else kept.push(property);
-  }
-  return { kept, dropped };
 }
 
 async function askFortification(
@@ -1302,15 +1006,6 @@ async function applyFortification(
   };
 }
 
-/** Shape stored on `covered` so input-vs-base does not re-emit fortification. */
-function fortificationCovered(claim: FortificationClaim): Record<string, unknown> | null {
-  if (claim.status === "none") return null;
-  if (claim.status === "bare") {
-    return { status: "bare", facet: `${F10}.${F10_FORTIFIED}` };
-  }
-  return { status: "agents", agents: claim.agents, header: F09 };
-}
-
 async function askNumericContent(
   ctx: PlaceContext,
   foodDescription: string
@@ -1388,53 +1083,6 @@ async function applyNumericContent(
   };
 }
 
-/** Drop leftovers already owned by fortification or numeric early placement. */
-function dropEarlyClaimRestatements(
-  properties: GapProperty[],
-  fortification: FortificationClaim,
-  numeric: NumericContentClaim
-): { kept: GapProperty[]; dropped: GapProperty[] } {
-  const fort = dropFortificationRestatements(properties, fortification);
-  const num = dropNumericRestatements(fort.kept, numeric);
-  return { kept: num.kept, dropped: [...fort.dropped, ...num.dropped] };
-}
-
-export interface GapOmitted {
-  phrase: string;
-  reason: string | null;
-}
-
-/** Phrases the input-gap model considered but chose not to keep. */
-export function parseGapOmitted(content: unknown): GapOmitted[] {
-  if (content === null || typeof content !== "object") return [];
-  const raw = (content as { omitted?: unknown }).omitted;
-  if (!Array.isArray(raw)) return [];
-  const out: GapOmitted[] = [];
-  for (const item of raw) {
-    if (typeof item === "string") {
-      const phrase = item.trim();
-      if (phrase !== "") out.push({ phrase, reason: null });
-      continue;
-    }
-    if (item === null || typeof item !== "object") continue;
-    const body = item as { phrase?: unknown; reason?: unknown };
-    const phrase = typeof body.phrase === "string" ? body.phrase.trim() : "";
-    if (phrase === "") continue;
-    const reason =
-      typeof body.reason === "string" && body.reason.trim() !== ""
-        ? body.reason.trim()
-        : null;
-    out.push({ phrase, reason });
-  }
-  return out;
-}
-
-/** True when the description and base already share identical content words (name or alt). */
-function foodMatchesBaseTerm(food: string, baseCode: string, baseName: string): boolean {
-  if (sameContentTokenSet(food, baseName)) return true;
-  return altNames(baseCode).some((alt) => sameContentTokenSet(food, alt));
-}
-
 /**
  * Locate `name` as a contiguous case-insensitive substring of `input`.
  * Returns the span using the input's own characters. No fuzzy recovery.
@@ -1450,23 +1098,6 @@ export function findDishSpan(
   if (idx < 0) return null;
   const end = idx + needle.length;
   return { start: idx, end, span: input.slice(idx, end) };
-}
-
-/** Input-vs-base may only keep phrases whose content words appear in the input. */
-function filterPropertiesToInput(
-  properties: GapProperty[],
-  input: string
-): { kept: GapProperty[]; dropped: Array<{ phrase: string; kind: string; reason: string }> } {
-  const kept: GapProperty[] = [];
-  const dropped: Array<{ phrase: string; kind: string; reason: string }> = [];
-  for (const property of properties) {
-    if (input === "" || !queryTokensInText(property.phrase, input)) {
-      dropped.push({ ...property, reason: "not_in_input" });
-      continue;
-    }
-    kept.push(property);
-  }
-  return { kept, dropped };
 }
 
 function termTypeRank(termType: string | null | undefined): number {
@@ -3773,29 +3404,6 @@ export function limitFacetSelection(
   return out;
 }
 
-/**
- * Origin follows the base term's type (`origin`, from a `made_from` lookup).
- * The same class found again as an ingredient is that origin, not a second
- * statement. A different class is something the food contains, and stays.
- */
-export function settleOriginCandidates(
-  origin: readonly FacetDescriptorRef[],
-  added: readonly FacetDescriptorRef[]
-): FacetDescriptorRef[] {
-  const originCodes = new Set(origin.map((facet) => facet.code));
-  const out: FacetDescriptorRef[] = [];
-  for (const facet of origin) {
-    if (out.some((kept) => kept.header === facet.header && kept.code === facet.code)) continue;
-    out.push(facet);
-  }
-  for (const facet of added) {
-    if (originCodes.has(facet.code)) continue;
-    if (out.some((kept) => kept.header === facet.header && kept.code === facet.code)) continue;
-    out.push(facet);
-  }
-  return out;
-}
-
 function keepFacetCandidate(
   ctx: PlaceContext,
   facet: FacetDescriptorRef | null,
@@ -4510,137 +4118,6 @@ function impliedSourceOf(cat: Catalogue, code: string): string | null {
   return sources.length === 1 ? sources[0]! : null;
 }
 
-/** Attributes the description still states, given a locked base term. */
-export async function listAttributeSlots(
-  input: string,
-  baseTerm: BaseTermRef,
-  options: { model?: string; country?: string | null } = {}
-): Promise<{ model: string; attributes: string[]; omitted: GapOmitted[] }> {
-  const cat = Catalogue.load();
-  const model = options.model?.trim() || defaultModel();
-  const country = options.country ?? null;
-  const implicits = impliedNamed(cat, baseTerm.code).map(({ key, name }) => {
-    const header = key.split(".")[0] ?? key;
-    return `${cat.facetCategory(header)?.label ?? header}: ${name}`;
-  });
-  const listed = await chatJson({
-    model,
-    system: systemAttributeSlots(country !== null && country !== ""),
-    user: JSON.stringify(
-      {
-        description: input,
-        ...(country !== null && country !== "" ? { country } : {}),
-        baseTerm: { code: baseTerm.code, name: cat.term(baseTerm.code)?.name ?? baseTerm.name },
-        implicits,
-      },
-      null,
-      2
-    ),
-  });
-  const parsed = parseAttributeSlots(listed.content);
-  const attributes: string[] = [];
-  const omitted = [...parsed.omitted];
-  for (const phrase of parsed.attributes) {
-    if (!queryTokensInText(phrase, input)) {
-      omitted.push({ phrase, reason: "not_in_input" });
-      continue;
-    }
-    attributes.push(phrase);
-  }
-  return { model: listed.model, attributes, omitted };
-}
-
-/**
- * The legacy leftover list, for comparison. `called` is the whole description,
- * and nothing is covered yet, so the difference from the slot list is the split.
- */
-export async function listLegacyInputProperties(
-  input: string,
-  baseTerm: BaseTermRef,
-  options: { model?: string; country?: string | null } = {}
-): Promise<{ model: string; properties: string[]; omitted: GapOmitted[] }> {
-  const cat = Catalogue.load();
-  const model = options.model?.trim() || defaultModel();
-  const country = options.country ?? null;
-  const implicits = impliedNamed(cat, baseTerm.code).map(({ key, name }) => {
-    const header = key.split(".")[0] ?? key;
-    return `${cat.facetCategory(header)?.label ?? header}: ${name}`;
-  });
-  const listed = await chatJson({
-    model,
-    system: systemFoodstuffInput(country !== null && country !== ""),
-    user: JSON.stringify(
-      {
-        input,
-        ...(country !== null && country !== "" ? { country } : {}),
-        called: input,
-        baseTerm: { code: baseTerm.code, name: cat.term(baseTerm.code)?.name ?? baseTerm.name },
-        implicits,
-        covered: { facets: [], freeText: [] },
-      },
-      null,
-      2
-    ),
-  });
-  const raw = asUnsorted(parseGapProperties(listed.content));
-  const filtered = filterPropertiesToInput(raw, input);
-  return {
-    model: listed.model,
-    properties: filtered.kept.map((p) => p.phrase),
-    omitted: [
-      ...parseGapOmitted(listed.content),
-      ...filtered.dropped.map((d) => ({ phrase: d.phrase, reason: d.reason })),
-    ],
-  };
-}
-
-/**
- * Differentiae of this foodstuff within its genus. Each phrase is placed as a
- * facet. Empty when the genus already denotes the food.
- */
-async function askFoodOrigin(
-  ctx: PlaceContext,
-  description: string,
-  implicit: string[],
-  audit: AuditEntry[]
-): Promise<{ name: string; from: GapProperty[] }> {
-  const country = ctx.country;
-  const asked = await chatJson({
-    model: ctx.model,
-    system: systemDifferentiae(country !== null),
-    user: JSON.stringify(
-      {
-        description,
-        ...(country !== null ? { country } : {}),
-        genus: {
-          name: ctx.baseName,
-          descriptors: implicit,
-          scope: genusScope(ctx.cat.term(ctx.baseCode)?.scopeNote),
-        },
-      },
-      null,
-      2
-    ),
-  });
-  const differentiae = parseDifferentiae(asked.content);
-  const filtered = dropEarlyClaimRestatements(
-    differentiae.map((entry): GapProperty => ({ phrase: entry, kind: "other", name: entry })),
-    ctx.fortificationClaim,
-    ctx.numericClaim
-  );
-  audit.push({
-    step: "residuals_origin",
-    detail: {
-      model: asked.model,
-      description,
-      differentiae,
-      fit: ctx.fit,
-      ...(filtered.dropped.length > 0 ? { droppedEarlyClaims: filtered.dropped } : {}),
-    },
-  });
-  return { name: description, from: filtered.kept };
-}
-
 /** The ingredients and processes the food cannot be without, beyond its words and genus. */
 async function askDefiningContents(
   ctx: PlaceContext,
@@ -4675,22 +4152,17 @@ async function assignResidualSlots(
   ctx: PlaceContext,
   input: string,
   audit: AuditEntry[],
-  given?: string[],
+  given: string[],
   oneRoute = false
 ): Promise<AssignResidualsOk> {
-  const baseTerm = { code: ctx.baseCode, name: ctx.baseName };
-  const listed =
-    given !== undefined
-      ? { attributes: given, omitted: [], model: "given" }
-      : await listAttributeSlots(input, baseTerm, { model: ctx.model, country: ctx.country });
+  const listed = { attributes: given };
   ctx.food = stripAttributePhrases(input, listed.attributes);
   audit.push({
     step: "residuals_slots",
     detail: {
-      model: listed.model,
+      model: "given",
       food: ctx.food,
       attributes: listed.attributes,
-      ...(listed.omitted.length > 0 ? { omitted: listed.omitted } : {}),
     },
   });
 
@@ -4729,50 +4201,6 @@ async function assignResidualSlots(
         continue;
       }
       originResolutions.push(await placeByKind(ctx, property, "drop"));
-    }
-  } else if (ctx.descriptionKind === "foodstuff" && given === undefined) {
-    const implicit = impliedNamed(ctx.cat, ctx.baseCode).map(({ key, name }) => {
-      const header = key.split(".")[0] ?? key;
-      return `${ctx.cat.facetCategory(header)?.label ?? header}: ${name}`;
-    });
-    const origin = await askFoodOrigin(ctx, ctx.food, implicit, audit);
-    for (const property of origin.from) {
-      const entry = property.name ?? property.phrase;
-      if (originCoversPhrase(entry, ctx.originCovered)) {
-        originResolutions.push({ phrase: entry, placed: "covered" });
-        continue;
-      }
-      const matched = matchOriginEntry(entry, drafts);
-      if (matched.match === "role") {
-        originResolutions.push({ phrase: entry, placed: "dropped", reason: "role_facet", slot: matched.phrase });
-        continue;
-      }
-      const collected = await collectSlotCandidates(ctx, entry);
-      if (matched.match === "slot") {
-        const draft = drafts.find((slot) => slot.phrase === matched.phrase);
-        if (draft !== undefined) {
-          draft.attempts.push(...collected.attempts, { via: "differentia", phrase: entry });
-          for (const facet of collected.candidates) keepFacetCandidate(ctx, facet, draft.candidates);
-        }
-        originResolutions.push({
-          phrase: entry,
-          placed: "joined",
-          slot: matched.phrase,
-          attempts: collected.attempts,
-        });
-        continue;
-      }
-      if (collected.candidates.length === 0) {
-        markUnplaced(ctx, entry);
-        originResolutions.push({
-          phrase: entry,
-          placed: "dropped",
-          reason: "no_facet",
-          attempts: collected.attempts,
-        });
-        continue;
-      }
-      originResolutions.push(await placeAttributeSlot(ctx, entry, collected));
     }
   }
 
@@ -4958,7 +4386,6 @@ export async function assignResiduals(
   const model = options.model?.trim() || defaultModel();
   const implied = impliedKeys(cat, baseTerm.code);
   const impliedF04 = impliedF04Codes(cat, baseTerm.code);
-  const implicits = impliedNamed(cat, baseTerm.code);
 
   const ctx: PlaceContext = {
     cat,
@@ -4997,11 +4424,14 @@ export async function assignResiduals(
     label: options.label ?? null,
   };
 
-  if (options.facetSlots !== false && (options.oneRoute === true || !isDishKind(ctx.descriptionKind))) {
+  if (options.oneRoute === true || !isDishKind(ctx.descriptionKind)) {
+    if (options.attributeSlots === undefined) {
+      throw new Error("assignResiduals: the phrases of the description are required");
+    }
     return assignResidualSlots(ctx, input, audit, options.attributeSlots, options.oneRoute === true);
   }
 
-  // --- 0. Fortification (before any ingredient/source placement) ---
+  // --- Fortification (before any ingredient/source placement) ---
   const { claim: fortificationClaim, detail: fortificationDetect } =
     await askFortification(ctx, input);
   ctx.fortificationClaim = fortificationClaim;
@@ -5010,9 +4440,8 @@ export async function assignResiduals(
     step: "residuals_fortification",
     detail: { ...fortificationDetect, ...fortificationPlace },
   });
-  const fortificationCover = fortificationCovered(fortificationClaim);
 
-  // --- 0b. Fat % / alcohol % (F07 / F11 nearest bucket) ---
+  // --- Fat % / alcohol % (F07 / F11 nearest bucket) ---
   const { claim: numericClaim, detail: numericDetect } = await askNumericContent(
     ctx,
     input
@@ -5023,183 +4452,6 @@ export async function assignResiduals(
     step: "residuals_numeric",
     detail: { ...numericDetect, ...numericPlace },
   });
-  const numericCover = numericContentCovered(numericClaim);
 
-  if (isDishKind(ctx.descriptionKind)) {
-    return await assignDishRoute(ctx, input, (options.food?.trim() || input).trim(), audit);
-  }
-
-  // --- 1. Foodstuff name meaning ---
-  const descriptionKind = ctx.descriptionKind;
-  /** Foodstuff: the name already resolved. */
-  let called: string | null = null;
-  /** World knowledge from the origin question, placed after the input's Facets pass. */
-  const known: Array<{ property: GapProperty; origin: boolean }> = [];
-  let knownFrom: "origin" | null = null;
-
-  if (descriptionKind !== "foodstuff") {
-    audit.push({
-      step: "residuals_essence",
-      detail: {
-        skipped: descriptionKind === null ? "no_route_kind" : "not_dish_kind",
-        descriptionKind,
-      },
-    });
-  } else {
-    const description = (options.food?.trim() || input).trim();
-    const implicit = implicits.map(({ key, name }) => {
-      const header = key.split(".")[0] ?? key;
-      return `${cat.facetCategory(header)?.label ?? header}: ${name}`;
-    });
-    const origin = await askFoodOrigin(ctx, description, implicit, audit);
-    knownFrom = "origin";
-    called = origin.name;
-    for (const property of origin.from) known.push({ property, origin: true });
-  }
-
-  // --- 2. Input vs base ---
-  const gapInput = input;
-  const properties = await listInputProperties();
-  ctx.food = stripAttributePhrases(
-    input,
-    properties.map((property) => property.phrase)
-  );
-
-  const passes: FacetsPass[] = [];
-  for (const property of properties) passes.push(await placeFacetsPass(ctx, property, "freeText"));
-
-  const roleClaims = passes
-    .filter(claimedByRole)
-    .flatMap((p) => [p.property.phrase, ...(p.property.name !== undefined ? [p.property.name] : [])]);
-  const knownResolutions = [];
-  const knownPlaced: string[] = [];
-  const claimedDropped: string[] = [];
-  for (const { property, origin } of known) {
-    const lookup = property.name ?? property.phrase;
-    if (roleClaims.some((claim) => wordsWithin(lookup, claim))) {
-      claimedDropped.push(lookup);
-      continue;
-    }
-    if (origin) {
-      const attempts: Record<string, unknown>[] = [];
-      const placed = await placeOrigin(ctx, lookup, property.kind, true, attempts);
-      if (placed.facets.length > 0) knownPlaced.push(lookup);
-      knownResolutions.push({
-        phrase: lookup,
-        placed: placed.facets.length > 0 ? "facet" : "dropped",
-        ...(placed.facets[0] !== undefined
-          ? {
-              facet: placed.facets[0],
-              ...(placed.facets.length > 1 ? { facets: placed.facets } : {}),
-            }
-          : {}),
-        attempts,
-      });
-    } else {
-      const resolution = await placeByKind(ctx, property, "drop");
-      if (resolution.placed === "facet" && isOriginKind(property.kind)) knownPlaced.push(lookup);
-      knownResolutions.push(resolution);
-    }
-  }
-  if (knownFrom !== null) {
-    audit.push({
-      step: "residuals_place",
-      detail: {
-        from: knownFrom,
-        resolutions: knownResolutions,
-        ...(claimedDropped.length > 0 ? { droppedClaimedByRole: claimedDropped } : {}),
-        facets: [...ctx.facets],
-        freeText: [...ctx.freeText],
-      },
-    });
-  }
-
-  const inputResolutions = [];
-  for (const pass of passes) {
-    const lookup = pass.property.name ?? pass.property.phrase;
-    const alreadyPlaced = knownPlaced.some((k) => wordsWithin(lookup, k) || wordsWithin(k, lookup));
-    inputResolutions.push(await finishPlacement(ctx, pass, alreadyPlaced));
-  }
-  return await finishResiduals(ctx, audit, { from: "input", resolutions: inputResolutions });
-
-  async function listInputProperties(): Promise<GapProperty[]> {
-    if (gapInput.trim() === "") {
-      audit.push({
-        step: "residuals_input",
-        detail: { skipped: "empty_gap_input", properties: [] },
-      });
-      return [];
-    }
-
-    if (foodMatchesBaseTerm(gapInput, baseTerm.code, baseTerm.name)) {
-      audit.push({
-        step: "residuals_input",
-        detail: { skipped: "identical_wording", properties: [] },
-      });
-      return [];
-    }
-
-    const covered = {
-      facets: ctx.facets.map((f) => ({
-        header: f.header,
-        code: f.code,
-        name: f.name,
-      })),
-      freeText: [...ctx.freeText],
-      ...(fortificationCover !== null ? { fortification: fortificationCover } : {}),
-      ...(numericCover !== null ? { numeric: numericCover } : {}),
-    };
-
-    const country = options.country ?? null;
-    const listed = await chatJson({
-      model,
-      system: systemInputRelations(descriptionKind, country !== null),
-      user: JSON.stringify(
-        {
-          input: gapInput,
-          ...(country !== null ? { country } : {}),
-          ...(called !== null ? { called } : {}),
-          baseTerm: { code: baseTerm.code, name: baseTerm.name },
-          implicits,
-          covered,
-          ...(descriptionKind !== null ? { descriptionKind } : {}),
-        },
-        null,
-        2
-      ),
-    });
-    const listedRaw = parseGapProperties(listed.content);
-    const omitted = parseGapOmitted(listed.content);
-    const { kept: inInput, dropped } = filterPropertiesToInput(asUnsorted(listedRaw), gapInput);
-    const claimDrop = dropEarlyClaimRestatements(
-      inInput,
-      ctx.fortificationClaim,
-      ctx.numericClaim
-    );
-    const properties = claimDrop.kept;
-    const droppedAll = [
-      ...dropped,
-      ...claimDrop.dropped.map((p) => ({
-        phrase: p.phrase,
-        kind: p.kind,
-        reason: "early_claim_already_placed",
-      })),
-    ];
-    audit.push({
-      step: "residuals_input",
-      detail: {
-        model: listed.model,
-        gapInput,
-        ...(called !== null ? { called } : {}),
-        properties,
-        ...(omitted.length > 0 ? { omitted } : {}),
-        ...(droppedAll.length > 0 ? { dropped: droppedAll, raw: listedRaw } : {}),
-      },
-    });
-    return properties;
-  }
-}
-
-function isOriginKind(kind: GapPropertyKind): boolean {
-  return kind === "ingredient" || kind === "source" || kind === "made_from" || kind === "added";
+  return await assignDishRoute(ctx, input, (options.food?.trim() || input).trim(), audit);
 }
