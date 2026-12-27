@@ -16,6 +16,7 @@
 #   settled     EFSA wording, catalogue data, or confirmed by Jorn
 #   proposed    our interpretation, awaiting sign-off
 #   experiment  decided by a test on the fixture, not by argument
+#   retired     kept for the record with the reason; not built
 #
 # decision_by (on proposed rules only):
 #   engineering  how the encoder is built; shown through fixture results, no food
@@ -48,6 +49,8 @@ ladder:
       with this attribute exist, and does its scope cover the food? The most
       specific such group wins. A hierarchy term only when nothing else is accepted.
     rules: [BT-05, BT-07, BT-08, BT-10, BT-13, BT-15, BT-16, BT-17]
+  # Rung 3 is never reached: rung 2 settles every treatment the tables leave out
+  # (BT-08). BT-09 is retired.
   - rung: 3
     source: EFSA's own test
     question: >-
@@ -272,7 +275,13 @@ rules:
 
   - id: BT-09
     topic: What remains, by EFSA's own test
-    status: settled
+    status: retired
+    retired: >-
+      Jorn, 2026-12-27. The rule cannot change a code. BT-08 settles every treatment
+      the tables leave out: where the catalogue has a term with the treatment built
+      in, that term is the base, and where it has none, there is no other term to
+      move to, so the treatment is a facet. EFSA's test is how EFSA chose the
+      treatments in its tables, not a question to ask again of a description.
     ours: true
     sources:
       - source: guidance 2015, 3.1.2
@@ -390,6 +399,11 @@ rules:
     verdict: >-
       Run both as checks on the result, not as part of choosing the base. A hit
       re-asks the base question once and otherwise leaves a note.
+    built: >-
+      2026-12-27, the note: the finished code is checked against EFSA's business
+      rules (BR19 is Table 26's check) and what they find is recorded in the audit
+      (src/encode/code-check.ts). Asking the base question again is not built: one
+      hit in 197 saved codes.
     why: EFSA suggests them as quality checks on a set of codes.
     families: [F1, F8]
 
