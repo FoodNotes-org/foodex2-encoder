@@ -1,7 +1,7 @@
 {
   "_provenance": {
     "generated_by": "scripts/build-rules.ts",
-    "generated_at": "2026-12-26T12:14:36.592Z",
+    "generated_at": "2026-12-27T07:08:55.193Z",
     "sources": [
       "rules/cardinality.yaml",
       "rules/conflicts.yaml",
@@ -282,6 +282,13 @@
       "scopeNote": null,
       "was": {
         "label": "Solid (soft or hard)"
+      }
+    },
+    "A04MN": {
+      "label": null,
+      "scopeNote": "The category covers fruit and vegetable preserves: jam, marmalade, fruit jelly, compote and fruit preparations for fillings. The part consumed/analysed is by default unspecified. When relevant, information on the part consumed/analysed has to be reported with additional facet descriptors.",
+      "was": {
+        "scopeNote": "The category covers any type of fruit and/or vegetable spreads. The part consumed/analysed is by default unspecified. When relevant, information on the part consumed/analysed has to be reported with additional facet descriptors."
       }
     },
     "A07HS": {

@@ -6,6 +6,10 @@
 # `was` is the catalogue's text this entry replaces. When a new release changes
 # that text, the entry is stale: review it, or delete it if EFSA fixed it.
 # `why` names the failure the entry fixes; an entry without one does not belong.
+#
+# Wording that says what a group holds takes its members from the exposure
+# hierarchy, the one the encoder reads. Other hierarchies can file a term
+# under another group.
 
 mtx_release: "17.1"
 
@@ -17,6 +21,18 @@ terms:
       The label names none of the forms filed under it, so a model choosing
       facets never takes physical state for a chop, steak or schnitzel. The
       new label uses the words of the terms under it.
+  A04MN:
+    was: { scopeNote: "The category covers any type of fruit and/or vegetable spreads. The part consumed/analysed is by default unspecified. When relevant, information on the part consumed/analysed has to be reported with additional facet descriptors." }
+    scopeNote: "The category covers fruit and vegetable preserves: jam, marmalade, fruit jelly, compote and fruit preparations for fillings. The part consumed/analysed is by default unspecified. When relevant, information on the part consumed/analysed has to be reported with additional facet descriptors."
+    why: >
+      "Any type of fruit spreads" reads as anything made of fruit that is
+      spread on bread, so a model files a fruit syrup here: "Stroop appel-
+      peren" went to this group, not to Syrups (final choice among this
+      group, Fruit juice concentrates and Syrups: Syrups 9/20). The
+      catalogue's own note links to the page on fruit preserves, and the
+      terms under the group in the exposure hierarchy are the five the new
+      note names (Syrups 20/20; strawberry jam and a no-added-sugar apricot
+      spread stay in the group, 5/5 each).
   A07HS:
     was: { scopeNote: "No heat treatment has been applied" }
     scopeNote: "Not heated after it was bought: the food as sold, before any cooking or other heating in the kitchen."
