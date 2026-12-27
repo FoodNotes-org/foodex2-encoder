@@ -697,10 +697,14 @@ rules:
       term, not by whether the food has its own term: a composite base whose name is
       not the whole description is read as a dish (assignDishRoute in
       src/encode/residuals.ts), with descriptors recalled from every facet list and
-      no use of the phrases. Other foods get from their name only what they are made
-      from. The switched-off one-route code (askDefiningContents) asks one question
-      on the name when the base is not an exact fit, for ingredients and processes;
-      it offers ingredients for every type of food and has no end-to-end test.
+      no use of the phrases. Other foods get nothing from their name: their facets
+      come from their phrases alone. The switched-off one-route code
+      (askDefiningContents) asks one question on the name, for ingredients and
+      processes, and places an answer in the facet for the base term's type
+      (originRolesForBaseType). It asks when the class question's fit is not exact.
+      That fit is judged on the whole description, so a food with its own term and a
+      stated process counts as having none (Courgette, fried in corn oil). No
+      function says whether the named food has its own term. No end-to-end test.
     examples:
       - { input: "Pork, mince, stewed", base: A04AC, note: "Pig minced meat carries Mincing; the name adds nothing" }
       - { input: "Bitterbal bereid in oven", base: A03VV, facets: [F04.A01QV, F04.A0F1N, F28.A07HK, F28.A07GX], note: "no term for a bitterbal: a meat dish, its ragout as beef and white sauce, and its crumb coat; Baking is stated" }
