@@ -380,11 +380,13 @@ rules:
       Rung 2 applies. Show the classifier what each group entails, so a stirred liquid
       egg and a shell egg are not confused.
     built: >-
-      The catalogue builds the action into the term for the changed state: Yoghurt
-      drinks and Hen egg mixed whole build in Stirring. When the description states
-      that action, the process rule makes such a term the base over a term that does
-      not build it in (src/encode/process-rule.ts, the built-in step; BT-08). The
-      entailed properties let the class question accept the term.
+      A case of the process rule, with no function of its own. The catalogue builds
+      the action into the term for the changed state: Yoghurt drinks and Hen egg
+      mixed whole build in Stirring. When the description states that action, the
+      process rule makes such a term the base over a term that does not build it in
+      (src/encode/process-rule.ts, the built-in step; BT-08). The entailed properties
+      let the class question accept the term. Tested on the two cases of guidance
+      5.9 (tests/process-rule.test.ts, 2026-12-27). Closed.
     why: Entailed properties are shown to the classifier since 12 Nov (commit 8e5d3eb).
     families: [F6]
 
