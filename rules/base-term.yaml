@@ -354,14 +354,27 @@ rules:
 
   - id: BT-12
     topic: Treatments as evidence of the form of the food
-    status: experiment
+    status: settled
     sources:
       - source: guidance 2015, 3.1.2
         says: EFSA says what defines the food. It does not say what a reader may infer.
+      - source: Jorn, 2026-12-27
+        says: >-
+          Settled on the fixture's results. The questions read the whole
+          description (BT-01).
     verdict: >-
-      Open. Test three variants on the fixture: the whole description, the description
-      without the Table 22 treatments, and the description without them plus a separate
-      field naming the treatments applied.
+      The questions that read the description are given the whole description, process
+      words included. The rule has no function of its own: reading what food the
+      description means is the ordinary job of the class question and of the question
+      which food a process was applied to.
+    tested: >-
+      Was an experiment with three variants: the whole description, the description
+      without the Table 22 treatments, and that plus a field naming the treatments.
+      Without the process words (20 Dec): frozen pasteurised egg Hen eggs 3 of 3,
+      beaten egg Whole eggs 3 of 3. With the whole description (20 to 26 Dec): frozen
+      pasteurised egg Hen egg mixed whole 10 of 10 fixture runs and 5 of 5 whole
+      encodes, beaten egg 10 of 10, Grade A eggs Hen eggs 17 of 17 across the builds.
+      The third variant was not run.
     why: >-
       A shell egg is not sold frozen and pasteurised, a liquid egg is. Removing the
       words removes that clue.
