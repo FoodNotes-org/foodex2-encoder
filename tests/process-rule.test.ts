@@ -57,6 +57,9 @@ const DRIED_FISH = "A02JP";
 const COD = "A02BV";
 const COD_ATLANTIC = "A02BX";
 const MARINE_FISH = "A029R";
+const HEN_EGG_MIXED_WHOLE = "A031R";
+const YOGHURT = "A02NE";
+const YOGHURT_DRINKS = "A02NQ";
 
 // Processes
 const MINCING = "A07KY";
@@ -79,6 +82,7 @@ const MASHING = "A0C6N";
 const PICKLING = "A07KC";
 const JUICING = "A07LN";
 const SOAKING = "A07MS";
+const STIRRING = "A0CRK";
 
 function decide(
   terms: readonly string[],
@@ -101,7 +105,7 @@ test("every term and process used here exists", () => {
     PICCALILLY_PICKLE, PICKLES, PICKLED_VEGETABLES, CUCUMBERS, VEGETABLES_AND_VEGETABLE_PRODUCTS, VEGETABLE_JUICES,
     STOCKFISH, DRIED_FISH, COD, COD_ATLANTIC, MARINE_FISH, MINCING, GRINDING, RAW, STEWING, COOKING, PAN_FRYING, BOILING, GRILLING, REHEATING,
     SMOKING, CANNING, SALTING, DRYING, FERMENTATION, CANDYING, CHOCOLATE_COATING, MASHING, PICKLING, JUICING,
-    SOAKING,
+    SOAKING, HEN_EGG_MIXED_WHOLE, YOGHURT, YOGHURT_DRINKS, STIRRING,
   ]) {
     assert.ok(cat.term(code), `${code} missing`);
   }
@@ -382,6 +386,23 @@ test("stockfish, soaked: a process in no table leaves the choice of base alone",
     base: [DRIED_FISH, STOCKFISH],
     rules: [],
   });
+});
+
+// Guidance 5.9: a mechanical action changed the physical state, and a term exists for the new state.
+test("stirred yoghurt: the term for the liquid state builds the stirring in", () => {
+  assert.deepEqual(decide([YOGHURT, YOGHURT_DRINKS], [{ code: STIRRING, appliedTo: YOGHURT }]), {
+    base: [YOGHURT_DRINKS],
+    rules: ["built_in"],
+  });
+});
+
+test("whole egg, beaten: the mixed egg builds the stirring in, whichever egg term it was applied to", () => {
+  for (const appliedTo of [HEN_EGGS, HEN_EGG_MIXED_WHOLE, null]) {
+    assert.deepEqual(decide([HEN_EGGS, HEN_EGG_MIXED_WHOLE], [{ code: STIRRING, appliedTo }]), {
+      base: [HEN_EGG_MIXED_WHOLE],
+      rules: ["built_in"],
+    });
+  }
 });
 
 test("each step records what it kept and dropped", () => {
